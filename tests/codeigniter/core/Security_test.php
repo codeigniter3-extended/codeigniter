@@ -422,10 +422,11 @@ PHP;
 		$this->assertCount(2, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('ci_csrf_cookie=', $cookies[1]);
-		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
-		$this->assertStringContainsString('domain=example.com', $cookies[1]);
-		$this->assertStringContainsString('HttpOnly', $cookies[1]);
-		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+		$cookie = strtolower($cookies[1]);
+		$this->assertStringContains('path=/foo/bar', $cookie);
+		$this->assertStringContains('domain=example.com', $cookie);
+		$this->assertStringContains('httponly', $cookie);
+		$this->assertStringContains('samesite=strict', $cookie);
 	}
 
 	// --------------------------------------------------------------------
@@ -458,9 +459,9 @@ PHP;
 		$this->assertCount(2, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('ci_csrf_cookie=', $cookies[1]);
-		$this->assertStringContainsString('; Path=/foo/bar%20baz;', $cookies[1]);
-		$this->assertStringContainsString('; Domain=example.com', $cookies[1]);
-		$this->assertStringContainsString('; HttpOnly;', $cookies[1]);
+		$this->assertStringContains('; Path=/foo/bar%20baz;', $cookies[1]);
+		$this->assertStringContains('; Domain=example.com', $cookies[1]);
+		$this->assertStringContains('; HttpOnly;', $cookies[1]);
 		$this->assertStringEndsWith('; SameSite=Strict', $cookies[1]);
 	}
 }

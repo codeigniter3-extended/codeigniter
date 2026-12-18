@@ -491,7 +491,7 @@ PHP;
 		$this->assertCount(2, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('ci_session=; Expires=', $cookies[1]);
-		$this->assertStringContainsString('; Max-Age=-1; Path=/foo/bar; Domain=example.com; Secure; HttpOnly; SameSite=Strict', $cookies[1]);
+		$this->assertStringContains('; Max-Age=-1; Path=/foo/bar; Domain=example.com; Secure; HttpOnly; SameSite=Strict', $cookies[1]);
 	}
 
 	// --------------------------------------------------------------------
@@ -518,11 +518,11 @@ PHP;
 		$this->assertCount(2, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('ci_session=', $cookies[1]);
-		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
-		$this->assertStringContainsString('domain=example.com', $cookies[1]);
-		$this->assertStringContainsString('secure', strtolower($cookies[1]));
-		$this->assertStringContainsString('HttpOnly', $cookies[1]);
-		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+		$this->assertStringContains('path=/foo/bar', $cookies[1]);
+		$this->assertStringContains('domain=example.com', $cookies[1]);
+		$this->assertStringContains('secure', strtolower($cookies[1]));
+		$this->assertStringContains('HttpOnly', $cookies[1]);
+		$this->assertStringContains('SameSite=Strict', $cookies[1]);
 	}
 
 	// --------------------------------------------------------------------
@@ -605,9 +605,9 @@ PHP;
 			if (strpos($cookie, 'ci_session='.$session_id) === 0)
 			{
 				$found = TRUE;
-				$this->assertStringContainsString('; Path=/foo/bar', $cookie);
-				$this->assertStringContainsString('; Domain=example.com', $cookie);
-				$this->assertStringContainsString('; HttpOnly; SameSite=Strict', $cookie);
+				$this->assertStringContains('; Path=/foo/bar', $cookie);
+				$this->assertStringContains('; Domain=example.com', $cookie);
+				$this->assertStringContains('; HttpOnly; SameSite=Strict', $cookie);
 			}
 		}
 

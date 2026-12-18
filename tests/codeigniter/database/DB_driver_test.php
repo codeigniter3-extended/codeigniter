@@ -50,8 +50,8 @@ class DB_driver_test extends CI_TestCase {
 		}
 
 		$this->assertSame(array(), $errors);
-		$this->assertStringContainsString('port=5432', $driver->dsn);
-		$this->assertStringContainsString('host=localhost', $driver->dsn);
+		$this->assertStringContains('port=5432', $driver->dsn);
+		$this->assertStringContains('host=localhost', $driver->dsn);
 	}
 
 	// --------------------------------------------------------------------
@@ -67,7 +67,7 @@ class DB_driver_test extends CI_TestCase {
 		$method->setAccessible(TRUE);
 		$method->invoke($driver);
 
-		$this->assertStringContainsString('port=5432', $driver->dsn);
+		$this->assertStringContains('port=5432', $driver->dsn);
 	}
 
 	// --------------------------------------------------------------------

@@ -354,6 +354,21 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	// --------------------------------------------------------------------
 
 	/**
+	 * PHPUnit 4/5 compatibility for assertStringContainsString().
+	 *
+	 * @param	string	$needle
+	 * @param	string	$haystack
+	 * @param	string	$message
+	 * @return	void
+	 */
+	public function assertStringContains($needle, $haystack, $message = '')
+	{
+		$this->assertTrue(strpos($haystack, $needle) !== FALSE, $message);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Locate a PHP binary (CLI or CGI) next to the current PHP binary.
 	 *
 	 * @param	string	$name

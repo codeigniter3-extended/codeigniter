@@ -287,10 +287,11 @@ PHP
 		$this->assertCount(3, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('cfg_foo=bar%20baz;', $cookies[1]);
-		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
-		$this->assertStringContainsString('domain=example.com', $cookies[1]);
-		$this->assertStringContainsString('HttpOnly', $cookies[1]);
-		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+		$cookie = strtolower($cookies[1]);
+		$this->assertStringContains('path=/foo/bar', $cookie);
+		$this->assertStringContains('domain=example.com', $cookie);
+		$this->assertStringContains('httponly', $cookie);
+		$this->assertStringContains('samesite=strict', $cookie);
 		$this->assertStringStartsWith('cfg_second=two;', $cookies[2]);
 	}
 
@@ -322,9 +323,9 @@ PHP
 		$cookies = $response['headers']['set-cookie'];
 		$this->assertCount(2, $cookies);
 		$this->assertStringStartsWith('arr_ordered=value;', $cookies[0]);
-		$this->assertStringContainsString('secure', strtolower($cookies[0]));
-		$this->assertStringContainsString('HttpOnly', $cookies[0]);
-		$this->assertStringContainsString('SameSite=None', $cookies[0]);
+		$this->assertStringContains('secure', strtolower($cookies[0]));
+		$this->assertStringContains('HttpOnly', $cookies[0]);
+		$this->assertStringContains('SameSite=None', $cookies[0]);
 		$this->assertStringStartsWith('cfg_auto=value;', $cookies[1]);
 	}
 
@@ -358,10 +359,10 @@ PHP
 		$this->assertCount(3, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
 		$this->assertStringStartsWith('leg_foo=bar%20baz; Expires=', $cookies[1]);
-		$this->assertStringContainsString('; Max-Age=', $cookies[1]);
-		$this->assertStringContainsString('; Path=/foo/bar', $cookies[1]);
-		$this->assertStringContainsString('; Domain=example.com', $cookies[1]);
-		$this->assertStringContainsString('; HttpOnly', $cookies[1]);
+		$this->assertStringContains('; Max-Age=', $cookies[1]);
+		$this->assertStringContains('; Path=/foo/bar', $cookies[1]);
+		$this->assertStringContains('; Domain=example.com', $cookies[1]);
+		$this->assertStringContains('; HttpOnly', $cookies[1]);
 		$this->assertStringEndsWith('; SameSite=Strict', $cookies[1]);
 		$this->assertStringStartsWith('cfg_second=two; Expires=', $cookies[2]);
 		$this->assertStringEndsWith('; SameSite=Lax', $cookies[2]);

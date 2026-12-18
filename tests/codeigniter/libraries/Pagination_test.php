@@ -60,8 +60,8 @@ class Pagination_test extends CI_TestCase {
 		$links = $pagination->create_links();
 
 		$this->assertNotEmpty($links);
-		$this->assertStringContainsString('<strong>2</strong>', $links);
-		$this->assertStringContainsString('/20', $links);
+		$this->assertStringContains('<strong>2</strong>', $links);
+		$this->assertStringContains('/20', $links);
 	}
 
 	// --------------------------------------------------------------------
@@ -98,7 +98,7 @@ class Pagination_test extends CI_TestCase {
 		$this->assertSame(array(), $errors);
 		$this->assertNotEmpty($links);
 		$this->assertSame(2, $pagination->cur_page);
-		$this->assertStringContainsString('<strong>2</strong>', $links);
+		$this->assertStringContains('<strong>2</strong>', $links);
 	}
 
 	// --------------------------------------------------------------------
@@ -146,7 +146,7 @@ class Pagination_test extends CI_TestCase {
 
 		$this->assertNotEmpty($links);
 		$this->assertSame(1, $pagination->cur_page);
-		$this->assertStringContainsString('<strong>1</strong>', $links);
+		$this->assertStringContains('<strong>1</strong>', $links);
 	}
 
 	// --------------------------------------------------------------------
@@ -165,7 +165,7 @@ class Pagination_test extends CI_TestCase {
 
 		$this->assertNotEmpty($links);
 		$this->assertSame(2, $pagination->cur_page);
-		$this->assertStringContainsString('href="http://example.com/index.php/controller/method"', $links);
-		$this->assertStringContainsString('href="http://example.com/index.php/controller/method/3"', $links);
+		$this->assertStringContains('href="http://example.com/index.php/controller/method"', $links);
+		$this->assertStringContains('href="http://example.com/index.php/controller/method/3"', $links);
 	}
 }
