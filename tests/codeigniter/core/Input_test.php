@@ -24,8 +24,8 @@ class Input_test extends CI_TestCase {
 
 	public function tear_down()
 	{
-		$_POST = [];
-		$_GET = [];
+		$_POST = array();
+		$_GET = array();
 	}
 
 	// --------------------------------------------------------------------
@@ -286,7 +286,8 @@ PHP
 		$cookies = $response['headers']['set-cookie'];
 		$this->assertCount(3, $cookies);
 		$this->assertSame('prior=1', $cookies[0]);
-		$this->assertStringStartsWith('cfg_foo=bar%20baz;', $cookies[1]);
+		// PHP 7.3 encodes spaces as '+', while PHP 7.4+ uses rawurlencode() ('%20').
+		$this->assertSame(1, preg_match('/^cfg_foo=bar(?:%20|\+)baz;/', $cookies[1]));
 		$cookie = strtolower($cookies[1]);
 		$this->assertStringContains('path=/foo/bar', $cookie);
 		$this->assertStringContains('domain=example.com', $cookie);

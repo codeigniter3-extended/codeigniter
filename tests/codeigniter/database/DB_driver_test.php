@@ -44,10 +44,13 @@ class DB_driver_test extends CI_TestCase {
 		{
 			$method->invoke($driver);
 		}
-		finally
+		catch (Exception $e)
 		{
 			restore_error_handler();
+			throw $e;
 		}
+
+		restore_error_handler();
 
 		$this->assertSame(array(), $errors);
 		$this->assertStringContains('port=5432', $driver->dsn);

@@ -2,6 +2,7 @@
 // Errors on full!
 ini_set('display_errors', 1);
 error_reporting(E_ALL | E_STRICT);
+date_default_timezone_set('UTC');
 
 $dir = realpath(dirname(__FILE__));
 
@@ -65,7 +66,7 @@ else
 
 is_php('5.6') && ini_set('php.internal_encoding', 'UTF-8');
 
-if (is_php('7.0'))
+if (is_php('7.0') && is_file(PROJECT_BASE.'vendor/phpunit/phpunit/src/Framework/TestCase.php'))
 {
 	$test_case_code = file_get_contents(PROJECT_BASE.'vendor/phpunit/phpunit/src/Framework/TestCase.php');
 	$test_case_code = preg_replace('/^\s+((?:protected|public)(?: static)? function \w+\(\)): void/m', '$1', $test_case_code);
@@ -79,5 +80,10 @@ include_once SYSTEM_PATH.'core/compat/standard.php';
 
 include_once $dir.'/mocks/autoloader.php';
 spl_autoload_register('autoload');
+
+if ( ! class_exists('PHPUnit\Framework\TestCase') && class_exists('PHPUnit_Framework_TestCase'))
+{
+	class_alias('PHPUnit_Framework_TestCase', 'PHPUnit\Framework\TestCase');
+}
 
 unset($dir);

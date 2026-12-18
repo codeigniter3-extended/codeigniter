@@ -1,11 +1,14 @@
 <?php
 
+class Cache_Test_Cache extends CI_Cache {
+	public function __construct() {}
+}
+
 class Cache_test extends CI_TestCase {
 
 	public function test_get_loaded_driver_default()
 	{
-		$reflection = new ReflectionClass('CI_Cache');
-		$cache = $reflection->newInstanceWithoutConstructor();
+		$cache = new Cache_Test_Cache();
 
 		$this->assertSame('dummy', $cache->get_loaded_driver());
 	}
@@ -14,8 +17,8 @@ class Cache_test extends CI_TestCase {
 
 	public function test_get_loaded_driver_returns_current_adapter()
 	{
+		$cache = new Cache_Test_Cache();
 		$reflection = new ReflectionClass('CI_Cache');
-		$cache = $reflection->newInstanceWithoutConstructor();
 
 		$adapter = $reflection->getProperty('_adapter');
 		$adapter->setAccessible(TRUE);

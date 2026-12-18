@@ -80,8 +80,9 @@ class password_test extends CI_TestCase {
 	public function test_password_hash()
 	{
 		// FALSE is returned if no CSPRNG source is available
-		if ( ! defined('MCRYPT_DEV_URANDOM') && ! function_exists('openssl_random_pseudo_bytes')
-			&& (DIRECTORY_SEPARATOR !== '/' OR ! is_readable('/dev/arandom') OR ! is_readable('/dev/urandom'))
+		if ( ! function_exists('random_bytes') && ! defined('MCRYPT_DEV_URANDOM')
+			&& ! function_exists('openssl_random_pseudo_bytes')
+			&& (DIRECTORY_SEPARATOR !== '/' OR ( ! is_readable('/dev/arandom') && ! is_readable('/dev/urandom')))
 			)
 		{
 			$this->assertFalse(password_hash('foo', PASSWORD_BCRYPT));

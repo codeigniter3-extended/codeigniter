@@ -4,6 +4,11 @@ class Encryption_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		if ( ! extension_loaded('mcrypt') && ! function_exists('openssl_encrypt'))
+		{
+			$this->markTestSkipped('Neither MCrypt nor OpenSSL is available.');
+		}
+
 		$this->encryption = new Mock_Libraries_Encryption();
 	}
 

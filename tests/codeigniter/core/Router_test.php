@@ -1,5 +1,9 @@
 <?php
 
+class Router_Test_Router extends CI_Router {
+	public function __construct() {}
+}
+
 class Router_test extends CI_TestCase {
 
 	public function tear_down()
@@ -11,8 +15,7 @@ class Router_test extends CI_TestCase {
 
 	protected function _router_without_constructor()
 	{
-		$reflection = new ReflectionClass('CI_Router');
-		return $reflection->newInstanceWithoutConstructor();
+		return new Router_Test_Router();
 	}
 
 	// --------------------------------------------------------------------

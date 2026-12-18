@@ -631,8 +631,10 @@ error_reporting(E_ALL & ~E_DEPRECATED);
 function is_php(\$version) { return FALSE; }
 define('BASEPATH', {$project_base}.'system/');
 require BASEPATH.'libraries/Form_validation.php';
-\$reflection = new ReflectionClass('CI_Form_validation');
-\$validator = \$reflection->newInstanceWithoutConstructor();
+class Test_CI_Form_validation extends CI_Form_validation {
+	public function __construct() {}
+}
+\$validator = new Test_CI_Form_validation();
 \$cases = array(
 	array('00:1A:2B:3C:4D:5E', TRUE),
 	array('00-1a-2b-3c-4d-5e', TRUE),

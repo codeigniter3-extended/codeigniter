@@ -154,10 +154,13 @@ class Where_test extends CI_TestCase {
 			$sql = $this->db->get_compiled_select('job');
 			$this->db->flush_cache();
 		}
-		finally
+		catch (Exception $e)
 		{
 			restore_error_handler();
+			throw $e;
 		}
+
+		restore_error_handler();
 
 		$this->assertSame(array(), $errors);
 		$this->assertCount(2, $cached);
@@ -181,10 +184,13 @@ class Where_test extends CI_TestCase {
 		{
 			$sql = $this->db->select('id')->from('job')->group_by('id')->having('name', NULL)->get_compiled_select();
 		}
-		finally
+		catch (Exception $e)
 		{
 			restore_error_handler();
+			throw $e;
 		}
+
+		restore_error_handler();
 
 		$this->assertSame(array(), $errors);
 		$this->assertStringContains('HAVING "name" IS NULL', $sql);

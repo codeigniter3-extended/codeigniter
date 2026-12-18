@@ -136,9 +136,12 @@ class DB_forge_test extends CI_TestCase {
 
 			$this->assertSame(array('type' => 'VARCHAR'), $field);
 		}
-		finally
+		catch (Exception $e)
 		{
 			$default->setValue($this->forge, $original);
+			throw $e;
 		}
+
+		$default->setValue($this->forge, $original);
 	}
 }

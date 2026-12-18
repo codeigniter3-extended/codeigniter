@@ -7,6 +7,11 @@ class Zip_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		if ( ! function_exists('gzcompress'))
+		{
+			$this->markTestSkipped('The Zip library requires the zlib extension.');
+		}
+
 		$this->zip = new CI_Zip();
 		$this->_dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_zip_'.uniqid('', TRUE);
 		mkdir($this->_dir.DIRECTORY_SEPARATOR.'sub', 0777, TRUE);
