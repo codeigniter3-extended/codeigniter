@@ -277,6 +277,38 @@ class Loader_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_model_not_extending_ci_model()
+	{
+		// Make sure the CI_Model base class is already loaded.
+		$this->ci_core_class('model');
+
+		$model = 'Model_without_base';
+		$this->ci_vfs_create($model, '<?php class '.$model.' { }', $this->ci_app_root, 'models');
+
+		$this->setExpectedException(
+			'RuntimeException',
+			"Class Model_without_base doesn't extend CI_Model"
+		);
+
+		$this->load->model($model);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_existing_class_not_extending_ci_model()
+	{
+		$this->ci_core_class('model');
+
+		$this->setExpectedException(
+			'RuntimeException',
+			"Class Loader_existing_plain_class doesn't extend CI_Model"
+		);
+
+		$this->load->model('Loader_existing_plain_class');
+	}
+
+	// --------------------------------------------------------------------
+
 	// public function testDatabase()
 	// {
 	// 	$this->assertInstanceOf('CI_Loader', $this->load->database());
@@ -552,7 +584,7 @@ class Loader_test extends CI_TestCase {
 		$dir = 'testdir';
 		$path = APPPATH.$dir.'/';
 		$model = 'Automod';
-		$this->ci_vfs_create($model, '<?php class '.$model.' { }', $this->ci_app_root, array($dir, 'models'));
+		$this->ci_vfs_create($model, '<?php class '.$model.' extends CI_Model { }', $this->ci_app_root, array($dir, 'models'));
 
 		// Create autoloader config
 		$cfg = array(
@@ -591,4 +623,7 @@ class Loader_test extends CI_TestCase {
 		// Verify config calls
 		$this->assertEquals($cfg['config'], $this->ci_obj->config->loaded);
 	}
+}
+
+class Loader_existing_plain_class {
 }

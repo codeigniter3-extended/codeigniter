@@ -122,4 +122,22 @@ class UserAgent_test extends CI_TestCase {
 		$this->assertTrue($this->agent->is_mobile('android'));
 	}
 
+	public function test_parse_vivaldi()
+	{
+		$vivaldi_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Vivaldi/6.5.3206.48';
+		$this->agent->parse($vivaldi_agent);
+
+		$this->assertEquals('Windows 10', $this->agent->platform());
+		$this->assertEquals('Vivaldi', $this->agent->browser());
+		$this->assertEquals('6.5.3206.48', $this->agent->version());
+		$this->assertEquals('', $this->agent->robot());
+		$this->assertTrue($this->agent->is_browser());
+		$this->assertFalse($this->agent->is_robot());
+
+		$chrome_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+		$this->agent->parse($chrome_agent);
+
+		$this->assertEquals('Chrome', $this->agent->browser());
+		$this->assertEquals('120.0.0.0', $this->agent->version());
+	}
 }

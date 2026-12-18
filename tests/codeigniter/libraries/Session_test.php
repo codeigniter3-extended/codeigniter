@@ -437,4 +437,221 @@ return;
 		$this->assertNull($this->session->native->userdata($key));
 	}
 
+	// --------------------------------------------------------------------
+
+	protected function _run_session_driver_script($legacy = FALSE)
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$legacy_stub = $legacy
+			? "function is_php(\$version) { return FALSE; }\n"
+			: "function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }\n";
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+{$legacy_stub}\$project_base = {$project_base};
+define('BASEPATH', \$project_base.'system/');
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+class Test_Session_Cookie_Driver extends CI_Session_driver {
+	public function destroy_cookie()
+	{
+		return \$this->_cookie_destroy();
+	}
+}
+header('Set-Cookie: prior=1');
+\$config = array(
+	'cookie_name' => 'ci_session',
+	'cookie_path' => '/foo/bar',
+	'cookie_domain' => 'example.com',
+	'cookie_secure' => TRUE,
+	'cookie_samesite' => 'Strict'
+);
+\$driver = new Test_Session_Cookie_Driver(\$config);
+\$result = \$driver->destroy_cookie();
+echo 'result='.var_export(\$result, TRUE);
+PHP;
+		return $this->run_php_cgi($script, array('REQUEST_METHOD' => 'GET'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_session_driver_cookie_destroy_legacy_preserves_headers()
+	{
+		$response = $this->_run_session_driver_script(TRUE);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('result=NULL', $response['body']);
+
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('ci_session=; Expires=', $cookies[1]);
+		$this->assertStringContainsString('; Max-Age=-1; Path=/foo/bar; Domain=example.com; Secure; HttpOnly; SameSite=Strict', $cookies[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_session_driver_cookie_destroy_modern_preserves_headers()
+	{
+		$response = $this->_run_session_driver_script(FALSE);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		if (version_compare(PHP_VERSION, '7.3.0', '<'))
+		{
+			$this->markTestSkipped('Array setcookie() requires PHP 7.3+.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('result=true', strtolower($response['body']));
+
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('ci_session=', $cookies[1]);
+		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
+		$this->assertStringContainsString('domain=example.com', $cookies[1]);
+		$this->assertStringContainsString('secure', strtolower($cookies[1]));
+		$this->assertStringContainsString('HttpOnly', $cookies[1]);
+		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_session_constructor_legacy_cookie_header_preserves_headers()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$session_id = '0123456789abcdef0123456789abcdef01234567';
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function is_php(\$version) { return FALSE; }
+\$project_base = {$project_base};
+\$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_session_'.uniqid('', TRUE);
+mkdir(\$app_path.'/config', 0777, TRUE);
+mkdir(\$app_path.'/sessions', 0777, TRUE);
+\$config = array(
+	'sess_driver' => 'files',
+	'sess_expiration' => 7200,
+	'sess_expire_on_close' => FALSE,
+	'sess_cookie_name' => 'ci_session',
+	'cookie_path' => '/foo/bar',
+	'cookie_domain' => 'example.com',
+	'cookie_secure' => FALSE,
+	'sess_samesite' => 'Strict',
+	'sess_match_ip' => FALSE,
+	'sess_save_path' => \$app_path.'/sessions',
+	'sess_time_to_update' => 0,
+	'sess_regenerate_destroy' => FALSE,
+	'subclass_prefix' => 'MY_',
+	'encryption_key' => '',
+	'base_url' => 'http://example.com/',
+	'index_page' => 'index.php',
+	'log_path' => \$app_path.'/logs/',
+	'log_threshold' => 0
+);
+file_put_contents(\$app_path.'/config/config.php', '<?php \$config = '.var_export(\$config, TRUE).';');
+file_put_contents(\$app_path.'/sessions/ci_session{$session_id}', 'foo|s:3:"bar";');
+define('BASEPATH', \$project_base.'system/');
+define('APPPATH', \$app_path.'/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+defined('MB_ENABLED') OR define('MB_ENABLED', FALSE);
+defined('ICONV_ENABLED') OR define('ICONV_ENABLED', FALSE);
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+\$_COOKIE['ci_session'] = '{$session_id}';
+\$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
+require_once BASEPATH.'core/Common.php';
+require_once BASEPATH.'libraries/Session/Session.php';
+header('Set-Cookie: prior=1');
+\$session = new CI_Session();
+session_write_close();
+unlink(\$app_path.'/sessions/ci_session{$session_id}');
+unlink(\$app_path.'/config/config.php');
+rmdir(\$app_path.'/config');
+rmdir(\$app_path.'/sessions');
+rmdir(\$app_path);
+echo 'session='.\$session->userdata('foo');
+PHP;
+		$response = $this->run_php_cgi($script, array(
+			'REQUEST_METHOD' => 'GET',
+			'HTTP_COOKIE' => 'ci_session='.$session_id,
+			'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('session=bar', $response['body']);
+
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$found = FALSE;
+		foreach ($cookies as $cookie)
+		{
+			if (strpos($cookie, 'ci_session='.$session_id) === 0)
+			{
+				$found = TRUE;
+				$this->assertStringContainsString('; Path=/foo/bar', $cookie);
+				$this->assertStringContainsString('; Domain=example.com', $cookie);
+				$this->assertStringContainsString('; HttpOnly; SameSite=Strict', $cookie);
+			}
+		}
+
+		$this->assertTrue($found, implode(' | ', $cookies));
+		$this->assertSame('prior=1', $cookies[0]);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _redis_driver_config($save_path)
+	{
+		require_once SYSTEM_PATH.'libraries/Session/CI_Session_driver_interface.php';
+		require_once SYSTEM_PATH.'libraries/Session/Session_driver.php';
+		require_once SYSTEM_PATH.'libraries/Session/drivers/Session_redis_driver.php';
+
+		$params = array('save_path' => $save_path, 'match_ip' => FALSE);
+		$driver = new CI_Session_redis_driver($params);
+		$reflection = new ReflectionClass($driver);
+		$config = $reflection->getProperty('_config');
+		$config->setAccessible(TRUE);
+
+		return $config->getValue($driver);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_timeout_defaults_to_float()
+	{
+		$config = $this->_redis_driver_config('tcp://127.0.0.1:6379?database=1&prefix=ci:');
+
+		$this->assertSame('127.0.0.1', $config['save_path']['host']);
+		$this->assertSame('6379', $config['save_path']['port']);
+		$this->assertSame(1, $config['save_path']['database']);
+		$this->assertSame(0.0, $config['save_path']['timeout']);
+		$this->assertTrue(is_float($config['save_path']['timeout']));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_explicit_timeout_is_float()
+	{
+		$config = $this->_redis_driver_config('tcp://127.0.0.1:6379?timeout=1.5&prefix=ci:');
+
+		$this->assertSame(1.5, $config['save_path']['timeout']);
+		$this->assertTrue(is_float($config['save_path']['timeout']));
+	}
 }

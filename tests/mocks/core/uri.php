@@ -29,4 +29,9 @@ class Mock_Core_URI extends CI_URI {
 		$this->_permitted_uri_chars = $value;
 	}
 
+	public function _set_uri_string($str, $is_cli = FALSE)
+	{
+		parent::_set_uri_string($str, $is_cli);
+	}
+
 }

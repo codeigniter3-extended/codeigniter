@@ -604,6 +604,73 @@ class Form_validation_test extends CI_TestCase {
 		$this->assertEquals('?&gt;', $this->form_validation->encode_php_tags('?>'));
 	}
 
+	public function test_valid_mac()
+	{
+		$this->assertTrue($this->form_validation->valid_mac('00:1A:2B:3C:4D:5E'));
+		$this->assertTrue($this->form_validation->valid_mac('00-1a-2b-3c-4d-5e'));
+		$this->assertTrue($this->form_validation->valid_mac('0123.4567.89ab'));
+		$this->assertTrue($this->form_validation->valid_mac('0123.4567.89AB'));
+
+		$this->assertFalse($this->form_validation->valid_mac('00:1A:2B:3C:4D'));
+		$this->assertFalse($this->form_validation->valid_mac('00:1A-2B:3C:4D:5E'));
+		$this->assertFalse($this->form_validation->valid_mac('00:1G:2B:3C:4D:5E'));
+		$this->assertFalse($this->form_validation->valid_mac('001A2B3C4D5E'));
+		$this->assertFalse($this->form_validation->valid_mac('0123.4567.89'));
+		$this->assertFalse($this->form_validation->valid_mac('0123-4567.89ab'));
+		$this->assertFalse($this->form_validation->valid_mac(''));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_valid_mac_legacy_branch()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function is_php(\$version) { return FALSE; }
+define('BASEPATH', {$project_base}.'system/');
+require BASEPATH.'libraries/Form_validation.php';
+\$reflection = new ReflectionClass('CI_Form_validation');
+\$validator = \$reflection->newInstanceWithoutConstructor();
+\$cases = array(
+	array('00:1A:2B:3C:4D:5E', TRUE),
+	array('00-1a-2b-3c-4d-5e', TRUE),
+	array('0123.4567.89ab', TRUE),
+	array('00:1A:2B:3C:4D', FALSE),
+	array('00:1A-2B:3C:4D:5E', FALSE),
+	array('00:1G:2B:3C:4D:5E', FALSE),
+	array('001A2B3C4D5E', FALSE),
+	array('0123.4567.89', FALSE),
+	array('', FALSE)
+);
+foreach (\$cases as \$case)
+{
+	echo (\$validator->valid_mac(\$case[0]) === \$case[1] ? '.' : 'F');
+}
+PHP;
+		$result = $this->run_php_cli($script);
+
+		if ($result === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $result['exit_code'], $result['stderr']);
+		$this->assertSame('.........', $result['output']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_valid_mac_lang_line()
+	{
+		$lang = $this->lang('form_validation');
+		$this->assertArrayHasKey('form_validation_valid_mac', $lang);
+		$this->assertSame('The {field} field must contain a valid MAC.', $lang['form_validation_valid_mac']);
+	}
+
+	// --------------------------------------------------------------------
+
 	/**
 	 * Run rules
 	 *

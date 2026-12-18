@@ -209,9 +209,162 @@ class Input_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	protected function _run_set_cookie_script($body, $legacy = FALSE)
+	{
+		$project_base = PROJECT_BASE;
+		$config_source = "<?php\n\$config = array(\n"
+			."    'allow_get_array' => TRUE,\n"
+			."    'global_xss_filtering' => FALSE,\n"
+			."    'csrf_protection' => FALSE,\n"
+			."    'standardize_newlines' => FALSE,\n"
+			."    'charset' => 'UTF-8',\n"
+			."    'cookie_prefix' => 'cfg_',\n"
+			."    'cookie_path' => '/',\n"
+			."    'cookie_domain' => '',\n"
+			."    'cookie_secure' => FALSE,\n"
+			."    'cookie_httponly' => FALSE,\n"
+			."    'cookie_samesite' => '',\n"
+			."    'log_path' => '',\n"
+			."    'log_threshold' => 0\n"
+			.");";
+		$legacy_stub = $legacy ? "function is_php(\$version) { return FALSE; }\n" : '';
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+{$legacy_stub}\$project_base = %s;
+\$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_input_'.uniqid('', TRUE);
+mkdir(\$app_path.'/config', 0777, TRUE);
+file_put_contents(\$app_path.'/config/config.php', %s);
+define('BASEPATH', \$project_base.'system/');
+define('APPPATH', \$app_path.'/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+defined('MB_ENABLED') OR define('MB_ENABLED', FALSE);
+defined('ICONV_ENABLED') OR define('ICONV_ENABLED', FALSE);
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+require_once BASEPATH.'core/Common.php';
+require_once BASEPATH.'core/Security.php';
+require_once BASEPATH.'core/Input.php';
+\$input = new CI_Input();
+{$body}
+unlink(\$app_path.'/config/config.php');
+rmdir(\$app_path.'/config');
+is_dir(\$app_path.'/logs') && rmdir(\$app_path.'/logs');
+rmdir(\$app_path);
+PHP;
+		$script = sprintf($script, var_export($project_base, TRUE), var_export($config_source, TRUE));
+		return $this->run_php_cgi($script, array('REQUEST_METHOD' => 'GET'));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_cookie()
 	{
-		$this->markTestSkipped('TODO: Find a way to test HTTP headers');
+		$response = $this->_run_set_cookie_script(<<<'PHP'
+header('Set-Cookie: prior=1');
+$input->set_cookie(array(
+	'name' => 'foo',
+	'value' => 'bar baz',
+	'expire' => 3600,
+	'path' => '/foo/bar',
+	'domain' => 'example.com',
+	'httponly' => TRUE,
+	'samesite' => 'Strict'
+));
+$input->set_cookie('second', 'two');
+PHP
+		);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(3, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('cfg_foo=bar%20baz;', $cookies[1]);
+		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
+		$this->assertStringContainsString('domain=example.com', $cookies[1]);
+		$this->assertStringContainsString('HttpOnly', $cookies[1]);
+		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+		$this->assertStringStartsWith('cfg_second=two;', $cookies[2]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_cookie_prefix_and_cookie_array_order()
+	{
+		$response = $this->_run_set_cookie_script(<<<'PHP'
+$input->set_cookie(array(
+	'value' => 'value',
+	'expire' => 0,
+	'path' => '/',
+	'prefix' => 'arr_',
+	'samesite' => 'None',
+	'secure' => TRUE,
+	'httponly' => TRUE,
+	'name' => 'ordered'
+));
+$input->set_cookie('auto', 'value');
+PHP
+		);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertStringStartsWith('arr_ordered=value;', $cookies[0]);
+		$this->assertStringContainsString('secure', strtolower($cookies[0]));
+		$this->assertStringContainsString('HttpOnly', $cookies[0]);
+		$this->assertStringContainsString('SameSite=None', $cookies[0]);
+		$this->assertStringStartsWith('cfg_auto=value;', $cookies[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_cookie_legacy_headers_and_array_order()
+	{
+		$response = $this->_run_set_cookie_script(<<<'PHP'
+header('Set-Cookie: prior=1');
+$input->set_cookie(array(
+	'name' => 'foo',
+	'value' => 'bar baz',
+	'expire' => 3600,
+	'path' => '/foo/bar',
+	'domain' => 'example.com',
+	'prefix' => 'leg_',
+	'httponly' => TRUE,
+	'samesite' => 'Strict'
+));
+$input->set_cookie('second', 'two');
+PHP
+		, TRUE);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(3, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('leg_foo=bar%20baz; Expires=', $cookies[1]);
+		$this->assertStringContainsString('; Max-Age=', $cookies[1]);
+		$this->assertStringContainsString('; Path=/foo/bar', $cookies[1]);
+		$this->assertStringContainsString('; Domain=example.com', $cookies[1]);
+		$this->assertStringContainsString('; HttpOnly', $cookies[1]);
+		$this->assertStringEndsWith('; SameSite=Strict', $cookies[1]);
+		$this->assertStringStartsWith('cfg_second=two; Expires=', $cookies[2]);
+		$this->assertStringEndsWith('; SameSite=Lax', $cookies[2]);
 	}
 
 	// --------------------------------------------------------------------

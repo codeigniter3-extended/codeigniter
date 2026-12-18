@@ -11,15 +11,22 @@ class Cookie_helper_test extends CI_TestCase {
 
 	function test_set_cookie()
 	{
-		/*$input_cls = $this->ci_core_class('input');
-		$this->ci_instance_var('input', new $input_cls);
+		$input = new Cookie_helper_Test_Input();
+		$this->ci_instance_var('input', $input);
 
-		$this->assertTrue(set_cookie(
-			'my_cookie',
-			'foobar'
-		));*/
+		set_cookie('my_cookie', 'foobar', 3600, 'example.com', '/path', 'pre_', TRUE, TRUE, 'Lax');
 
-		$this->markTestSkipped('Need to find a way to overcome a headers already set exception');
+		$this->assertSame(
+			array('my_cookie', 'foobar', 3600, 'example.com', '/path', 'pre_', TRUE, TRUE, 'Lax'),
+			$input->args
+		);
+
+		set_cookie('my_cookie', 'foobar');
+
+		$this->assertSame(
+			array('my_cookie', 'foobar', '', '', '/', '', NULL, NULL, NULL),
+			$input->args
+		);
 	}
 
 	// ------------------------------------------------------------------------
@@ -54,6 +61,17 @@ class Cookie_helper_test extends CI_TestCase {
 		));*/
 
 		$this->markTestSkipped('Need to find a way to overcome a headers already set exception');
+	}
+
+}
+
+class Cookie_helper_Test_Input {
+
+	public $args;
+
+	public function set_cookie()
+	{
+		$this->args = func_get_args();
 	}
 
 }

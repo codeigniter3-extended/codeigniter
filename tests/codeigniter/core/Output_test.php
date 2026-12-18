@@ -18,6 +18,7 @@ class Output_test extends CI_TestCase {
 		</html>
 HTML;
 		$this->ci_set_config('charset', 'UTF-8');
+		$this->ci_vfs_clone(array('system/core/Benchmark.php', 'system/core/Config.php'));
 		$output = $this->ci_core_class('output');
 		$this->output = new $output();
 	}
@@ -42,6 +43,34 @@ HTML;
 	public function test_get_content_type()
 	{
 		$this->assertEquals('text/html', $this->output->get_content_type());
+	}
+
+	// --------------------------------------------------------------------
+
+	// --------------------------------------------------------------------
+
+	public function test_display_empty_string_overrides_final_output()
+	{
+		$this->output->final_output = 'Default output';
+
+		ob_start();
+		$this->output->_display('');
+		$displayed = ob_get_clean();
+
+		$this->assertSame('', $displayed);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_null_uses_final_output()
+	{
+		$this->output->final_output = 'Default output';
+
+		ob_start();
+		$this->output->_display();
+		$displayed = ob_get_clean();
+
+		$this->assertSame('Default output', $displayed);
 	}
 
 	// --------------------------------------------------------------------

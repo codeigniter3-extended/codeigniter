@@ -103,4 +103,58 @@ EOH;
 
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_meta_types()
+	{
+		// Charset meta tags don't have a content attribute
+		$this->assertSame(
+			"<meta charset=\"utf-8\" />\n",
+			meta(array('type' => 'charset', 'name' => 'utf-8'))
+		);
+		$this->assertSame(
+			"<meta charset=\"utf-8\" />\n",
+			meta(array('type' => 'charset', 'name' => 'utf-8', 'content' => 'ignored'))
+		);
+
+		// Property meta tags
+		$this->assertSame(
+			"<meta property=\"og:title\" content=\"Example\" />\n",
+			meta(array('type' => 'property', 'name' => 'og:title', 'content' => 'Example'))
+		);
+
+		// "equiv" is an alias for "http-equiv"
+		$this->assertSame(
+			"<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\" />\n",
+			meta(array('type' => 'equiv', 'name' => 'X-UA-Compatible', 'content' => 'IE=edge'))
+		);
+
+		// Explicit http-equiv
+		$this->assertSame(
+			"<meta http-equiv=\"refresh\" content=\"5\" />\n",
+			meta(array('type' => 'http-equiv', 'name' => 'refresh', 'content' => '5'))
+		);
+
+		// Unknown types fall back to "name"
+		$this->assertSame(
+			"<meta name=\"author\" content=\"CodeIgniter\" />\n",
+			meta(array('type' => 'invalid', 'name' => 'author', 'content' => 'CodeIgniter'))
+		);
+
+		// Missing type defaults to "name"
+		$this->assertSame(
+			"<meta name=\"description\" content=\"Test\" />\n",
+			meta(array('name' => 'description', 'content' => 'Test'))
+		);
+
+		// Multiple meta tags with custom newlines
+		$this->assertSame(
+			'<meta charset="utf-8" /><meta property="og:type" content="article" />'."\n",
+			meta(array(
+				array('type' => 'charset', 'name' => 'utf-8', 'newline' => ''),
+				array('type' => 'property', 'name' => 'og:type', 'content' => 'article')
+			))
+		);
+	}
+
 }

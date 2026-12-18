@@ -198,6 +198,18 @@ class Table_test extends CI_TestCase {
 		$this->assertEmpty($this->table->rows);
 	}
 
+	public function test_clear_resets_caption()
+	{
+		$this->table->set_caption('awesome cap');
+		$this->assertSame('awesome cap', $this->table->caption);
+
+		$this->table->clear();
+
+		$this->assertNull($this->table->caption);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_from_array()
 	{
 		$data = array(

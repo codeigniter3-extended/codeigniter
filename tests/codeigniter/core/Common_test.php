@@ -66,4 +66,42 @@ class Common_test extends CI_TestCase {
 		$removed_string = 'Here is a string containing url_encoded invisible text.';
 		$this->assertEquals($removed_string, remove_invisible_characters($raw_string));
 	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_status_header_additional_codes()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = "ini_set('display_errors', '0');"
+			."error_reporting(E_ALL & ~E_DEPRECATED);"
+			."define('BASEPATH', {$project_base}.'system/');"
+			."define('APPPATH', {$project_base}.'application/');"
+			."define('SYSTEM_PATH', BASEPATH);"
+			."require BASEPATH.'core/Common.php';"
+			."\$code = (int) getenv('CI_TEST_STATUS');"
+			."set_status_header(\$code);"
+			."echo 'ok';";
+
+		$codes = array(
+			103 => 'Early Hints',
+			207 => 'Multi-Status',
+			308 => 'Permanent Redirect',
+			421 => 'Misdirected Request',
+			451 => 'Unavailable For Legal Reasons'
+		);
+
+		foreach ($codes as $code => $text)
+		{
+			$response = $this->run_php_cgi($script, array('CI_TEST_STATUS' => (string) $code));
+			if ($response === FALSE)
+			{
+				$this->markTestSkipped('php-cgi is not available.');
+			}
+
+			$this->assertSame($code, $response['status'], $response['raw'].$response['stderr']);
+			$this->assertSame('ok', $response['body']);
+			$this->assertArrayHasKey('status', $response['headers']);
+			$this->assertSame($code.' '.$text, $response['headers']['status'][0]);
+		}
+	}
 }

@@ -141,4 +141,82 @@ class File_helper_Test extends CI_TestCase {
 		$this->assertTrue(write_file(vfsStream::url('write.txt'), $content));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_get_dir_file_info()
+	{
+		// get_dir_file_info() calls realpath(), so it needs a real filesystem.
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_file_helper_'.uniqid('', TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'sub', 0777, TRUE);
+		file_put_contents($base.DIRECTORY_SEPARATOR.'same.txt', 'root');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'same.txt', 'sub');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt', 'child');
+
+		$real_base = rtrim(realpath($base), DIRECTORY_SEPARATOR);
+
+		$info = get_dir_file_info($base, FALSE);
+
+		$this->assertCount(3, $info);
+
+		$by_path = array();
+		foreach ($info as $key => $file)
+		{
+			$this->assertTrue(is_int($key));
+			$this->assertArrayHasKey('name', $file);
+			$this->assertArrayHasKey('server_path', $file);
+			$this->assertArrayHasKey('relative_path', $file);
+			$by_path[$file['server_path']] = $file;
+		}
+
+		$this->assertArrayHasKey($real_base.DIRECTORY_SEPARATOR.'same.txt', $by_path);
+		$this->assertArrayHasKey($real_base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'same.txt', $by_path);
+		$this->assertArrayHasKey($real_base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt', $by_path);
+
+		$this->assertSame('root', file_get_contents($by_path[$real_base.DIRECTORY_SEPARATOR.'same.txt']['server_path']));
+		$this->assertSame('sub', file_get_contents($by_path[$real_base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'same.txt']['server_path']));
+		$this->assertSame($base, $by_path[$real_base.DIRECTORY_SEPARATOR.'same.txt']['relative_path']);
+		$this->assertSame($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR, $by_path[$real_base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt']['relative_path']);
+
+		$top_level = get_dir_file_info($base, TRUE);
+		$top_names = array();
+		foreach ($top_level as $file)
+		{
+			$top_names[] = $file['name'];
+		}
+		sort($top_names);
+		$this->assertSame(array('same.txt', 'sub'), $top_names);
+
+		$this->_remove_real_dir($base);
+	}
+
+	// --------------------------------------------------------------------
+
+	private function _remove_real_dir($dir)
+	{
+		if ( ! is_dir($dir))
+		{
+			return;
+		}
+
+		foreach (scandir($dir) as $file)
+		{
+			if ($file === '.' OR $file === '..')
+			{
+				continue;
+			}
+
+			$path = $dir.DIRECTORY_SEPARATOR.$file;
+			if (is_dir($path))
+			{
+				$this->_remove_real_dir($path);
+			}
+			else
+			{
+				@unlink($path);
+			}
+		}
+
+		@rmdir($dir);
+	}
+
 }

@@ -353,6 +353,244 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 
 	// --------------------------------------------------------------------
 
+	/**
+	 * Locate a PHP binary (CLI or CGI) next to the current PHP binary.
+	 *
+	 * @param	string	$name
+	 * @return	string|bool
+	 */
+	protected function _find_php_binary($name)
+	{
+		$candidates = array();
+
+		if (defined('PHP_BINARY') && PHP_BINARY !== '')
+		{
+			$candidates[] = dirname(PHP_BINARY).DIRECTORY_SEPARATOR.$name;
+		}
+
+		if (defined('PHP_BINDIR'))
+		{
+			$candidates[] = PHP_BINDIR.DIRECTORY_SEPARATOR.$name;
+		}
+
+		$candidates[] = '/usr/local/bin/'.$name;
+		$candidates[] = '/usr/bin/'.$name;
+
+		foreach ($candidates as $candidate)
+		{
+			if (@is_file($candidate) && @is_executable($candidate))
+			{
+				return $candidate;
+			}
+		}
+
+		return FALSE;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Parse raw CGI response output.
+	 *
+	 * @param	string	$stdout
+	 * @param	string	$stderr
+	 * @param	int	$exit_code
+	 * @return	array
+	 */
+	protected function _parse_cgi_response($stdout, $stderr = '', $exit_code = 0)
+	{
+		$raw_headers = '';
+		$body = $stdout;
+		$position = strpos($stdout, "\r\n\r\n");
+
+		if ($position !== FALSE)
+		{
+			$raw_headers = substr($stdout, 0, $position);
+			$body = substr($stdout, $position + 4);
+		}
+		elseif (($position = strpos($stdout, "\n\n")) !== FALSE)
+		{
+			$raw_headers = substr($stdout, 0, $position);
+			$body = substr($stdout, $position + 2);
+		}
+
+		$headers = array();
+		$header_lines = array();
+		$status = 200;
+
+		foreach (preg_split('/\r?\n/', $raw_headers) as $line)
+		{
+			$line = trim($line);
+			if ($line === '')
+			{
+				continue;
+			}
+
+			$header_lines[] = $line;
+			if (strpos($line, ':') === FALSE)
+			{
+				continue;
+			}
+
+			list($name, $value) = explode(':', $line, 2);
+			$name = trim($name);
+			$value = trim($value);
+			$headers[strtolower($name)][] = $value;
+
+			if (strtolower($name) === 'status' && preg_match('/^(\d{3})/', $value, $match))
+			{
+				$status = (int) $match[1];
+			}
+		}
+
+		return array(
+			'status'       => $status,
+			'headers'      => $headers,
+			'header_lines' => $header_lines,
+			'body'         => $body,
+			'raw'          => $stdout,
+			'stderr'       => $stderr,
+			'exit_code'    => $exit_code
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Execute a PHP script through php-cgi and return the parsed response.
+	 *
+	 * @param	string	$script	PHP source code (without opening tag)
+	 * @param	array	$env	Extra CGI environment variables
+	 * @return	array|bool	FALSE if php-cgi is not available
+	 */
+	public function run_php_cgi($script, $env = array())
+	{
+		$binary = $this->_find_php_binary('php-cgi');
+		if ($binary === FALSE)
+		{
+			return FALSE;
+		}
+
+		$script_path = tempnam(sys_get_temp_dir(), 'ci_cgi_');
+		if ($script_path === FALSE)
+		{
+			return FALSE;
+		}
+
+		$script = strncmp($script, '<?php', 5) === 0
+			? $script
+			: '<?php '.$script;
+		file_put_contents($script_path, $script);
+
+		$defaults = array(
+			'REDIRECT_STATUS'  => '1',
+			'REQUEST_METHOD'   => 'GET',
+			'SERVER_PROTOCOL'  => 'HTTP/1.1',
+			'GATEWAY_INTERFACE'=> 'CGI/1.1',
+			'SCRIPT_FILENAME'  => $script_path,
+			'SCRIPT_NAME'      => '/index.php',
+			'REQUEST_URI'      => '/',
+			'QUERY_STRING'     => '',
+			'PHP_SELF'         => '/index.php',
+			'SERVER_NAME'      => 'localhost',
+			'SERVER_PORT'      => '80',
+			'REMOTE_ADDR'      => '127.0.0.1',
+			'HTTP_HOST'        => 'localhost',
+			'PATH'             => getenv('PATH') ?: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+		);
+
+		$environment = array_merge($defaults, $env);
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+
+		$process = proc_open(escapeshellarg($binary).' '.escapeshellarg($script_path), $descriptors, $pipes, NULL, $environment);
+		if ( ! is_resource($process))
+		{
+			@unlink($script_path);
+			return FALSE;
+		}
+
+		fclose($pipes[0]);
+		$stdout = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+		$stderr = stream_get_contents($pipes[2]);
+		fclose($pipes[2]);
+		$exit_code = proc_close($process);
+
+		@unlink($script_path);
+
+		return $this->_parse_cgi_response($stdout, $stderr, $exit_code);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Execute a PHP script through the CLI binary.
+	 *
+	 * @param	string	$script	PHP source code (without opening tag)
+	 * @param	array	$args	Arguments passed to the script
+	 * @return	array|bool	FALSE if the PHP CLI binary is not available
+	 */
+	public function run_php_cli($script, $args = array())
+	{
+		$binary = $this->_find_php_binary('php');
+		if ($binary === FALSE)
+		{
+			return FALSE;
+		}
+
+		$script_path = tempnam(sys_get_temp_dir(), 'ci_cli_');
+		if ($script_path === FALSE)
+		{
+			return FALSE;
+		}
+
+		$script = strncmp($script, '<?php', 5) === 0
+			? $script
+			: '<?php '.$script;
+		file_put_contents($script_path, $script);
+
+		$command = escapeshellarg($binary).' -d display_errors=1 '.escapeshellarg($script_path);
+		foreach ($args as $arg)
+		{
+			$command .= ' '.escapeshellarg($arg);
+		}
+
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+
+		$process = proc_open($command, $descriptors, $pipes);
+		if ( ! is_resource($process))
+		{
+			@unlink($script_path);
+			return FALSE;
+		}
+
+		fclose($pipes[0]);
+		$stdout = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+		$stderr = stream_get_contents($pipes[2]);
+		fclose($pipes[2]);
+		$exit_code = proc_close($process);
+
+		@unlink($script_path);
+
+		return array(
+			'output'    => $stdout,
+			'body'      => $stdout,
+			'stderr'    => $stderr,
+			'exit_code' => $exit_code
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function helper($name)
 	{
 		require_once(SYSTEM_PATH.'helpers/'.$name.'_helper.php');

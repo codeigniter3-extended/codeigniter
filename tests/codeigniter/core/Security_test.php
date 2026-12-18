@@ -353,4 +353,114 @@ class Security_test extends CI_TestCase {
 
 		$this->assertNotEmpty($this->security->get_csrf_hash());
 	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_csrf_cookie_script(array $config, $legacy = FALSE)
+	{
+		$config += array('log_path' => '', 'log_threshold' => 0);
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$config_export = var_export($config, TRUE);
+		$legacy_stub = $legacy ? "function is_php(\$version) { return FALSE; }\n" : '';
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+$legacy_stub\$project_base = $project_base;
+\$config = $config_export;
+\$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_csrf_'.uniqid('', TRUE);
+mkdir(\$app_path.'/config', 0777, TRUE);
+file_put_contents(\$app_path.'/config/config.php', '<?php \$config = '.var_export(\$config, TRUE).';');
+define('BASEPATH', \$project_base.'system/');
+define('APPPATH', \$app_path.'/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+defined('MB_ENABLED') OR define('MB_ENABLED', FALSE);
+defined('ICONV_ENABLED') OR define('ICONV_ENABLED', FALSE);
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+require_once BASEPATH.'core/Common.php';
+require_once BASEPATH.'core/Security.php';
+header('Set-Cookie: prior=1');
+\$security = new CI_Security();
+\$result = \$security->csrf_set_cookie();
+unlink(\$app_path.'/config/config.php');
+rmdir(\$app_path.'/config');
+is_dir(\$app_path.'/logs') && rmdir(\$app_path.'/logs');
+rmdir(\$app_path);
+echo 'result='.(is_object(\$result) ? get_class(\$result) : var_export(\$result, TRUE));
+PHP;
+		return $this->run_php_cgi($script, array('REQUEST_METHOD' => 'GET'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_set_cookie_path_and_preserve_headers()
+	{
+		$response = $this->_run_csrf_cookie_script(array(
+			'csrf_protection' => TRUE,
+			'csrf_expire' => 7200,
+			'csrf_token_name' => 'ci_csrf_token',
+			'csrf_cookie_name' => 'ci_csrf_cookie',
+			'cookie_prefix' => '',
+			'cookie_path' => '/foo/bar',
+			'cookie_domain' => 'example.com',
+			'cookie_secure' => FALSE,
+			'cookie_httponly' => TRUE,
+			'charset' => 'UTF-8'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('result=CI_Security', $response['body']);
+
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('ci_csrf_cookie=', $cookies[1]);
+		$this->assertStringContainsString('path=/foo/bar', $cookies[1]);
+		$this->assertStringContainsString('domain=example.com', $cookies[1]);
+		$this->assertStringContainsString('HttpOnly', $cookies[1]);
+		$this->assertStringContainsString('SameSite=Strict', $cookies[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_set_cookie_legacy_path_encoding_and_preserve_headers()
+	{
+		$response = $this->_run_csrf_cookie_script(array(
+			'csrf_protection' => TRUE,
+			'csrf_expire' => 7200,
+			'csrf_token_name' => 'ci_csrf_token',
+			'csrf_cookie_name' => 'ci_csrf_cookie',
+			'cookie_prefix' => '',
+			'cookie_path' => '/foo/bar baz',
+			'cookie_domain' => 'example.com',
+			'cookie_secure' => FALSE,
+			'cookie_httponly' => TRUE,
+			'charset' => 'UTF-8'
+		), TRUE);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('result=CI_Security', $response['body']);
+
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('ci_csrf_cookie=', $cookies[1]);
+		$this->assertStringContainsString('; Path=/foo/bar%20baz;', $cookies[1]);
+		$this->assertStringContainsString('; Domain=example.com', $cookies[1]);
+		$this->assertStringContainsString('; HttpOnly;', $cookies[1]);
+		$this->assertStringEndsWith('; SameSite=Strict', $cookies[1]);
+	}
 }

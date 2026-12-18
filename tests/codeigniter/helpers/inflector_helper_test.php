@@ -93,4 +93,48 @@ class Inflector_helper_test extends CI_TestCase {
 		}
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_ordinal_format()
+	{
+		$expected = array(
+			1 => '1st',
+			2 => '2nd',
+			3 => '3rd',
+			4 => '4th',
+			5 => '5th',
+			10 => '10th',
+			11 => '11th',
+			12 => '12th',
+			13 => '13th',
+			14 => '14th',
+			21 => '21st',
+			22 => '22nd',
+			23 => '23rd',
+			24 => '24th',
+			100 => '100th',
+			101 => '101st',
+			111 => '111th',
+			112 => '112th',
+			113 => '113th',
+			121 => '121st',
+			1001 => '1001st'
+		);
+
+		foreach ($expected as $number => $expect)
+		{
+			$this->assertSame($expect, ordinal_format($number));
+		}
+
+		// Strings containing only digits are formatted too
+		$this->assertSame('1st', ordinal_format('1'));
+
+		// Invalid values are returned unchanged
+		$this->assertSame(0, ordinal_format(0));
+		$this->assertSame(-1, ordinal_format(-1));
+		$this->assertSame('abc', ordinal_format('abc'));
+		$this->assertSame('', ordinal_format(''));
+		$this->assertSame('12abc', ordinal_format('12abc'));
+	}
+
 }

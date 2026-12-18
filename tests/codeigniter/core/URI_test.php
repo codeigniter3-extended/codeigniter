@@ -141,6 +141,115 @@ class URI_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_set_uri_string_web()
+	{
+		$this->uri->config->set_item('url_suffix', '.html');
+		$this->uri->config->set_item('enable_query_strings', FALSE);
+
+		$this->uri->_set_uri_string('/foo/bar.html/');
+
+		$this->assertSame('foo/bar', $this->uri->uri_string);
+		$this->assertSame('foo', $this->uri->segment(1));
+		$this->assertSame('bar', $this->uri->segment(2));
+		$this->assertNull($this->uri->segment(3));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_uri_string_web_filters_disallowed_chars()
+	{
+		$this->uri->segments = array();
+		$this->uri->uri_string = '';
+		$this->uri->_set_permitted_uri_chars('a-z 0-9~%.:_\-');
+
+		$this->setExpectedException('RuntimeException');
+
+		$this->uri->_set_uri_string('foo/$bar');
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_uri_string_cli_ignores_suffix_and_filter()
+	{
+		$this->uri->segments = array();
+		$this->uri->config->set_item('url_suffix', '.html');
+		$this->uri->config->set_item('enable_query_strings', TRUE);
+
+		$this->uri->_set_uri_string('/foo/ bar.html /bad$char/', TRUE);
+
+		$this->assertSame('foo/ bar.html /bad$char', $this->uri->uri_string);
+		$this->assertSame(array(1 => 'foo', 2 => 'bar.html', 3 => 'bad$char'), $this->uri->segments);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_uri_string_cli_empty()
+	{
+		$this->uri->segments = array(1 => 'old');
+		$this->uri->_set_uri_string('///', TRUE);
+
+		$this->assertSame('', $this->uri->uri_string);
+		$this->assertSame(array(1 => 'old'), $this->uri->segments);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cli_constructor_ignores_config()
+	{
+		$project_base = PROJECT_BASE;
+		$script = <<<'PHP'
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+$project_base = %s;
+$app_path = rtrim(sys_get_temp_dir(), '/\\').'/ci_cli_uri_'.uniqid('', TRUE);
+mkdir($app_path.'/config', 0777, TRUE);
+mkdir($app_path.'/logs', 0777, TRUE);
+$config = "<?php\n\$config = array(\n"
+	."    'enable_query_strings' => TRUE,\n"
+	."    'url_suffix' => '.html',\n"
+	."    'permitted_uri_chars' => 'a-z',\n"
+	."    'index_page' => 'index.php',\n"
+	."    'base_url' => 'http://example.com/',\n"
+	."    'subclass_prefix' => 'MY_',\n"
+	."    'log_path' => '".$app_path."/logs/',\n"
+	."    'log_threshold' => 0\n"
+	.");";
+file_put_contents($app_path.'/config/config.php', $config);
+define('BASEPATH', $project_base.'system/');
+define('APPPATH', $app_path.'/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+defined('MB_ENABLED') OR define('MB_ENABLED', FALSE);
+defined('ICONV_ENABLED') OR define('ICONV_ENABLED', FALSE);
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+require_once BASEPATH.'core/Common.php';
+require_once BASEPATH.'core/URI.php';
+$uri = new CI_URI();
+$output = json_encode(array('uri_string' => $uri->uri_string, 'segments' => $uri->segments));
+unlink($app_path.'/config/config.php');
+rmdir($app_path.'/config');
+rmdir($app_path.'/logs');
+rmdir($app_path);
+echo $output;
+PHP;
+		$script = sprintf($script, var_export($project_base, TRUE));
+		$result = $this->run_php_cli($script, array('foo', 'bar.html', 'b$z'));
+
+		if ($result === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $result['exit_code'], $result['stderr']);
+		$data = json_decode($result['output'], TRUE);
+		$this->assertTrue(is_array($data), $result['output'].$result['stderr']);
+		$this->assertSame('foo/bar.html/b$z', $data['uri_string']);
+		$this->assertSame(array(1 => 'foo', 2 => 'bar.html', 3 => 'b$z'), $data['segments']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_segment()
 	{
 		$this->uri->segments = array(1 => 'controller');

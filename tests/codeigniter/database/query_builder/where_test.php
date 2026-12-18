@@ -131,4 +131,62 @@ class Where_test extends CI_TestCase {
 		$sql = $this->db->where('foo', $input)->get_compiled_select('dummy');
 		$this->assertEquals("'".$input."'", substr($sql, -20));
 	}
+
+	public function test_where_null_and_cache_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		try
+		{
+			$this->db->start_cache();
+			$this->db->where('name', NULL);
+			$this->db->or_where('id !=', NULL);
+			$this->db->stop_cache();
+
+			$prop = new ReflectionProperty($this->db, 'qb_cache_where');
+			$prop->setAccessible(TRUE);
+			$cached = $prop->getValue($this->db);
+			$sql = $this->db->get_compiled_select('job');
+			$this->db->flush_cache();
+		}
+		finally
+		{
+			restore_error_handler();
+		}
+
+		$this->assertSame(array(), $errors);
+		$this->assertCount(2, $cached);
+		$this->assertSame('name IS NULL', $cached[0]['condition']);
+		$this->assertSame('OR id IS NOT NULL', $cached[1]['condition']);
+		$this->assertStringContainsString('"name" IS NULL', $sql);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_having_null_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		try
+		{
+			$sql = $this->db->select('id')->from('job')->group_by('id')->having('name', NULL)->get_compiled_select();
+		}
+		finally
+		{
+			restore_error_handler();
+		}
+
+		$this->assertSame(array(), $errors);
+		$this->assertStringContainsString('HAVING "name" IS NULL', $sql);
+	}
 }
