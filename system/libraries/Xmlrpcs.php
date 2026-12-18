@@ -349,7 +349,7 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 				return new XML_RPC_Response(0, $this->xmlrpcerr['unknown_method'], $this->xmlrpcstr['unknown_method']);
 			}
 		}
-		elseif (($objectCall && ( ! method_exists($method_parts[0], $method_parts[1]) OR ! (new ReflectionMethod($method_parts[0], $method_parts[1]))->isPublic()))
+		elseif (($objectCall && ( ! method_exists($method_parts[0], $method_parts[1]) OR ! call_user_func(array(new ReflectionMethod($method_parts[0], $method_parts[1]), 'isPublic'))))
 			OR ( ! $objectCall && ! is_callable($this->methods[$methName]['function']))
 		)
 		{
