@@ -369,6 +369,30 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	// --------------------------------------------------------------------
 
 	/**
+	 * PHPUnit 9 compatibility for assertObjectHasAttribute().
+	 *
+	 * PHPUnit 9 deprecates assertObjectHasAttribute() in favour of
+	 * assertObjectHasProperty(), while PHPUnit 4/5 only provide the former.
+	 *
+	 * @param	string	$attributeName
+	 * @param	object	$object
+	 * @param	string	$message
+	 * @return	void
+	 */
+	public function ci_assert_object_has_attribute($attributeName, $object, $message = '')
+	{
+		if (method_exists($this, 'assertObjectHasProperty'))
+		{
+			$this->assertObjectHasProperty($attributeName, $object, $message);
+			return;
+		}
+
+		$this->assertObjectHasAttribute($attributeName, $object, $message);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Locate a PHP binary (CLI or CGI) next to the current PHP binary.
 	 *
 	 * @param	string	$name
