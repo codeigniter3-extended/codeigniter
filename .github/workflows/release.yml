@@ -121,3 +121,20 @@ jobs:
               --title "v${VERSION}" \
               --generate-notes
           fi
+
+      - name: Trigger landing page rebuild
+        env:
+          DISPATCH_TOKEN: ${{ secrets.PAGES_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISPATCH_TOKEN}" ]; then
+            echo "::notice::PAGES_DISPATCH_TOKEN is not set; skipping landing page rebuild dispatch."
+            exit 0
+          fi
+
+          curl -fsS -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            "https://api.github.com/repos/codeigniter3-extended/codeigniter3-extended.github.io/dispatches" \
+            -d '{"event_type":"framework-release"}'
