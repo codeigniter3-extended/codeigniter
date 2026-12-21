@@ -1,6 +1,10 @@
-###################
-What is CodeIgniter
-###################
+##############################
+What is CodeIgniter 3 Extended
+##############################
+
+This repository is a fork of CodeIgniter 3 maintained by the
+`codeigniter3-extended <https://github.com/codeigniter3-extended>`_
+project. It is not the official CodeIgniter distribution.
 
 CodeIgniter is an Application Development Framework - a toolkit - for people
 who build web sites using PHP. Its goal is to enable you to develop projects
@@ -15,15 +19,15 @@ Release Information
 *******************
 
 This repo contains in-development code for future releases. To download the
-latest stable release please visit the `CodeIgniter Downloads
-<https://codeigniter.com/download>`_ page.
+latest stable release please visit the `GitHub Releases
+<https://github.com/codeigniter3-extended/codeigniter/releases>`_ page.
 
 **************************
 Changelog and New Features
 **************************
 
-You can find a list of all changes for each release in the `user
-guide change log <https://github.com/bcit-ci/CodeIgniter/blob/develop/user_guide_src/source/changelog.rst>`_.
+You can find a list of all changes for each release in the `user guide
+change log <user_guide_src/source/changelog.rst>`_.
 
 *******************
 Server Requirements
@@ -39,29 +43,28 @@ issues, as well as missing features.
 Installation
 ************
 
-Please see the `installation section <https://codeigniter.com/userguide3/installation/index.html>`_
-of the CodeIgniter User Guide.
+Please see the `installation section <user_guide_src/source/installation/index.rst>`_
+of the User Guide in this repository.
 
 *******
 License
 *******
 
-Please see the `license
-agreement <https://github.com/bcit-ci/CodeIgniter/blob/develop/user_guide_src/source/license.rst>`_.
+Please see the `license agreement <license.txt>`_.
 
 *********
 Resources
 *********
 
--  `User Guide <https://codeigniter.com/docs>`_
--  `Contributing Guide <https://github.com/bcit-ci/CodeIgniter/blob/develop/contributing.md>`_
--  `Language File Translations <https://github.com/bcit-ci/codeigniter3-translations>`_
--  `Community Forums <http://forum.codeigniter.com/>`_
--  `Community Wiki <https://github.com/bcit-ci/CodeIgniter/wiki>`_
--  `Community Slack Channel <https://codeigniterchat.slack.com>`_
+-  `Repository <https://github.com/codeigniter3-extended/codeigniter>`_
+-  `Releases <https://github.com/codeigniter3-extended/codeigniter/releases>`_
+-  `Issue Tracker <https://github.com/codeigniter3-extended/codeigniter/issues>`_
+-  `User Guide Source <user_guide_src/source/index.rst>`_
+-  `Changelog <user_guide_src/source/changelog.rst>`_
+-  `Contributing Guide <user_guide_src/source/contributing/index.rst>`_
 
-Report security issues to our `Security Panel <mailto:security@codeigniter.com>`_
-or via our `page on HackerOne <https://hackerone.com/codeigniter>`_, thank you.
+Report security issues via the `issue tracker
+<https://github.com/codeigniter3-extended/codeigniter/issues>`_. Thank you.
 
 ***************
 Acknowledgement
