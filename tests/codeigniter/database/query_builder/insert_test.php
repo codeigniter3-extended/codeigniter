@@ -63,4 +63,42 @@ class Insert_test extends CI_TestCase {
 		}
 	}
 
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_insert_with_set()
+	{
+		$this->db->set('id', 90)
+			->set('name', 'Systems Analyst')
+			->set('description', 'Uses set()');
+
+		$this->assertTrue($this->db->insert('job'));
+
+		$job = $this->db->where('id', 90)->get('job')->row();
+		$this->assertNotNull($job);
+		$this->assertEquals('Systems Analyst', $job->name);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_get_compiled_insert()
+	{
+		$sql = $this->db->set('id', 91)
+			->set('name', 'Business Analyst')
+			->set('description', 'Compiled insert')
+			->get_compiled_insert('job');
+
+		$this->assertStringContains('INSERT INTO', $sql);
+		$this->assertTrue($this->db->query($sql));
+
+		$job = $this->db->where('id', 91)->get('job')->row();
+		$this->assertNotNull($job);
+		$this->assertEquals('Business Analyst', $job->name);
+	}
+
 }

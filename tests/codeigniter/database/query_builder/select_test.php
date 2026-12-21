@@ -92,4 +92,20 @@ class Select_test extends CI_TestCase {
 		$this->assertEquals('10', $job_sum->id);
 	}
 
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_select_alias()
+	{
+		$job = $this->db->select('name AS job_name')
+			->from('job')
+			->where('id', 1)
+			->get()
+			->row();
+
+		$this->assertEquals('Developer', $job->job_name);
+	}
+
 }

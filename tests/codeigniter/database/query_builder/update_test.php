@@ -54,4 +54,25 @@ class Update_test extends CI_TestCase {
 		$this->assertEquals('Vocalist', $job1->name);
 	}
 
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_update_batch()
+	{
+		$data = array(
+			array('id' => 1, 'name' => 'Senior Developer'),
+			array('id' => 2, 'name' => 'Community Organizer')
+		);
+
+		$affected = $this->db->update_batch('job', $data, 'id');
+		$this->assertEquals(2, $affected);
+
+		$job1 = $this->db->where('id', 1)->get('job')->row();
+		$job2 = $this->db->where('id', 2)->get('job')->row();
+		$this->assertEquals('Senior Developer', $job1->name);
+		$this->assertEquals('Community Organizer', $job2->name);
+	}
+
 }

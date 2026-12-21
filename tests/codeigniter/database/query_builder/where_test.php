@@ -195,4 +195,77 @@ class Where_test extends CI_TestCase {
 		$this->assertSame(array(), $errors);
 		$this->assertStringContains('HAVING "name" IS NULL', $sql);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_where_group_start_and_group_end()
+	{
+		$users = $this->db->select('id')
+			->from('user')
+			->where('country', 'US')
+			->group_start()
+				->where('name', 'Derek Jones')
+				->or_where('name', 'Richard A Causey')
+			->group_end()
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(2, $users);
+		$this->assertEquals('1', $users[0]['id']);
+		$this->assertEquals('3', $users[1]['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_or_not_group_start()
+	{
+		$users = $this->db->select('id')
+			->from('user')
+			->where('country', 'US')
+			->or_not_group_start()
+				->where('name', 'Ahmadinejad')
+				->where('id', 2)
+			->group_end()
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(3, $users);
+		$this->assertEquals('1', $users[0]['id']);
+		$this->assertEquals('3', $users[1]['id']);
+		$this->assertEquals('4', $users[2]['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_where_in_variants()
+	{
+		$jobs = $this->db->select('id')
+			->from('job')
+			->where('id', 1)
+			->or_where_in('name', array('Politician'))
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(2, $jobs);
+		$this->assertEquals('1', $jobs[0]['id']);
+		$this->assertEquals('2', $jobs[1]['id']);
+
+		$this->db->reset_query();
+
+		$jobs = $this->db->select('id')
+			->from('job')
+			->where('id', 2)
+			->or_where_not_in('name', array('Developer', 'Politician'))
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(3, $jobs);
+		$this->assertEquals('2', $jobs[0]['id']);
+		$this->assertEquals('3', $jobs[1]['id']);
+		$this->assertEquals('4', $jobs[2]['id']);
+	}
 }

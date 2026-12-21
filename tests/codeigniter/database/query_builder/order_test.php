@@ -52,4 +52,25 @@ class Order_test extends CI_TestCase {
 		$this->assertEquals('Accountant', $jobs[3]['name']);
 	}
 
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_order_by_multiple_columns()
+	{
+		$users = $this->db->select('name, country')
+			->from('user')
+			->order_by('country', 'asc')
+			->order_by('name', 'desc')
+			->get()
+			->result_array();
+
+		$this->assertCount(4, $users);
+		$this->assertEquals('Ahmadinejad', $users[0]['name']);
+		$this->assertEquals('Chris Martin', $users[1]['name']);
+		$this->assertEquals('Richard A Causey', $users[2]['name']);
+		$this->assertEquals('Derek Jones', $users[3]['name']);
+	}
+
 }
