@@ -1,6 +1,6 @@
-##############################
+###############################
 Upgrading from 3.1.13 to 3.1.14
-##############################
+###############################
 
 Before performing an update you should take your site offline by
 replacing the index.php file with a static one.
@@ -82,21 +82,3 @@ The :doc:`Database Driver <../database/db_driver_reference>` method
 ``escape_identifiers()`` now accepts a ``$split`` parameter, and
 :doc:`Query Builder <../database/query_builder>` now allows dots in aliases
 (for example ``field AS alias.name``).
-
-Step 10: Other changes
-======================
-
--  Added a ``$samesite`` parameter to Cookie Helper function
-   :php:func:`set_cookie()`.
--  Added ``CI_Cache::get_loaded_driver()`` to the
-   :doc:`Caching Driver <../libraries/caching>`.
--  Added :php:func:`ordinal_format()` to the
-   :doc:`Inflector Helper <../helpers/inflector_helper>`.
--  Added the ``valid_mac`` rule to the
-   :doc:`Form Validation Library <../libraries/form_validation>`.
--  Added support for ``charset``, ``http-equiv``, ``name`` and ``property``
-   types to the :doc:`HTML Helper <../helpers/html_helper>` function
-   :php:func:`meta()`.
--  Added HTTP status codes 103, 207, 308, 421 and 451 to
-   :php:func:`set_status_header()`.
--  Redis cache and session timeout defaults are now floats (``0.0``).

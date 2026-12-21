@@ -2,6 +2,45 @@
 Change Log
 ##########
 
+Version 3.1.14
+==============
+
+Release Date: Not Released
+
+-  General Changes
+
+   -  Added support for HTTP status codes 103, 207, 308, 421 and 451 to :doc:`common function <general/common_functions>` :php:func:`set_status_header()`.
+   -  Added ``valid_mac`` rule to :doc:`Form Validation Library <libraries/form_validation>`.
+   -  Added Vivaldi browser detection to ``application/config/user_agents.php``.
+   -  Added support for declaring date/time field default values as ``CURRENT_TIMESTAMP`` and similar expressions to :doc:`Database Forge <database/forge>`.
+   -  Added method ``get_loaded_driver()`` to :doc:`Cache Library <libraries/caching>`.
+   -  Added function :php:func:`ordinal_format()` to :doc:`Inflector Helper <helpers/inflector_helper>`.
+   -  Updated :doc:`HTML Helper <helpers/html_helper>` function :php:func:`meta()` to support ``charset``, ``http-equiv``, ``name`` and ``property`` types.
+   -  Added ``$samesite`` parameter to :doc:`Cookie Helper <helpers/cookie_helper>` function :php:func:`set_cookie()`.
+
+Bug fixes for 3.1.14
+--------------------
+
+-  Fixed a bug (#6134) - :doc:`Security Library <libraries/security>` URL-encoded path separators in the CSRF cookie ``Path`` attribute.
+-  Fixed a bug (#6159) - :doc:`Input Library <libraries/input>` method ``set_cookie()`` ignored the ``samesite`` option when options were passed as an array.
+-  Fixed a bug (#6141) - :doc:`Session Library <libraries/sessions>` 'redis' driver used ``NULL`` instead of ``0.0`` as the default timeout.
+-  Fixed a bug (#6164) - :doc:`Cache Library <libraries/caching>` 'redis' driver used an integer ``0`` instead of float ``0.0`` as the default timeout.
+-  Fixed a bug (#6201) - :doc:`Pagination Library <libraries/pagination>` passed a non-string value to ``ctype_digit()`` on PHP 8.1.
+-  Fixed a bug (#6175) - :doc:`Routing Class <general/routing>` did not default its directory property to an empty string, which could break directory detection and override checks.
+-  Fixed a bug (#6149) - :doc:`Query Builder <database/query_builder>` and :doc:`XML-RPC Library <libraries/xmlrpc>` used deprecated variable variables and string interpolation in names.
+-  Fixed a bug (#6271) - :doc:`Security Library <libraries/security>`, :doc:`Session Library <libraries/sessions>` and :doc:`Input Library <libraries/input>` could replace a previous ``Set-Cookie`` header on PHP < 7.3 when setting multiple cookies.
+-  Fixed a bug (#6286) - :doc:`Database Library <database/index>` 'postgre' driver passed a non-string value to ``ctype_digit()`` on PHP 8.1.
+-  Fixed a bug (#92) - :doc:`File Helper <helpers/file_helper>` function :php:func:`get_dir_file_info()` could produce colliding array keys when two files had the same name.
+-  Fixed a bug - :doc:`HTML Table Library <libraries/table>` method ``clear()`` did not reset the table caption.
+-  Fixed a bug - :doc:`Output Library <libraries/output>` method ``_display()`` could not override output with an empty string; its default ``$output`` parameter is now ``NULL``.
+-  Fixed a bug - :doc:`Loader Library <libraries/loader>` method ``model()`` did not validate that newly loaded classes extend ``CI_Model``; all loaded model classes are now checked.
+-  Fixed a bug (#4134) - :doc:`Database Driver <database/db_driver_reference>` method ``escape_identifiers()`` could not handle dots in aliases; it now accepts an optional ``$split`` parameter and :doc:`Query Builder <database/query_builder>` allows dots in aliases.
+-  Fixed a bug (#4085, #4460) - :doc:`URI Library <libraries/uri>` applied the ``url_suffix`` and ``permitted_uri_chars`` configuration settings to CLI requests.
+-  Fixed a bug - :doc:`Zip Library <libraries/zip>` method ``read_dir()`` omitted hidden (dot-prefixed) files.
+-  Fixed a bug - :doc:`CAPTCHA Helper <helpers/captcha_helper>` line generation triggered a deprecation warning on PHP 8.1 due to float coordinates.
+-  Fixed a bug - :doc:`CAPTCHA Helper <helpers/captcha_helper>` text placement triggered float-to-int deprecation warnings on PHP 8.1.
+-  Fixed a bug - :doc:`XML-RPC Library <libraries/xmlrpc>` and :doc:`Migration Library <libraries/migration>` used PHP 5.4+ object dereferencing syntax instead of remaining compatible with PHP 5.3.
+
 Version 3.1.13
 ==============
 
