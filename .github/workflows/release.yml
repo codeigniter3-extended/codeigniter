@@ -45,10 +45,13 @@ jobs:
           fi
 
       - name: Build user guide
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
 
           docker run --rm \
+            -e "VERSION=${VERSION}" \
             -v "${GITHUB_WORKSPACE}:/repo" \
             -w /repo/user_guide_src \
             python:2.7-slim \
@@ -60,7 +63,7 @@ jobs:
                 "docutils==0.14"
               pip install --no-cache-dir ./cilexer
 
-              if ! sphinx-build -b html -d build/doctrees source build/html > /tmp/sphinx-build.log 2>&1; then
+              if ! sphinx-build -b html -D version="${VERSION}" -D release="${VERSION}" -d build/doctrees source build/html > /tmp/sphinx-build.log 2>&1; then
                 cat /tmp/sphinx-build.log
                 exit 1
               fi

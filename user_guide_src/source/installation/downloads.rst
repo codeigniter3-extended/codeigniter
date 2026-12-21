@@ -2,7 +2,7 @@
 Downloading CodeIgniter
 #######################
 
--  `CodeIgniter v3.1.14 (Current version) <https://codeload.github.com/codeigniter3-extended/codeigniter/zip/3.1.14>`_
+-  `CodeIgniter v3.1.14 (Current version) <https://github.com/codeigniter3-extended/codeigniter/releases/download/3.1.14/CodeIgniter-3.1.14.zip>`_
 -  `CodeIgniter v3.1.13 <https://codeload.github.com/bcit-ci/CodeIgniter/zip/3.1.13>`_
 -  `CodeIgniter v3.1.12 <https://codeload.github.com/bcit-ci/CodeIgniter/zip/3.1.12>`_
 -  `CodeIgniter v3.1.11 <https://codeload.github.com/bcit-ci/CodeIgniter/zip/3.1.11>`_
