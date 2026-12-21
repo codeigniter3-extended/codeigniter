@@ -204,7 +204,35 @@ class Input_test extends CI_TestCase {
 
 	public function test_input_stream()
 	{
-		$this->markTestSkipped('TODO: Find a way to test input://');
+		$raw = new ReflectionProperty($this->input, '_raw_input_stream');
+		$raw->setAccessible(TRUE);
+		$raw->setValue($this->input, 'foo=bar&baz=qux&list[]=one&list[]=two&harm=Hello%2C+i+try+to+%3Cscript%3Ealert%28Hack%29%3B%3C%2Fscript%3E+your+site');
+
+		$parsed = new ReflectionProperty($this->input, '_input_stream');
+		$parsed->setAccessible(TRUE);
+		$parsed->setValue($this->input, NULL);
+
+		$this->assertSame('bar', $this->input->input_stream('foo'));
+		$this->assertSame('qux', $this->input->input_stream('baz'));
+		$this->assertSame(array('one', 'two'), $this->input->input_stream('list'));
+		$this->assertNull($this->input->input_stream('missing'));
+		$this->assertSame(
+			'Hello, i try to <script>alert(Hack);</script> your site',
+			$this->input->input_stream('harm')
+		);
+		$this->assertSame(
+			'Hello, i try to [removed]alert&#40;Hack&#41;;[removed] your site',
+			$this->input->input_stream('harm', TRUE)
+		);
+		$this->assertSame(
+			array(
+				'foo' => 'bar',
+				'baz' => 'qux',
+				'list' => array('one', 'two'),
+				'harm' => 'Hello, i try to <script>alert(Hack);</script> your site'
+			),
+			$this->input->input_stream()
+		);
 	}
 
 	// --------------------------------------------------------------------
@@ -373,7 +401,17 @@ PHP
 
 	public function test_get_request_header()
 	{
-		$this->markTestSkipped('TODO: Find a way to test HTTP headers');
+		$headers = new ReflectionProperty($this->input, 'headers');
+		$headers->setAccessible(TRUE);
+		$headers->setValue($this->input, array(
+			'Content-Type' => 'application/json',
+			'X-Custom-Header' => 'custom-value'
+		));
+
+		$this->assertSame('application/json', $this->input->get_request_header('Content-Type'));
+		$this->assertSame('custom-value', $this->input->get_request_header('X-Custom-Header'));
+		$this->assertSame('custom-value', $this->input->get_request_header('x-custom-header'));
+		$this->assertNull($this->input->get_request_header('X-Missing'));
 	}
 
 	// --------------------------------------------------------------------

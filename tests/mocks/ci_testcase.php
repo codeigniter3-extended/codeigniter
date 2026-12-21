@@ -500,9 +500,10 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @param	string	$script	PHP source code (without opening tag)
 	 * @param	array	$env	Extra CGI environment variables
+	 * @param	string	$stdin	Optional request body
 	 * @return	array|bool	FALSE if php-cgi is not available
 	 */
-	public function run_php_cgi($script, $env = array())
+	public function run_php_cgi($script, $env = array(), $stdin = '')
 	{
 		$binary = $this->_find_php_binary('php-cgi');
 		if ($binary === FALSE)
@@ -552,6 +553,10 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 			return FALSE;
 		}
 
+		if ($stdin !== '')
+		{
+			fwrite($pipes[0], $stdin);
+		}
 		fclose($pipes[0]);
 		$stdout = stream_get_contents($pipes[1]);
 		fclose($pipes[1]);
@@ -571,9 +576,10 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @param	string	$script	PHP source code (without opening tag)
 	 * @param	array	$args	Arguments passed to the script
+	 * @param	array	$ini	PHP INI settings (key => value)
 	 * @return	array|bool	FALSE if the PHP CLI binary is not available
 	 */
-	public function run_php_cli($script, $args = array())
+	public function run_php_cli($script, $args = array(), $ini = array())
 	{
 		$binary = $this->_find_php_binary('php');
 		if ($binary === FALSE)
@@ -592,7 +598,12 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 			: '<?php '.$script;
 		file_put_contents($script_path, $script);
 
-		$command = escapeshellarg($binary).' -d display_errors=1 '.escapeshellarg($script_path);
+		$command = escapeshellarg($binary).' -d display_errors=1';
+		foreach ($ini as $key => $value)
+		{
+			$command .= ' -d '.escapeshellarg($key.'='.$value);
+		}
+		$command .= ' '.escapeshellarg($script_path);
 		foreach ($args as $arg)
 		{
 			$command .= ' '.escapeshellarg($arg);

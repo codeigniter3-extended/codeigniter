@@ -53,14 +53,15 @@ class Cookie_helper_test extends CI_TestCase {
 
 	function test_delete_cookie()
 	{
-		/*$input_cls = $this->ci_core_class('input');
-		$this->ci_instance_var('input', new $input_cls);
+		$input = new Cookie_helper_Test_Input();
+		$this->ci_instance_var('input', $input);
 
-		$this->assertTrue(delete_cookie(
-			'my_cookie'
-		));*/
+		delete_cookie('my_cookie', '.example.com', '/path', 'pre_');
 
-		$this->markTestSkipped('Need to find a way to overcome a headers already set exception');
+		$this->assertSame(
+			array('my_cookie', '', '', '.example.com', '/path', 'pre_', NULL, NULL, NULL),
+			$input->args
+		);
 	}
 
 }

@@ -49,7 +49,124 @@ class Upload_test extends CI_TestCase {
 
 	public function test_do_upload()
 	{
-		$this->markTestSkipped("We can't test this at the moment because of the call to is_uploaded_file() in do_upload() which isn't supported by vfsStream.");
+		// No file was selected.
+		unset($_FILES['userfile']);
+		$this->upload->error_msg = array();
+		$this->assertFalse($this->upload->do_upload('userfile'));
+		$this->assertSame(array('upload_no_file_selected'), $this->upload->error_msg);
+
+		// The file was not actually uploaded via HTTP.
+		$tmp_file = tempnam(sys_get_temp_dir(), 'ci_upload_');
+		file_put_contents($tmp_file, 'fake');
+		$upload_dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_upload_'.uniqid('', TRUE);
+		mkdir($upload_dir, 0777, TRUE);
+		$_FILES['userfile'] = array(
+			'name' => 'hello.txt',
+			'type' => 'text/plain',
+			'tmp_name' => $tmp_file,
+			'error' => UPLOAD_ERR_OK,
+			'size' => 4
+		);
+		$this->upload->error_msg = array();
+		$this->upload->set_upload_path($upload_dir);
+		$this->assertFalse($this->upload->do_upload('userfile'));
+		$this->assertSame(array('upload_no_file_selected'), $this->upload->error_msg);
+		unset($_FILES['userfile']);
+		@unlink($tmp_file);
+		@rmdir($upload_dir);
+
+		// Test a real multipart upload through php-cgi when available.
+		$script = <<<'PHP'
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', '__PROJECT_BASE__system/');
+define('APPPATH', '__PROJECT_BASE__application/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+defined('MB_ENABLED') OR define('MB_ENABLED', FALSE);
+defined('ICONV_ENABLED') OR define('ICONV_ENABLED', FALSE);
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+function &get_config()
+{
+	static $config = array('csrf_protection' => FALSE, 'charset' => 'UTF-8');
+	return $config;
+}
+function log_message($level, $message)
+{
+}
+$GLOBALS['CI'] = new stdClass();
+function &get_instance()
+{
+	return $GLOBALS['CI'];
+}
+class CI_Upload_Test_Lang
+{
+	public function load($file)
+	{
+	}
+
+	public function line($line)
+	{
+		return FALSE;
+	}
+}
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Security.php';
+require BASEPATH.'libraries/Upload.php';
+$GLOBALS['CI']->lang = new CI_Upload_Test_Lang();
+$GLOBALS['CI']->security = new CI_Security();
+$dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_upload_cgi_'.uniqid('', TRUE);
+mkdir($dir, 0777, TRUE);
+$upload = new CI_Upload(array(
+	'upload_path' => $dir.'/',
+	'allowed_types' => 'txt',
+	'max_size' => 1024
+));
+$ok = $upload->do_upload('userfile');
+echo json_encode(array(
+	'ok' => $ok,
+	'error' => $upload->error_msg,
+	'file_name' => $upload->file_name,
+	'file_type' => $upload->file_type,
+	'file_size' => $upload->file_size,
+	'content' => $ok ? file_get_contents($upload->upload_path.$upload->file_name) : NULL
+));
+if ($ok)
+{
+	@unlink($upload->upload_path.$upload->file_name);
+}
+@rmdir($dir);
+PHP;
+		$script = str_replace('__PROJECT_BASE__', PROJECT_BASE, $script);
+
+		$boundary = '----CodeIgniterTest'.uniqid();
+		$content = 'uploaded file content';
+		$body = '--'.$boundary."\r\n"
+			.'Content-Disposition: form-data; name="userfile"; filename="hello.txt"'."\r\n"
+			."Content-Type: text/plain\r\n\r\n"
+			.$content."\r\n"
+			.'--'.$boundary."--\r\n";
+
+		$response = $this->run_php_cgi($script, array(
+			'REQUEST_METHOD' => 'POST',
+			'CONTENT_TYPE' => 'multipart/form-data; boundary='.$boundary,
+			'CONTENT_LENGTH' => (string) strlen($body)
+		), $body);
+
+		if ($response === FALSE)
+		{
+			return;
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$result = json_decode($response['body'], TRUE);
+		$this->assertTrue(is_array($result), $response['body']);
+		$this->assertTrue($result['ok'], implode(', ', $result['error']));
+		$this->assertSame(array(), $result['error']);
+		$this->assertSame('hello.txt', $result['file_name']);
+		$this->assertSame('text/plain', $result['file_type']);
+		$this->assertSame(round(strlen($content) / 1024, 2), $result['file_size']);
+		$this->assertSame($content, $result['content']);
 	}
 
 	// --------------------------------------------------------------------

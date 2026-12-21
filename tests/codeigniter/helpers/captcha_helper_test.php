@@ -30,12 +30,17 @@ class Captcha_helper_test extends CI_TestCase {
 
 	public function test_create_captcha()
 	{
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+
 		if ( ! extension_loaded('gd'))
 		{
-			$this->markTestSkipped('CAPTCHA requires the GD extension.');
+			$this->assertFalse(create_captcha(array(
+				'word' => 'ABCD',
+				'img_path' => $img_path,
+				'img_url' => 'http://example.com/captcha/'
+			)));
+			return;
 		}
-
-		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
 
 		// Invalid arguments
 		$this->assertFalse(create_captcha(array('word' => 'ABCD')));
@@ -89,18 +94,22 @@ class Captcha_helper_test extends CI_TestCase {
 
 	public function test_create_captcha_with_ttf_font()
 	{
-		if ( ! extension_loaded('gd') || ! function_exists('imagettftext'))
-		{
-			$this->markTestSkipped('CAPTCHA with TrueType fonts requires GD with FreeType support.');
-		}
-
 		$font_path = SYSTEM_PATH.'fonts'.DIRECTORY_SEPARATOR.'texb.ttf';
-		if ( ! file_exists($font_path))
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+
+		if ( ! extension_loaded('gd'))
 		{
-			$this->markTestSkipped('The bundled TrueType font is not available.');
+			$this->assertFalse(create_captcha(array(
+				'word' => 'WXYZ',
+				'img_path' => $img_path,
+				'img_url' => 'http://example.com/captcha/',
+				'font_path' => $font_path,
+				'font_size' => 16,
+				'word_length' => 4
+			)));
+			return;
 		}
 
-		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
 		$errors = array();
 
 		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
