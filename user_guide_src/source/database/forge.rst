@@ -92,6 +92,8 @@ Additionally, the following key/values can be used:
 
 -  unsigned/true : to generate "UNSIGNED" in the field definition.
 -  default/value : to generate a default value in the field definition.
+   For date/time fields, ``CURRENT_TIMESTAMP`` and similar date/time
+   expressions are used as-is instead of being quoted.
 -  null/true : to generate "NULL" in the field definition. Without this,
    the field will default to "NOT NULL".
 -  auto_increment/true : generates an auto_increment flag on the
@@ -121,6 +123,10 @@ Additionally, the following key/values can be used:
 		'blog_description' => array(
 			'type' => 'TEXT',
 			'null' => TRUE,
+		),
+		'created_at' => array(
+			'type' => 'DATETIME',
+			'default' => 'CURRENT_TIMESTAMP',
 		),
 	);
 

@@ -9,6 +9,9 @@ information about the re-routed segments.
 .. note:: This class is initialized automatically by the system so there
 	is no need to do it manually.
 
+.. note:: For CLI requests, the ``url_suffix`` and ``permitted_uri_chars``
+	configuration settings are ignored.
+
 .. contents::
   :local:
 

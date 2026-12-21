@@ -134,8 +134,9 @@ The following functions are available:
 	:returns:	An array containing info on the supplied directory's contents
 	:rtype:	array
 
-	Reads the specified directory and builds an array containing the filenames, filesize,
-	dates, and permissions. Sub-folders contained within the specified path are only read
+	Reads the specified directory and builds a numerically indexed array containing
+	the filenames, filesize, dates, and permissions. Each item also contains a
+	``relative_path`` key. Sub-folders contained within the specified path are only read
 	if forced by sending the second parameter to FALSE, as this can be an intensive
 	operation.
 

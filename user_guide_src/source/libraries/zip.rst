@@ -160,7 +160,8 @@ Class Reference
 
 		Permits you to compress a directory (and its contents) that already exists somewhere on your server.
 		Supply a path to the directory and the zip class will recursively read and recreate it as a Zip archive.
-		All files contained within the supplied path will be encoded, as will any sub-directories contained within it. Example::
+		All files contained within the supplied path will be encoded, as will any sub-directories contained within it.
+		Hidden (dot-prefixed) files are included as well. Example::
 
 			$path = '/path/to/your/directory/';
 

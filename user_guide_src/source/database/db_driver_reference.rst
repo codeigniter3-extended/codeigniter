@@ -320,13 +320,16 @@ This article is intended to be a reference for them.
 
 		Gets a list containing field data about a table.
 
-	.. php:method:: escape_identifiers($item)
+	.. php:method:: escape_identifiers($item[, $split = TRUE])
 
 		:param	mixed	$item: The item or array of items to escape
+		:param	bool	$split: Whether to split identifiers when a dot is encountered
 		:returns:	The input item(s), escaped
 		:rtype:	mixed
 
-		Escape SQL identifiers, such as column, table and names.
+		Escape SQL identifiers, such as column, table and names. When
+		``$split`` is FALSE, dots are treated as part of the identifier
+		instead of separators.
 
 	.. php:method:: insert_string($table, $data)
 

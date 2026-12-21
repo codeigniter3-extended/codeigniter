@@ -286,8 +286,11 @@ The following functions are available:
 		// Generates:  <meta name="description" content="My Great Site" />
 
 		echo meta('Content-type', 'text/html; charset=utf-8', 'equiv');
-		// Note the third parameter.  Can be "equiv" or "name"
+		// Note the third parameter.  Can be "charset", "http-equiv", "name" or "property"
 		// Generates:  <meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+
+		echo meta('og:title', 'My Great Site', 'property');
+		// Generates:  <meta property="og:title" content="My Great Site" />
 
 		echo meta(array('name' => 'robots', 'content' => 'no-cache'));
 		// Generates:  <meta name="robots" content="no-cache" />
@@ -310,8 +313,13 @@ The following functions are available:
 				'content' => 'no-cache'
 			),
 			array(
-				'name' => 'Content-type',
-				'content' => 'text/html; charset=utf-8', 'type' => 'equiv'
+				'name' => 'Content-Type',
+				'type' => 'http-equiv',
+				'content' => 'text/html; charset=utf-8'
+			),
+			array(
+				'name' => 'UTF-8',
+				'type' => 'charset'
 			)
 		);
 
@@ -321,7 +329,8 @@ The following functions are available:
 		// <meta name="description" content="My Great Site" />
 		// <meta name="keywords" content="love, passion, intrigue, deception" />
 		// <meta name="robots" content="no-cache" />
-		// <meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+		// <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+		// <meta charset="UTF-8" />
 
 
 .. php:function:: doctype([$type = 'xhtml1-strict'])

@@ -317,6 +317,9 @@ Class Reference
 			$this->load->model('model_name', 'fubar');
 			$this->fubar->method();
 
+		The model class must extend ``CI_Model``; a ``RuntimeException`` is
+		thrown otherwise.
+
 	.. php:method:: database([$params = ''[, $return = FALSE[, $query_builder = NULL]]])
 
 		:param	mixed	$params: Database group name or configuration options

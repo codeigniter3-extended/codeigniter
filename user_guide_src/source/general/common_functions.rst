@@ -110,6 +110,11 @@ loading any libraries or helpers.
 		set_status_header(401);
 		// Sets the header as:  Unauthorized
 
+	The supported status codes include 103 (Early Hints), 207 (Multi-Status),
+	308 (Permanent Redirect), 421 (Misdirected Request) and 451 (Unavailable
+	For Legal Reasons), in addition to the standard codes from the referenced
+	RFCs.
+
 	`See here <http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html>`_ for
 	a full list of headers.
 
