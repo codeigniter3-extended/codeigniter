@@ -118,6 +118,6 @@ jobs:
           else
             gh release create "${TAG}" "${ASSETS[@]}" \
               --verify-tag \
-              --title "CodeIgniter v${VERSION}" \
+              --title "v${VERSION}" \
               --generate-notes
           fi
