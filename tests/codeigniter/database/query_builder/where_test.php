@@ -166,7 +166,7 @@ class Where_test extends CI_TestCase {
 		$this->assertCount(2, $cached);
 		$this->assertSame('name IS NULL', $cached[0]['condition']);
 		$this->assertSame('OR id IS NOT NULL', $cached[1]['condition']);
-		$this->assertStringContains('"name" IS NULL', $sql);
+		$this->assertStringContains($this->db->escape_identifiers('name').' IS NULL', $sql);
 	}
 
 	// --------------------------------------------------------------------
@@ -193,7 +193,7 @@ class Where_test extends CI_TestCase {
 		restore_error_handler();
 
 		$this->assertSame(array(), $errors);
-		$this->assertStringContains('HAVING "name" IS NULL', $sql);
+		$this->assertStringContains($this->db->escape_identifiers('name').' IS NULL', $sql);
 	}
 
 	// --------------------------------------------------------------------

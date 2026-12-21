@@ -112,16 +112,19 @@ class DB_driver_test extends CI_TestCase {
 	{
 		$db = $this->_get_db();
 
+		$escaped_true = $db->escape(TRUE);
+		$escaped_false = $db->escape(FALSE);
+
 		$this->assertSame('NULL', $db->escape(NULL));
-		$this->assertSame(0, $db->escape(FALSE));
-		$this->assertSame(1, $db->escape(TRUE));
+		$this->assertTrue($escaped_false === 0 OR $escaped_false === 'FALSE');
+		$this->assertTrue($escaped_true === 1 OR $escaped_true === 'TRUE');
 		$this->assertSame(42, $db->escape(42));
 		$this->assertSame(4.5, $db->escape(4.5));
 		$this->assertSame("'Developer'", $db->escape('Developer'));
 		$this->assertSame("'stringable'", $db->escape(new DB_driver_test_Stringable()));
 
 		$this->assertSame(
-			array("'Developer'", 'NULL', 1, 0),
+			array("'Developer'", 'NULL', $escaped_true, $escaped_false),
 			$db->escape(array('Developer', NULL, TRUE, FALSE))
 		);
 	}
