@@ -1,5 +1,15 @@
 <?php
 
+class Output_test_Output extends CI_Output {
+
+	public $cache_header_calls = array();
+
+	public function set_cache_header($last_modified, $expiration)
+	{
+		$this->cache_header_calls[] = array($last_modified, $expiration);
+	}
+}
+
 class Output_test extends CI_TestCase {
 
 	public $output;
@@ -19,8 +29,8 @@ class Output_test extends CI_TestCase {
 HTML;
 		$this->ci_set_config('charset', 'UTF-8');
 		$this->ci_vfs_clone(array('system/core/Benchmark.php', 'system/core/Config.php'));
-		$output = $this->ci_core_class('output');
-		$this->output = new $output();
+		$this->ci_core_class('output');
+		$this->output = new Output_test_Output();
 	}
 
 	// --------------------------------------------------------------------
@@ -287,4 +297,214 @@ HTML;
 		$this->assertTrue($array_deleted);
 		$this->assertFalse($array_exists);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_cache()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_write_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'cached/page';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$this->output->cache(10);
+		$this->output->set_header('X-Cached: yes');
+
+		$before = time();
+		$this->output->_write_cache('Cached body');
+		$after = time();
+
+		$file = $dir.md5($prefix.'cached/page');
+		$exists = file_exists($file);
+		$content = $exists ? file_get_contents($file) : '';
+		$separator = strpos($content, 'ENDCI--->');
+		$info = $separator === FALSE ? FALSE : unserialize(substr($content, 0, $separator));
+		$payload = $separator === FALSE ? '' : substr($content, $separator + strlen('ENDCI--->'));
+		$header_calls = $this->output->cache_header_calls;
+
+		// Invalid cache directory should quietly fail.
+		$this->output->cache_header_calls = array();
+		$this->ci_set_config('cache_path', $dir.'missing/');
+		$this->output->_write_cache('Ignored body');
+		$invalid_calls = $this->output->cache_header_calls;
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertTrue($exists);
+		$this->assertTrue(is_array($info));
+		$this->assertSame('Cached body', $payload);
+		$this->assertSame(array(array('X-Cached: yes', TRUE)), $info['headers']);
+		$this->assertTrue($info['expire'] >= $before + 600);
+		$this->assertTrue($info['expire'] <= $after + 600);
+		$this->assertSame(array(array($_SERVER['REQUEST_TIME'], $info['expire'])), $header_calls);
+		$this->assertSame(array(), $invalid_calls);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_cache()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_display_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'cached/page';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$cfg = new CI_TestConfig();
+		$cfg->config = array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE
+		);
+
+		$this->output->cache(10);
+		$this->output->set_header('X-Cached: yes');
+		$this->output->_write_cache('Cached body');
+
+		$file = $dir.md5($prefix.'cached/page');
+		$expire = $this->output->cache_header_calls[0][1];
+		$last_modified = filemtime($file);
+
+		// Serving a cache file must not trigger another write in _display().
+		$this->output->cache_expiration = 0;
+		$this->output->cache_header_calls = array();
+		$this->output->headers = array();
+
+		ob_start();
+		$displayed_result = $this->output->_display_cache($cfg, $uri);
+		$displayed = ob_get_clean();
+
+		$display_header_calls = $this->output->cache_header_calls;
+		$cached_header = $this->output->get_header('X-Cached');
+
+		// Missing cache file.
+		$uri->uri_string = 'missing/page';
+		$missing_result = $this->output->_display_cache($cfg, $uri);
+
+		// Malformed cache file.
+		$uri->uri_string = 'malformed/page';
+		$malformed_file = $dir.md5($prefix.'malformed/page');
+		file_put_contents($malformed_file, 'not a cache file');
+		$malformed_result = $this->output->_display_cache($cfg, $uri);
+		$malformed_exists = file_exists($malformed_file);
+
+		// Expired cache file is deleted.
+		$uri->uri_string = 'expired/page';
+		$expired_file = $dir.md5($prefix.'expired/page');
+		file_put_contents($expired_file, serialize(array('expire' => time() - 60, 'headers' => array())).'ENDCI--->stale');
+		$expired_result = $this->output->_display_cache($cfg, $uri);
+		$expired_exists = file_exists($expired_file);
+
+		@unlink($file);
+		@unlink($malformed_file);
+		@unlink($expired_file);
+		@rmdir($dir);
+
+		$this->assertTrue($displayed_result);
+		$this->assertSame('Cached body', $displayed);
+		$this->assertSame('yes', $cached_header);
+		$this->assertSame(array(array($last_modified, $expire)), $display_header_calls);
+		$this->assertFalse($missing_result);
+		$this->assertFalse($malformed_result);
+		$this->assertTrue($malformed_exists);
+		$this->assertFalse($expired_result);
+		$this->assertFalse($expired_exists);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_cache_header_script($if_modified_since = NULL)
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) {}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Output.php';
+\$_SERVER['REQUEST_TIME'] = 1000000000;
+\$output = new CI_Output();
+\$output->set_cache_header(999999000, 1000003600);
+echo 'body';
+PHP;
+
+		$env = array();
+		if ($if_modified_since !== NULL)
+		{
+			$env['HTTP_IF_MODIFIED_SINCE'] = $if_modified_since;
+		}
+
+		return $this->run_php_cgi($script, $env);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_cache_header()
+	{
+		$response = $this->_run_cache_header_script();
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(200, $response['status']);
+		$this->assertSame('body', $response['body']);
+		$this->assertSame(array('public'), $response['headers']['pragma']);
+		$this->assertSame(array('max-age=3600, public'), $response['headers']['cache-control']);
+		$this->assertSame(
+			array(gmdate('D, d M Y H:i:s', 1000003600).' GMT'),
+			$response['headers']['expires']
+		);
+		$this->assertSame(
+			array(gmdate('D, d M Y H:i:s', 999999000).' GMT'),
+			$response['headers']['last-modified']
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_cache_header_not_modified()
+	{
+		$if_modified_since = gmdate('D, d M Y H:i:s', 999999000).' GMT';
+		$response = $this->_run_cache_header_script($if_modified_since);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(304, $response['status']);
+		$this->assertSame('', (string) $response['body']);
+		$this->assertFalse(isset($response['headers']['cache-control']));
+		$this->assertFalse(isset($response['headers']['pragma']));
+	}
+
 }

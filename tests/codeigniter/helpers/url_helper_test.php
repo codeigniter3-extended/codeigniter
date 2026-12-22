@@ -181,6 +181,100 @@ class Url_helper_test extends CI_TestCase {
 			auto_link('this is some text that includes www.email@domain.com which is causing an issue')
 		);
 	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_redirect_script($uri, $method = 'auto', $code = NULL, $env = array())
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+class Url_helper_test_Redirect_Config {
+	public function site_url(\$uri = '')
+	{
+		return 'http://example.com/index.php/'.ltrim(\$uri, '/');
+	}
+}
+class Url_helper_test_Redirect_CI {
+	public \$config;
+	public function __construct()
+	{
+		\$this->config = new Url_helper_test_Redirect_Config();
+	}
+}
+function &get_instance()
+{
+	static \$CI;
+	isset(\$CI) OR \$CI = new Url_helper_test_Redirect_CI();
+	return \$CI;
+}
+require BASEPATH.'helpers/url_helper.php';
+\$uri = %s;
+\$method = %s;
+\$code = %s;
+redirect(\$uri, \$method, \$code);
+PHP;
+
+		$script = sprintf(
+			$script,
+			var_export($uri, TRUE),
+			var_export($method, TRUE),
+			var_export($code, TRUE)
+		);
+
+		return $this->run_php_cgi($script, $env);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redirect_auto_status_codes()
+	{
+		$get = $this->_run_redirect_script('news/view');
+		$post = $this->_run_redirect_script('news/view', 'auto', NULL, array('REQUEST_METHOD' => 'POST'));
+		$http10 = $this->_run_redirect_script('news/view', 'auto', NULL, array('SERVER_PROTOCOL' => 'HTTP/1.0'));
+		$custom = $this->_run_redirect_script('news/view', 'location', 301);
+
+		if ($get === FALSE OR $post === FALSE OR $http10 === FALSE OR $custom === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(307, $get['status'], $get['raw'].$get['stderr']);
+		$this->assertSame(array('http://example.com/index.php/news/view'), $get['headers']['location']);
+		$this->assertSame(303, $post['status'], $post['raw'].$post['stderr']);
+		$this->assertSame(302, $http10['status'], $http10['raw'].$http10['stderr']);
+		$this->assertSame(301, $custom['status'], $custom['raw'].$custom['stderr']);
+		$this->assertSame('', (string) $get['body']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redirect_external_and_refresh()
+	{
+		$external = $this->_run_redirect_script('https://external.test/path');
+		$refresh = $this->_run_redirect_script('news/view', 'refresh');
+		$iis = $this->_run_redirect_script('news/view', 'auto', NULL, array('SERVER_SOFTWARE' => 'Microsoft-IIS/10.0'));
+
+		if ($external === FALSE OR $refresh === FALSE OR $iis === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(307, $external['status'], $external['raw'].$external['stderr']);
+		$this->assertSame(array('https://external.test/path'), $external['headers']['location']);
+		$this->assertSame(200, $refresh['status'], $refresh['raw'].$refresh['stderr']);
+		$this->assertSame(array('0;url=http://example.com/index.php/news/view'), $refresh['headers']['refresh']);
+		$this->assertFalse(isset($refresh['headers']['location']));
+		$this->assertSame(200, $iis['status'], $iis['raw'].$iis['stderr']);
+		$this->assertSame(array('0;url=http://example.com/index.php/news/view'), $iis['headers']['refresh']);
+		$this->assertFalse(isset($iis['headers']['location']));
+	}
+
 }
 
 class Url_helper_test_URI {

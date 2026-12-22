@@ -383,4 +383,46 @@ PHP;
 		$this->assertSame('foo/bar/baz', $this->uri->uri_string());
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_ruri_string()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+\$GLOBALS['router_directory'] = '';
+function load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	\$router = new stdClass();
+	\$router->directory = \$GLOBALS['router_directory'];
+	return \$router;
+}
+require BASEPATH.'core/URI.php';
+class URI_test_RURI extends CI_URI {
+	public function __construct() {}
+}
+\$uri = new URI_test_RURI();
+\$uri->rsegments = array('users', 'edit');
+\$GLOBALS['router_directory'] = '/admin/';
+echo \$uri->ruri_string()."\\n";
+\$GLOBALS['router_directory'] = '';
+echo \$uri->ruri_string();
+PHP;
+
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame("admin/users/edit\nusers/edit", $response['output']);
+	}
+
 }
