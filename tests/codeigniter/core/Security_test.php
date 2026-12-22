@@ -62,6 +62,108 @@ class Security_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_csrf_config_applies_cookie_prefix_and_reuses_cookie()
+	{
+		$hash = str_repeat('a', 32);
+		$_COOKIE['pref_csrf_cookie'] = $hash;
+		$this->ci_set_config(array(
+			'csrf_protection' => TRUE,
+			'csrf_expire' => 1800,
+			'csrf_token_name' => 'custom_csrf_token',
+			'csrf_cookie_name' => 'csrf_cookie',
+			'cookie_prefix' => 'pref_',
+			'charset' => 'utf-8'
+		));
+
+		$security = new Mock_Core_Security();
+
+		$this->assertSame('pref_csrf_cookie', $security->csrf_cookie_name);
+		$this->assertSame('custom_csrf_token', $security->get_csrf_token_name());
+		$this->assertSame(1800, $security->csrf_expire);
+		$this->assertSame($hash, $security->get_csrf_hash());
+		$this->assertSame('UTF-8', $security->charset);
+
+		unset($_COOKIE['pref_csrf_cookie']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_hash_ignores_invalid_cookie()
+	{
+		$_COOKIE['ci_csrf_cookie'] = 'not-a-valid-hash';
+		$invalid_string = new Mock_Core_Security();
+		$string_hash = $invalid_string->get_csrf_hash();
+
+		$_COOKIE['ci_csrf_cookie'] = array('not', 'a', 'string');
+		$invalid_array = new Mock_Core_Security();
+		$array_hash = $invalid_array->get_csrf_hash();
+
+		$this->assertTrue(is_string($string_hash));
+		$this->assertSame(1, preg_match('#^[0-9a-f]{32}$#iS', $string_hash));
+		$this->assertNotSame('not-a-valid-hash', $string_hash);
+		$this->assertTrue(is_string($array_hash));
+		$this->assertSame(1, preg_match('#^[0-9a-f]{32}$#iS', $array_hash));
+		$this->assertNotSame($string_hash, $array_hash);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_verify_regenerates_hash()
+	{
+		$this->ci_set_config('csrf_regenerate', TRUE);
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		$old_hash = $this->security->get_csrf_hash();
+		$_POST[$this->security->get_csrf_token_name()] = $old_hash;
+
+		$this->assertSame($this->security, $this->security->csrf_verify());
+		$this->assertNotSame($old_hash, $this->security->get_csrf_hash());
+		$this->assertFalse(isset($_POST[$this->security->get_csrf_token_name()]));
+		$this->assertFalse(isset($_COOKIE['ci_csrf_cookie']));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_verify_keeps_hash_when_regenerate_disabled()
+	{
+		$this->ci_set_config('csrf_regenerate', FALSE);
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		$old_hash = $this->security->get_csrf_hash();
+		$_POST[$this->security->get_csrf_token_name()] = $old_hash;
+
+		$this->assertSame($this->security, $this->security->csrf_verify());
+		$this->assertSame($old_hash, $this->security->get_csrf_hash());
+		$this->assertFalse(isset($_POST[$this->security->get_csrf_token_name()]));
+		$this->assertSame($old_hash, $_COOKIE['ci_csrf_cookie']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_verify_mismatched_token()
+	{
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST[$this->security->get_csrf_token_name()] = $this->security->get_csrf_hash().'x';
+
+		$this->setExpectedException('RuntimeException', 'CI Error: The action you have requested is not allowed');
+
+		$this->security->csrf_verify();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_verify_rejects_non_string_token()
+	{
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST[$this->security->get_csrf_token_name()] = array($this->security->get_csrf_hash());
+
+		$this->setExpectedException('RuntimeException', 'CI Error: The action you have requested is not allowed');
+
+		$this->security->csrf_verify();
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_xss_clean()
 	{
 		$harm_string = "Hello, i try to <script>alert('Hack');</script> your site";
@@ -356,7 +458,7 @@ class Security_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
-	protected function _run_csrf_cookie_script(array $config, $legacy = FALSE)
+	protected function _run_csrf_cookie_script(array $config, $legacy = FALSE, array $env = array())
 	{
 		$config += array('log_path' => '', 'log_threshold' => 0);
 		$project_base = var_export(PROJECT_BASE, TRUE);
@@ -389,7 +491,7 @@ is_dir(\$app_path.'/logs') && rmdir(\$app_path.'/logs');
 rmdir(\$app_path);
 echo 'result='.(is_object(\$result) ? get_class(\$result) : var_export(\$result, TRUE));
 PHP;
-		return $this->run_php_cgi($script, array('REQUEST_METHOD' => 'GET'));
+		return $this->run_php_cgi($script, array_merge(array('REQUEST_METHOD' => 'GET'), $env));
 	}
 
 	// --------------------------------------------------------------------
@@ -463,5 +565,202 @@ PHP;
 		$this->assertStringContains('; Domain=example.com', $cookies[1]);
 		$this->assertStringContains('; HttpOnly;', $cookies[1]);
 		$this->assertStringEndsWith('; SameSite=Strict', $cookies[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_csrf_show_error_script()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+function config_item(\$item) { return NULL; }
+function log_message(\$level, \$message) {}
+function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered')
+{
+	echo json_encode(array('message' => \$message, 'status_code' => \$status_code, 'heading' => \$heading));
+}
+require BASEPATH.'core/Security.php';
+\$security = new CI_Security();
+\$security->csrf_show_error();
+PHP;
+
+		return $this->run_php_cli($script);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_show_error()
+	{
+		$response = $this->_run_csrf_show_error_script();
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame(
+			array(
+				'message' => 'The action you have requested is not allowed.',
+				'status_code' => 403,
+				'heading' => 'An Error Was Encountered'
+			),
+			json_decode($response['output'], TRUE)
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_csrf_exclude_uri_script($request_uri, array $exclude_uris)
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$request_uri_export = var_export($request_uri, TRUE);
+		$exclude_uris_export = var_export($exclude_uris, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+\$GLOBALS['config'] = array(
+	'csrf_protection' => TRUE,
+	'csrf_token_name' => 'ci_csrf_token',
+	'csrf_cookie_name' => 'ci_csrf_cookie',
+	'csrf_exclude_uris' => {$exclude_uris_export},
+	'charset' => 'UTF-8'
+);
+function config_item(\$item)
+{
+	return isset(\$GLOBALS['config'][\$item]) ? \$GLOBALS['config'][\$item] : NULL;
+}
+function log_message(\$level, \$message) {}
+function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered')
+{
+	echo json_encode(array('error' => array('message' => \$message, 'status_code' => \$status_code)));
+	exit(0);
+}
+class Security_test_Exclude_URI {
+	public \$uri_string = '';
+	public function __construct()
+	{
+		\$this->uri_string = {$request_uri_export};
+	}
+	public function uri_string()
+	{
+		return \$this->uri_string;
+	}
+}
+function load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	return new Security_test_Exclude_URI();
+}
+require BASEPATH.'core/Security.php';
+class Security_test_Exclude_Security extends CI_Security {
+	public function csrf_set_cookie() { return \$this; }
+}
+\$security = new Security_test_Exclude_Security();
+\$_SERVER['REQUEST_METHOD'] = 'POST';
+\$result = \$security->csrf_verify();
+echo json_encode(array('matched' => (\$result === \$security)));
+PHP;
+
+		return $this->run_php_cli($script);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_verify_excludes_configured_uris()
+	{
+		$matched = $this->_run_csrf_exclude_uri_script('api/v1/users', array('API/V1/.*'));
+		$exact = $this->_run_csrf_exclude_uri_script('api/v1/users', array('api/v1/users'));
+		$unmatched = $this->_run_csrf_exclude_uri_script('admin/users', array('API/V1/.*'));
+
+		if ($matched === FALSE OR $exact === FALSE OR $unmatched === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $matched['exit_code'], $matched['stderr']);
+		$this->assertSame(array('matched' => TRUE), json_decode($matched['output'], TRUE));
+		$this->assertSame(0, $exact['exit_code'], $exact['stderr']);
+		$this->assertSame(array('matched' => TRUE), json_decode($exact['output'], TRUE));
+		$this->assertSame(0, $unmatched['exit_code'], $unmatched['stderr']);
+		$this->assertSame(
+			array(
+				'error' => array(
+					'message' => 'The action you have requested is not allowed.',
+					'status_code' => 403
+				)
+			),
+			json_decode($unmatched['output'], TRUE)
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_set_cookie_requires_https_when_secure()
+	{
+		$response = $this->_run_csrf_cookie_script(array(
+			'csrf_protection' => TRUE,
+			'csrf_expire' => 7200,
+			'csrf_token_name' => 'ci_csrf_token',
+			'csrf_cookie_name' => 'ci_csrf_cookie',
+			'cookie_prefix' => '',
+			'cookie_path' => '/',
+			'cookie_domain' => '',
+			'cookie_secure' => TRUE,
+			'cookie_httponly' => TRUE,
+			'charset' => 'UTF-8'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('result=false', $response['body']);
+		$this->assertSame(array('prior=1'), $response['headers']['set-cookie']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_csrf_set_cookie_secure_over_https()
+	{
+		$response = $this->_run_csrf_cookie_script(array(
+			'csrf_protection' => TRUE,
+			'csrf_expire' => 7200,
+			'csrf_token_name' => 'ci_csrf_token',
+			'csrf_cookie_name' => 'ci_csrf_cookie',
+			'cookie_prefix' => '',
+			'cookie_path' => '/',
+			'cookie_domain' => '',
+			'cookie_secure' => TRUE,
+			'cookie_httponly' => TRUE,
+			'charset' => 'UTF-8'
+		), FALSE, array('HTTPS' => 'on'));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('result=CI_Security', $response['body']);
+
+		$cookies = $response['headers']['set-cookie'];
+		$this->assertCount(2, $cookies);
+		$this->assertSame('prior=1', $cookies[0]);
+		$this->assertStringStartsWith('ci_csrf_cookie=', $cookies[1]);
+		$cookie = strtolower($cookies[1]);
+		$this->assertStringContains('; secure', $cookie);
+		$this->assertStringContains('; httponly', $cookie);
+		$this->assertStringEndsWith('; samesite=strict', $cookie);
 	}
 }
