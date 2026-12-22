@@ -25,6 +25,7 @@ class Image_lib_test extends CI_TestCase {
 	protected $dir;
 	protected $gif;
 	protected $gif_data = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+	protected $old_path;
 
 	public function set_up()
 	{
@@ -44,6 +45,12 @@ class Image_lib_test extends CI_TestCase {
 
 	public function tear_down()
 	{
+		if ($this->old_path !== NULL)
+		{
+			putenv('PATH='.$this->old_path);
+			$this->old_path = NULL;
+		}
+
 		if (is_dir($this->dir))
 		{
 			foreach (glob($this->dir.'/*') as $file)
@@ -86,6 +93,101 @@ class Image_lib_test extends CI_TestCase {
 		imagefilledrectangle($im, 0, 0, max(0, (int) ($width / 2) - 1), $height - 1, $red);
 		imagepng($im, $filename);
 		imagedestroy($im);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _make_vsplit_png($filename, $width, $height)
+	{
+		$im = imagecreatetruecolor($width, $height);
+		$white = imagecolorallocate($im, 255, 255, 255);
+		$red = imagecolorallocate($im, 255, 0, 0);
+		imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $white);
+		imagefilledrectangle($im, 0, 0, $width - 1, max(0, (int) ($height / 2) - 1), $red);
+		imagepng($im, $filename);
+		imagedestroy($im);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _make_overlay_png($filename, $with_alpha)
+	{
+		$im = imagecreatetruecolor(4, 4);
+
+		if ($with_alpha)
+		{
+			imagealphablending($im, FALSE);
+			imagesavealpha($im, TRUE);
+			$background = imagecolorallocatealpha($im, 0, 0, 0, 127);
+			imagefill($im, 0, 0, $background);
+			$blue = imagecolorallocatealpha($im, 0, 0, 255, 0);
+		}
+		else
+		{
+			$background = imagecolorallocate($im, 255, 255, 255);
+			imagefill($im, 0, 0, $background);
+			$blue = imagecolorallocate($im, 0, 0, 255);
+		}
+
+		imagefilledrectangle($im, 1, 1, 2, 2, $blue);
+		imagepng($im, $filename);
+		imagedestroy($im);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _write_fake_convert($path, $log)
+	{
+		$script = "#!/bin/sh\n"
+			."printf '%s\\n' \"\$@\" >> ".var_export($log, TRUE)."\n"
+			."last=\n"
+			."for arg in \"\$@\"; do\n"
+			."  last=\"\$arg\"\n"
+			."done\n"
+			."printf converted > \"\$last\"\n"
+			."exit 0\n";
+
+		file_put_contents($path, $script);
+		chmod($path, 0755);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _write_fake_netpbm_tools($log)
+	{
+		$script = "#!/bin/sh\n"
+			."name=\${0##*/}\n"
+			."line=\"\$name\"\n"
+			."for arg in \"\$@\"; do\n"
+			."  line=\"\$line \$arg\"\n"
+			."done\n"
+			."printf '%s\\n' \"\$line\" >> ".var_export($log, TRUE)."\n"
+			."case \"\$name\" in\n"
+			."  giftopnm|jpegtopnm|pngtopnm) cat \"\$1\" ;;\n"
+			."  *) cat ;;\n"
+			."esac\n";
+
+		$tools = array(
+			'giftopnm', 'jpegtopnm', 'pngtopnm',
+			'pnmcut', 'pnmscale', 'pnmflip',
+			'ppmtogif', 'ppmtojpeg', 'ppmtopng'
+		);
+
+		foreach ($tools as $tool)
+		{
+			$path = $this->dir.'/'.$tool;
+			file_put_contents($path, $script);
+			chmod($path, 0755);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _read_command_log($log)
+	{
+		return file_exists($log)
+			? file($log, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)
+			: array();
 	}
 
 	// --------------------------------------------------------------------
@@ -603,6 +705,127 @@ class Image_lib_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_gd_resize_copies_when_dimensions_are_unchanged()
+	{
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/copy.gif',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->resize());
+		$this->assertTrue(file_exists($this->dir.'/copy.gif'));
+		$this->assertSame(file_get_contents($this->gif), file_get_contents($this->dir.'/copy.gif'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_resize_with_legacy_gd_library()
+	{
+		if ( ! function_exists('imagecreate') OR ! function_exists('imagepng'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/legacy_source.png';
+		$this->_make_png($source, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/legacy_resized.png',
+			'image_library' => 'gd',
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->resize());
+		$this->assertTrue(file_exists($this->dir.'/legacy_resized.png'));
+		$size = getimagesize($this->dir.'/legacy_resized.png');
+		$this->assertSame(2, $size[0]);
+		$this->assertSame(2, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_dynamic_output()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/dynamic_source.png';
+		$this->_make_png($source, 4, 4);
+		$destination = $this->dir.'/dynamic.png';
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$source = var_export($source, TRUE);
+		$destination = var_export($destination, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) {}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+require BASEPATH.'libraries/Image_lib.php';
+\$img = new CI_Image_lib();
+if ( ! \$img->initialize(array(
+	'source_image' => {$source},
+	'new_image' => {$destination},
+	'width' => 2,
+	'height' => 2,
+	'maintain_ratio' => FALSE,
+	'dynamic_output' => TRUE
+)))
+{
+	exit(2);
+}
+exit(\$img->resize() ? 0 : 3);
+PHP;
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame("\x89PNG\r\n\x1a\n", substr($response['output'], 0, 8));
+		$this->assertFalse(file_exists($destination));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_display_gd_unsupported_type()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) {}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+require BASEPATH.'libraries/Image_lib.php';
+\$img = new CI_Image_lib();
+\$img->image_type = 99;
+\$img->image_display_gd(NULL);
+PHP;
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('Unable to display the image', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_gd_crop()
 	{
 		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng'))
@@ -684,6 +907,37 @@ class Image_lib_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_gd_vertical_mirror_swaps_pixels()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagecolorat'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/vsplit_source.png';
+		$this->_make_vsplit_png($source, 2, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/vertical.png',
+			'rotation_angle' => 'vrt',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->rotate());
+
+		$result = imagecreatefrompng($this->dir.'/vertical.png');
+		$top = imagecolorat($result, 0, 0) & 0xFFFFFF;
+		$bottom = imagecolorat($result, 0, 3) & 0xFFFFFF;
+		imagedestroy($result);
+
+		$this->assertSame(0xFFFFFF, $top);
+		$this->assertSame(0xFF0000, $bottom);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_gd_text_watermark()
 	{
 		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng') OR ! function_exists('imagestring'))
@@ -718,5 +972,312 @@ class Image_lib_test extends CI_TestCase {
 		$img->wm_use_truetype = TRUE;
 		$this->assertFalse($img->text_watermark());
 		$this->assertSame(array('imglib_missing_font'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_text_watermark_with_shadow_and_alignment()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng') OR ! function_exists('imagestring'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/shadow_wm_source.png';
+		$this->_make_png($source, 20, 20);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/shadow_watermarked.png',
+			'wm_text' => 'Hi',
+			'wm_font_size' => 5,
+			'wm_type' => 'text',
+			'wm_font_color' => '#ff0000',
+			'wm_shadow_color' => '#000000',
+			'wm_vrt_alignment' => 'T',
+			'wm_hor_alignment' => 'L',
+			'wm_padding' => 1,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->watermark());
+		$this->assertTrue(file_exists($this->dir.'/shadow_watermarked.png'));
+		$size = getimagesize($this->dir.'/shadow_watermarked.png');
+		$this->assertSame(20, $size[0]);
+		$this->assertSame(20, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_overlay_watermark()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagecolorat')
+			OR ! function_exists('imagecolortransparent'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/overlay_source.png';
+		$this->_make_png($source, 10, 10);
+
+		$alpha_overlay = $this->dir.'/alpha_overlay.png';
+		$this->_make_overlay_png($alpha_overlay, TRUE);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/overlay_alpha.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $alpha_overlay,
+			'wm_x_transp' => 0,
+			'wm_y_transp' => 0,
+			'wm_vrt_alignment' => 'M',
+			'wm_hor_alignment' => 'C',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->watermark());
+		$this->assertTrue(file_exists($this->dir.'/overlay_alpha.png'));
+
+		$result = imagecreatefrompng($this->dir.'/overlay_alpha.png');
+		$center = imagecolorat($result, 4, 4) & 0xFFFFFF;
+		$untouched = imagecolorat($result, 3, 3) & 0xFFFFFF;
+		imagedestroy($result);
+
+		$this->assertSame(0x0000FF, $center);
+		$this->assertSame(0xFF0000, $untouched);
+
+		$opaque_overlay = $this->dir.'/opaque_overlay.png';
+		$this->_make_overlay_png($opaque_overlay, FALSE);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/overlay_opaque.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $opaque_overlay,
+			'wm_x_transp' => 0,
+			'wm_y_transp' => 0,
+			'wm_opacity' => 50,
+			'wm_vrt_alignment' => 'T',
+			'wm_hor_alignment' => 'L',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->overlay_watermark());
+		$this->assertTrue(file_exists($this->dir.'/overlay_opaque.png'));
+		$this->assertTrue(filesize($this->dir.'/overlay_opaque.png') > 0);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_process_imagemagick_commands_and_errors()
+	{
+		if ( ! function_usable('exec'))
+		{
+			$this->markTestSkipped('exec() is not available.');
+		}
+
+		$log = $this->dir.'/convert.log';
+		$this->_write_fake_convert($this->dir.'/convert', $log);
+
+		$img = new CI_Image_lib();
+		$this->assertFalse($img->image_process_imagemagick());
+		$this->assertSame(array('imglib_libpath_invalid'), $img->error_msg);
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-resize.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'width' => 2,
+			'height' => 3,
+			'maintain_ratio' => FALSE,
+			'quality' => 75
+		)));
+		$this->assertTrue($img->resize());
+		$this->assertSame(
+			array('-quality', '75', '-resize', '2x3!', $img->full_src_path, $img->full_dst_path),
+			$this->_read_command_log($log)
+		);
+		$this->assertTrue(file_exists($img->full_dst_path));
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-ratio.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => TRUE
+		)));
+		$this->assertTrue($img->resize());
+		$this->assertSame(
+			array('-quality', '90', '-resize', '2x2', $img->full_src_path, $img->full_dst_path),
+			$this->_read_command_log($log)
+		);
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-crop.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'width' => 1,
+			'height' => 1,
+			'x_axis' => 2,
+			'y_axis' => 3,
+			'maintain_ratio' => FALSE,
+			'quality' => 80
+		)));
+		$this->assertTrue($img->crop());
+		$this->assertSame(
+			array('-quality', '80', '-crop', '1x1+2+3', $img->full_src_path, $img->full_dst_path),
+			$this->_read_command_log($log)
+		);
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-rotate.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'rotation_angle' => 90,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->rotate());
+		$this->assertSame(
+			array('-quality', '90', '-rotate', '90', $img->full_src_path, $img->full_dst_path),
+			$this->_read_command_log($log)
+		);
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-flop.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'rotation_angle' => 'hor',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->rotate());
+		$this->assertSame(
+			array('-quality', '90', '-flop', $img->full_src_path, $img->full_dst_path),
+			$this->_read_command_log($log)
+		);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/magick-fail.gif',
+			'image_library' => 'imagemagick',
+			'library_path' => $this->dir,
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$img->library_path = $this->dir.'/missing';
+		$this->assertFalse($img->image_process_imagemagick());
+		$this->assertSame(array('imglib_image_process_failed'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_process_netpbm_commands()
+	{
+		if ( ! function_usable('exec'))
+		{
+			$this->markTestSkipped('exec() is not available.');
+		}
+
+		$log = $this->dir.'/netpbm.log';
+		$this->_write_fake_netpbm_tools($log);
+		$library_path = $this->dir.'/';
+		$this->old_path = getenv('PATH');
+		putenv('PATH='.$this->dir.PATH_SEPARATOR.$this->old_path);
+
+		$img = new CI_Image_lib();
+		$img->image_type = 1;
+		$this->assertFalse($img->image_process_netpbm());
+		$this->assertSame(array('imglib_libpath_invalid'), $img->error_msg);
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/netpbm-resize.gif',
+			'image_library' => 'netpbm',
+			'library_path' => $library_path,
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->resize());
+		$lines = $this->_read_command_log($log);
+		$this->assertCount(3, $lines);
+		$this->assertContains('giftopnm '.$img->full_src_path, $lines);
+		$this->assertContains('pnmscale -xysize 2 2', $lines);
+		$this->assertContains('ppmtogif', $lines);
+		$this->assertTrue(file_exists($img->full_dst_path));
+		$this->assertSame(file_get_contents($this->gif), file_get_contents($img->full_dst_path));
+		$this->assertFalse(file_exists($this->dir.'/netpbm.tmp'));
+
+		file_put_contents($log, '');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/netpbm-crop.png',
+			'image_library' => 'netpbm',
+			'library_path' => $library_path,
+			'width' => 3,
+			'height' => 4,
+			'x_axis' => 1,
+			'y_axis' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$img->image_type = 3;
+		$this->assertTrue($img->crop());
+		$lines = $this->_read_command_log($log);
+		$this->assertCount(3, $lines);
+		$this->assertContains('pngtopnm '.$img->full_src_path, $lines);
+		$this->assertContains('pnmcut -left 1 -top 2 -width 3 -height 4', $lines);
+		$this->assertContains('ppmtopng', $lines);
+
+		$angles = array(
+			90 => '-r270',
+			180 => '-r180',
+			270 => '-r90',
+			'vrt' => '-tb',
+			'hor' => '-lr'
+		);
+		$index = 0;
+		foreach ($angles as $angle => $expected)
+		{
+			file_put_contents($log, '');
+			$img = new CI_Image_lib();
+			$this->assertTrue($img->initialize(array(
+				'source_image' => $this->gif,
+				'new_image' => $this->dir.'/netpbm-rotate-'.$index.'.jpg',
+				'image_library' => 'netpbm',
+				'library_path' => $library_path,
+				'rotation_angle' => $angle,
+				'maintain_ratio' => FALSE
+			)));
+			$img->image_type = 2;
+			$this->assertTrue($img->rotate());
+			$lines = $this->_read_command_log($log);
+			$this->assertCount(3, $lines);
+			$this->assertContains('jpegtopnm '.$img->full_src_path, $lines);
+			$this->assertContains('pnmflip '.$expected, $lines);
+			$this->assertContains('ppmtojpeg', $lines);
+			$this->assertTrue(file_exists($img->full_dst_path));
+			$index++;
+		}
 	}
 }
