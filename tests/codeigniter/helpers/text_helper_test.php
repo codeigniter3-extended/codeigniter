@@ -6,6 +6,7 @@ class Text_helper_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
 		$this->helper('text');
 
 		$this->_long_string = 'Once upon a time, a framework had no tests.  It sad.  So some nice people began to write tests.  The more time that went on, the happier it became.  Everyone was happy.';
@@ -169,6 +170,74 @@ class Text_helper_test extends CI_TestCase {
 	{
 		$string = "Here is a longer string of text that will help us demonstrate the default charlim of this function.";
 		$this->assertEquals(strpos(word_wrap($string), "\n"), 73);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_word_limiter_exact_length()
+	{
+		$this->assertSame('One two', word_limiter('One two', 2));
+		$this->assertSame('One two&#8230;', word_limiter('One two three', 2));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_character_limiter_whitespace_and_long_word()
+	{
+		$this->assertSame('Hello world', character_limiter("Hello   world", 11));
+		$this->assertSame('Hello world&#8230;', character_limiter("Hello   world\nagain", 12));
+		$this->assertSame('abcdefghij', character_limiter('abcdefghij', 5, '...'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_ascii_to_entities_partial_sequences()
+	{
+		$this->assertSame('&#195;A', ascii_to_entities("\xC3A"));
+		$this->assertSame('A&#195;', ascii_to_entities("A\xC3"));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_entities_to_ascii_low_digits_and_all_flag()
+	{
+		$this->assertSame('A—', entities_to_ascii('&#65;&#8212;'));
+		$this->assertSame('A&lt;—', entities_to_ascii('&#65;&lt;&#8212;', FALSE));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_word_censor_default_replacement()
+	{
+		$this->assertSame('Jake is really a ####', word_censor('Jake is really a boob', array('boob')));
+		$this->assertSame('The borg will assimilate you', word_censor('The borg will assimilate you', array('boob')));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_word_wrap_unwrap_url_and_long_words()
+	{
+		$this->assertSame(
+			"This is\na very long unwrapped phrase here\nnow\n",
+			word_wrap('This is {unwrap}a very long unwrapped phrase{/unwrap} here now', 20)
+		);
+
+		$this->assertSame(
+			"Visit\nhttp://example.com/a-very-long-url-here\nnow\n",
+			word_wrap('Visit http://example.com/a-very-long-url-here now', 20)
+		);
+
+		$this->assertSame(
+			"abcdefghijklmnopqr\nstuvwxyz\n",
+			word_wrap('abcdefghijklmnopqrstuvwxyz', 10)
+		);
+
+		$this->assertSame(
+			"One\ntwo\nthree\n",
+			word_wrap("One\r\ntwo three", 5)
+		);
+
+		$this->assertSame("One two three\n", word_wrap('One two three', 'invalid'));
 	}
 
 }

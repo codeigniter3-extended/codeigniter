@@ -34,6 +34,45 @@ class Form_validation_test_Result {
 	}
 }
 
+class Form_validation_test_Controller {
+
+	public $config;
+	public $load;
+	public $lang;
+	public $input;
+	public $uri;
+	public $router;
+
+	public function valid_callback($str, $param)
+	{
+		return $param === FALSE ? ($str === 'ok') : ($str === $param);
+	}
+}
+
+class Form_validation_test_Rule {
+
+	public function check($str)
+	{
+		return $str === 'good';
+	}
+}
+
+class Form_validation_test_URI {
+
+	public $ruri = '';
+
+	public function ruri_string()
+	{
+		return $this->ruri;
+	}
+}
+
+class Form_validation_test_Router {
+
+	public $class = 'welcome';
+	public $method = 'index';
+}
+
 class Form_validation_test extends CI_TestCase {
 
 	public function set_up()
@@ -54,6 +93,7 @@ class Form_validation_test extends CI_TestCase {
 
 		$this->ci_instance_var('lang', $lang);
 		$this->ci_instance_var('load', $loader);
+		$this->ci_instance_var('security', $security);
 		$this->ci_instance_var('input', $input);
 
 		$this->lang('form_validation');
@@ -752,6 +792,282 @@ PHP;
 		$lang = $this->lang('form_validation');
 		$this->assertArrayHasKey('form_validation_valid_mac', $lang);
 		$this->assertSame('The {field} field must contain a valid MAC.', $lang['form_validation_valid_mac']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_error_delimiters_and_config_rule_groups()
+	{
+		$lang = $this->ci_instance_var('lang');
+		$lang->language = $this->lang('form_validation');
+
+		$uri = new Form_validation_test_URI();
+		$router = new Form_validation_test_Router();
+		$this->ci_instance_var('uri', $uri);
+		$this->ci_instance_var('router', $router);
+
+		$config = array(
+			'error_prefix' => '[',
+			'error_suffix' => ']',
+			'group' => array(
+				array('field' => 'username', 'label' => 'Username', 'rules' => 'required')
+			),
+			'welcome/index' => array(
+				array('field' => 'username', 'label' => 'Username', 'rules' => 'required')
+			)
+		);
+
+		$validator = new CI_Form_validation($config);
+		$validator->set_message('required', 'Required');
+		$uri->ruri = 'group';
+		$_POST = array('username' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('[Required]', $validator->error('username'));
+
+		// When the URI group does not exist, fall back to controller/method.
+		$validator = new CI_Form_validation($config);
+		$validator->set_message('required', 'Required');
+		$uri->ruri = 'not/a/group';
+		$_POST = array('username' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('[Required]', $validator->error('username'));
+
+		// An unmatched group with malformed rule rows logs and returns FALSE.
+		$validator = new CI_Form_validation(array(
+			'error_prefix' => '[',
+			'error_suffix' => ']',
+			'other' => array(
+				array('field' => 'username', 'label' => 'Username', 'rules' => 'required')
+			)
+		));
+		$uri->ruri = 'not/a/group';
+		$_POST = array('username' => '');
+		$this->assertFalse($validator->run());
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_rules_edge_cases_and_array_fields()
+	{
+		$this->form_validation->reset_validation();
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$this->form_validation->set_rules('foo', 'Foo', 'required');
+		$this->assertFalse($this->form_validation->has_rule('foo'));
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules(array(
+			array('field' => 'missing_rules'),
+			array('rules' => 'required'),
+			array('field' => 'valid', 'label' => 'Valid', 'rules' => 'required')
+		));
+		$this->assertFalse($this->form_validation->has_rule('missing_rules'));
+		$this->assertTrue($this->form_validation->has_rule('valid'));
+
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules('', 'Empty', 'required');
+		$this->form_validation->set_rules('number_rule', 'Number', 42);
+		$this->form_validation->set_rules('empty_rules', 'Empty', array());
+		$this->assertFalse($this->form_validation->has_rule('number_rule'));
+		$this->assertFalse($this->form_validation->has_rule('empty_rules'));
+
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules(array(
+			array('field' => 'user[profile][name]', 'label' => 'Name', 'rules' => 'required')
+		));
+		$_POST = array('user' => array('profile' => array('name' => 'Alice')));
+		$this->assertTrue($this->form_validation->run());
+		$this->assertSame('Alice', $_POST['user']['profile']['name']);
+		$this->assertSame('Alice', $this->form_validation->set_value('user[profile][name]'));
+
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules(array(
+			array('field' => 'items[]', 'label' => 'Item', 'rules' => 'required')
+		));
+		$_POST = array('items' => array('one', 'two'));
+		$this->assertTrue($this->form_validation->run());
+		$this->assertSame('one', $this->form_validation->set_value('items[]'));
+		$this->assertSame('two', $this->form_validation->set_value('items[]'));
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_callbacks_and_callable_rules()
+	{
+		$current = $this->ci_instance();
+		$controller = new Form_validation_test_Controller();
+		$controller->config = $current->config;
+		$controller->load = $current->load;
+		$controller->lang = $current->lang;
+		$controller->input = $current->input;
+		$controller->uri = new Form_validation_test_URI();
+		$controller->router = new Form_validation_test_Router();
+		$this->ci_instance($controller);
+
+		$validator = new CI_Form_validation();
+		$validator->set_message('missing_callback', 'Missing callback');
+
+		$validator->set_rules(array(
+			array('field' => 'cb', 'label' => 'CB', 'rules' => 'callback_valid_callback[ok]'),
+			array('field' => 'missing', 'label' => 'Missing', 'rules' => 'callback_missing_callback')
+		));
+		$_POST = array('cb' => 'ok', 'missing' => 'value');
+		$this->assertFalse($validator->run());
+		$this->assertSame('', $validator->error('cb'));
+		$this->assertSame('<p>Missing callback</p>', $validator->error('missing'));
+
+		$validator->reset_validation();
+		$validator->set_rules('cb', 'CB', 'callback_valid_callback[ok]');
+		$_POST = array('cb' => 'ok');
+		$this->assertTrue($validator->run());
+
+		// Closure callable.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array(function ($value) {
+				return $value === 'ok';
+			}))
+		));
+		$_POST = array('foo' => 'ok');
+		$this->assertTrue($validator->run());
+
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array(function ($value) {
+				return $value === 'ok';
+			}))
+		));
+		$_POST = array('foo' => 'bad');
+		$this->assertFalse($validator->run());
+		$this->assertStringContains('(Anonymous function)', $validator->error('foo'));
+
+		// Named closure callable.
+		$named = array('named_rule', function ($value) {
+			return $value === 'yes';
+		});
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array($named))
+		));
+		$_POST = array('foo' => 'no');
+		$this->assertFalse($validator->run());
+		$this->assertStringContains('(named_rule)', $validator->error('foo'));
+
+		// Object method callable.
+		$rule_object = new Form_validation_test_Rule();
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array(array($rule_object, 'check')))
+		));
+		$_POST = array('foo' => 'good');
+		$this->assertTrue($validator->run());
+
+		// Native PHP function fallback and processing of array fields.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'name', 'label' => 'Name', 'rules' => 'strtoupper'),
+			array('field' => 'items[]', 'label' => 'Items', 'rules' => 'strtoupper')
+		));
+		$_POST = array('name' => 'alice', 'items' => array('one', 'two'));
+		$this->assertTrue($validator->run());
+		$this->assertSame('ALICE', $validator->set_value('name'));
+		$this->assertSame('ONE', $validator->set_value('items[]'));
+		$this->assertSame('TWO', $validator->set_value('items[]'));
+
+		// Native PHP function returning FALSE.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'number', 'label' => 'Number', 'rules' => 'is_numeric')
+		));
+		$_POST = array('number' => 'abc');
+		$this->assertFalse($validator->run());
+
+		// Missing rule.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => 'no_such_rule')
+		));
+		$_POST = array('foo' => 'bar');
+		$this->assertFalse($validator->run());
+		$this->assertStringContains('(no_such_rule)', $validator->error('foo'));
+
+		// Built-in method rule on an array field.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'items[]', 'label' => 'Items', 'rules' => 'alpha_numeric')
+		));
+		$_POST = array('items' => array('one', 'two'));
+		$this->assertTrue($validator->run());
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_error_messages_language_and_validation_helpers()
+	{
+		$lang = $this->ci_instance_var('lang');
+		$lang->language = array();
+
+		$this->assertTrue($this->form_validation->required(array('x')));
+		$this->assertFalse($this->form_validation->required(array()));
+		$this->assertSame('foo.jpg', $this->form_validation->strip_image_tags('<img src="foo.jpg" alt="x">'));
+
+		$lang->language = $this->lang('form_validation');
+		$lang->language['translated_label'] = 'Translated Label';
+
+		$validator = new CI_Form_validation();
+		$validator->set_rules('foo', 'lang:translated_label', 'required');
+		$_POST = array('foo' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('<p>The Translated Label field is required.</p>', $validator->error('foo'));
+
+		$validator->reset_validation();
+		$validator->set_rules('foo', 'lang:missing_label', 'required');
+		$_POST = array('foo' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('<p>The missing_label field is required.</p>', $validator->error('foo'));
+
+		// Deprecated non-prefixed language key.
+		$lang->language = array('required' => 'Legacy {field} message');
+		$validator->reset_validation();
+		$validator->set_rules('foo', 'Foo', 'required');
+		$_POST = array('foo' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('<p>Legacy Foo message</p>', $validator->error('foo'));
+
+		// Legacy %s placeholder message via set_message().
+		$validator->reset_validation();
+		$validator->set_message('required', 'Legacy %s is %s');
+		$validator->set_rules('foo', 'Foo', 'required');
+		$_POST = array('foo' => '');
+		$this->assertFalse($validator->run());
+		$this->assertSame('<p>Legacy Foo is </p>', $validator->error('foo'));
+
+		// No message available at all.
+		$lang->language = array();
+		$validator->reset_validation();
+		$validator->set_rules('foo', 'Foo', 'required');
+		$_POST = array('foo' => '');
+		$this->assertFalse($validator->run());
+		$this->assertStringContains('(required)', $validator->error('foo'));
+
+		// Rule parameter uses another field's translated label.
+		$lang->language = array(
+			'form_validation_matches' => 'The {field} field must match {param}.',
+			'form_validation_required' => 'Required',
+			'translated_label' => 'Password Label'
+		);
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'password', 'label' => 'lang:translated_label', 'rules' => 'required'),
+			array('field' => 'confirm', 'label' => 'Confirm', 'rules' => 'matches[password]')
+		));
+		$_POST = array('password' => 'secret', 'confirm' => 'other');
+		$this->assertFalse($validator->run());
+		$this->assertSame('<p>The Confirm field must match Password Label.</p>', $validator->error('confirm'));
+		$_POST = array();
 	}
 
 	// --------------------------------------------------------------------
