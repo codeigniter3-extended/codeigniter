@@ -145,4 +145,18 @@ class String_helper_test extends CI_TestCase {
 		$this->assertEquals(124, increment_string('123', ''));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_alternator()
+	{
+		alternator();
+		$this->assertSame('a', alternator('a', 'b', 'c'));
+		$this->assertSame('b', alternator('a', 'b', 'c'));
+		$this->assertSame('c', alternator('a', 'b', 'c'));
+		$this->assertSame('a', alternator('a', 'b', 'c'));
+		alternator();
+		$this->assertSame('a', alternator('a', 'b', 'c'));
+		alternator();
+	}
+
 }

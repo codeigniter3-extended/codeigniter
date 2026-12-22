@@ -5,6 +5,25 @@ class Form_helper_test extends CI_TestCase
 	public function set_up()
 	{
 		$this->helper('form');
+		$this->ci_set_config(array(
+			'charset' => 'UTF-8',
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'enable_query_strings' => FALSE,
+			'url_suffix' => '',
+			'csrf_protection' => FALSE,
+			'allow_get_array' => TRUE,
+			'global_xss_filtering' => FALSE
+		));
+		$uri = new Form_helper_test_URI();
+		$this->ci_instance_var('uri', $uri);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function tear_down()
+	{
+		$_POST = array();
 	}
 
 	// ------------------------------------------------------------------------
@@ -287,4 +306,255 @@ EOH;
 		);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_form_open()
+	{
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="post" accept-charset="utf-8">'."\n",
+			form_open('news/create')
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/controller/method" method="post" accept-charset="utf-8">'."\n",
+			form_open()
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" class="form" method="post" accept-charset="utf-8">'."\n",
+			form_open('news/create', array('class' => 'form'))
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="get" class="form" accept-charset="utf-8">'."\n",
+			form_open('news/create', 'method="get" class="form"')
+		);
+
+		$this->assertSame(
+			'<form action="http://external.example.com/form" method="post" accept-charset="utf-8">'."\n",
+			form_open('http://external.example.com/form')
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="post" accept-charset="utf-8">'."\n"
+			.'<input type="hidden" name="foo" value="bar" />'."\n"
+			.'<input type="hidden" name="html" value="&lt;b&gt;x&lt;/b&gt;" />'."\n",
+			form_open('news/create', array(), array('foo' => 'bar', 'html' => '<b>x</b>'))
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_open_multipart()
+	{
+		$this->assertSame(
+			'<form action="http://example.com/index.php/upload" class="upload" enctype="multipart/form-data" method="post" accept-charset="utf-8">'."\n",
+			form_open_multipart('upload', array('class' => 'upload'))
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/upload" class="upload" enctype="multipart/form-data" method="post" accept-charset="utf-8">'."\n",
+			form_open_multipart('upload', 'class="upload"')
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_open_with_csrf()
+	{
+		$this->ci_set_config('csrf_protection', TRUE);
+		$security = new Form_helper_test_Security();
+		$this->ci_instance_var('security', $security);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="post" accept-charset="utf-8">'."\n"
+			.'<input type="hidden" name="token_check" value="yes" />'."\n"
+			.'<input type="hidden" name="csrf_test_name" value="csrf_test_value" />'."\n",
+			form_open('news/create', array(), array('token_check' => 'yes'))
+		);
+
+		$this->assertSame(
+			'<form action="http://external.example.com/form" method="post" accept-charset="utf-8">'."\n",
+			form_open('http://external.example.com/form')
+		);
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="get" accept-charset="utf-8">'."\n",
+			form_open('news/create', 'method="get"')
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_value_without_validation()
+	{
+		$input = new Mock_Core_Input(new Mock_Core_Security(), new Mock_Core_Utf8());
+		$this->ci_instance_var('input', $input);
+
+		$this->assertSame('default', set_value('missing', 'default'));
+
+		$_POST['title'] = '<b>Hello</b>';
+		$this->assertSame('&lt;b&gt;Hello&lt;/b&gt;', set_value('title'));
+		$this->assertSame('<b>Hello</b>', set_value('title', '', FALSE));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_select_without_validation()
+	{
+		$input = new Mock_Core_Input(new Mock_Core_Security(), new Mock_Core_Utf8());
+		$this->ci_instance_var('input', $input);
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		$_POST = array();
+		$this->assertSame('', set_select('color', 'red'));
+		$this->assertSame(' selected="selected"', set_select('color', 'red', TRUE));
+
+		$_POST['color'] = 'blue';
+		$this->assertSame('', set_select('color', 'red'));
+		$this->assertSame(' selected="selected"', set_select('color', 'blue'));
+
+		$_POST['colors'] = array('red', 'green');
+		$this->assertSame(' selected="selected"', set_select('colors', 'green'));
+		$this->assertSame('', set_select('colors', 'blue'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_checkbox_and_radio_without_validation()
+	{
+		$input = new Mock_Core_Input(new Mock_Core_Security(), new Mock_Core_Utf8());
+		$this->ci_instance_var('input', $input);
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST = array();
+		$this->assertSame('', set_checkbox('agree', 'yes'));
+		$this->assertSame('', set_checkbox('agree', 'yes', TRUE));
+
+		$_POST['agree'] = 'yes';
+		$this->assertSame(' checked="checked"', set_checkbox('agree', 'yes'));
+		$this->assertSame('', set_checkbox('agree', 'no'));
+
+		$_POST['options'] = array('yes', 'maybe');
+		$this->assertSame(' checked="checked"', set_checkbox('options', 'maybe'));
+		$this->assertSame(' checked="checked"', set_radio('options', 'yes'));
+		$this->assertSame('', set_radio('options', 'no'));
+
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_POST = array();
+		$this->assertSame(' checked="checked"', set_checkbox('agree', 'yes', TRUE));
+		$this->assertSame('', set_checkbox('agree', 'yes'));
+		$this->assertSame(' checked="checked"', set_radio('agree', 'yes', TRUE));
+		$this->assertSame('', set_radio('agree', 'yes'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_error_and_validation_errors()
+	{
+		$loader = new Form_helper_test_Loader(FALSE);
+		$this->ci_instance_var('load', $loader);
+
+		$this->assertFalse(_get_validation_object());
+		$this->assertSame('', form_error('title'));
+		$this->assertSame('', validation_errors());
+
+		$loader = new Form_helper_test_Loader('form_validation');
+		$this->ci_instance_var('load', $loader);
+		$this->assertFalse(_get_validation_object());
+
+		$validation = new Form_helper_test_Validation();
+		$this->ci_instance_var('form_validation', $validation);
+
+		$this->assertSame($validation, _get_validation_object());
+		$this->assertSame('Error:title', form_error('title'));
+		$this->assertSame('<p>Error:title</p>', form_error('title', '<p>', '</p>'));
+		$this->assertSame('All errors', validation_errors());
+		$this->assertSame('<div>All errors</div>', validation_errors('<div>', '</div>'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_attribute_helpers()
+	{
+		$this->assertSame('', _attributes_to_string(array()));
+		$this->assertSame(' class="foo" id="bar"', _attributes_to_string(array('class' => 'foo', 'id' => 'bar')));
+		$this->assertSame(' class="foo"', _attributes_to_string('class="foo"'));
+		$this->assertFalse(_attributes_to_string(123));
+
+		$atts = new stdClass();
+		$atts->class = 'foo';
+		$atts->id = 'bar';
+		$this->assertSame(' class="foo" id="bar"', _attributes_to_string($atts));
+
+		$this->assertSame(
+			'name="foo" value="bar" extra="x" ',
+			_parse_form_attributes(array('value' => 'bar', 'extra' => 'x'), array('name' => 'foo'))
+		);
+		$this->assertSame(
+			'value="a&quot;b" ',
+			_parse_form_attributes(array('value' => 'a"b'), array())
+		);
+		$this->assertSame(
+			'id="x" ',
+			_parse_form_attributes(array('name' => '', 'id' => 'x'), array('name' => ''))
+		);
+	}
+
+}
+
+class Form_helper_test_URI {
+
+	public $uri_string = 'controller/method';
+
+	public function uri_string()
+	{
+		return $this->uri_string;
+	}
+}
+
+class Form_helper_test_Loader {
+
+	protected $loaded;
+
+	public function __construct($loaded)
+	{
+		$this->loaded = $loaded;
+	}
+
+	public function is_loaded($class)
+	{
+		return $this->loaded;
+	}
+}
+
+class Form_helper_test_Validation {
+
+	public function error($field, $prefix = '', $suffix = '')
+	{
+		return $prefix.'Error:'.$field.$suffix;
+	}
+
+	public function error_string($prefix = '', $suffix = '')
+	{
+		return $prefix.'All errors'.$suffix;
+	}
+}
+
+class Form_helper_test_Security {
+
+	public function get_random_bytes($length)
+	{
+		return "\0";
+	}
+
+	public function get_csrf_token_name()
+	{
+		return 'csrf_test_name';
+	}
+
+	public function get_csrf_hash()
+	{
+		return 'csrf_test_value';
+	}
 }

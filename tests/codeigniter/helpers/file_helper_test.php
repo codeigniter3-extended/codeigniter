@@ -191,6 +191,36 @@ class File_helper_Test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_get_filenames()
+	{
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_get_filenames_'.uniqid('', TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested', 0777, TRUE);
+		file_put_contents($base.DIRECTORY_SEPARATOR.'root.txt', 'root');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'.hidden', 'hidden');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt', 'child');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'.secret', 'secret');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested'.DIRECTORY_SEPARATOR.'deep.txt', 'deep');
+
+		$names = get_filenames($base);
+		sort($names);
+		$this->assertSame(array('child.txt', 'deep.txt', 'root.txt'), $names);
+
+		$real_base = rtrim(realpath($base), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+		$with_path = get_filenames($base, TRUE);
+		sort($with_path);
+		$this->assertSame(array(
+			$real_base.'root.txt',
+			$real_base.'sub'.DIRECTORY_SEPARATOR.'child.txt',
+			$real_base.'sub'.DIRECTORY_SEPARATOR.'nested'.DIRECTORY_SEPARATOR.'deep.txt'
+		), $with_path);
+
+		$this->assertFalse(get_filenames($base.DIRECTORY_SEPARATOR.'missing'));
+
+		$this->_remove_real_dir($base);
+	}
+
+	// --------------------------------------------------------------------
+
 	private function _remove_real_dir($dir)
 	{
 		if ( ! is_dir($dir))

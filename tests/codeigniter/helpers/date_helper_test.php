@@ -322,4 +322,43 @@ class Date_helper_test extends CI_TestCase {
 		$this->assertEquals($dates, date_range(mktime(12, 0, 0, 1, 29, 2012), 31, FALSE, 'd-m-Y'));
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_timezone_menu()
+	{
+		$lang = new Date_helper_test_Lang();
+		$this->ci_instance_var('lang', $lang);
+
+		$menu = timezone_menu('GMT', 'timezone', 'tz', array('id' => 'tz-menu'));
+
+		$this->assertTrue(is_string($menu));
+		$this->assertStringContains('<select name="tz" class="timezone" id="tz-menu">', $menu);
+		$this->assertStringContains('<option value="UTC" selected="selected">TZ:UTC</option>', $menu);
+		$this->assertStringContains('<option value="UP7">TZ:UP7</option>', $menu);
+		$this->assertStringContains('</select>', $menu);
+		$this->assertSame(count(timezones()), substr_count($menu, '<option '));
+		$this->assertSame(1, substr_count($menu, 'selected="selected"'));
+		$this->assertSame(array('date'), $lang->loaded);
+
+		$default = timezone_menu();
+		$this->assertStringContains('<select name="timezones">', $default);
+		$this->assertStringContains('<option value="UTC" selected="selected">TZ:UTC</option>', $default);
+	}
+
+}
+
+class Date_helper_test_Lang {
+
+	public $loaded = array();
+
+	public function load($file)
+	{
+		$this->loaded[] = $file;
+		return $this;
+	}
+
+	public function line($line)
+	{
+		return 'TZ:'.$line;
+	}
 }

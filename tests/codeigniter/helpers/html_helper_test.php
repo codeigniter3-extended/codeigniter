@@ -5,6 +5,13 @@ class Html_helper_test extends CI_TestCase {
 	public function set_up()
 	{
 		$this->helper('html');
+		$this->ci_set_config(array(
+			'base_url' => 'http://localhost/',
+			'index_page' => 'index.php',
+			'enable_query_strings' => FALSE,
+			'url_suffix' => ''
+		));
+		$this->ci_vfs_clone('application/config/doctypes.php');
 	}
 
 	// ------------------------------------------------------------------------
@@ -82,6 +89,76 @@ EOH;
 		$this->assertEquals($expect, ul($list, 'class="test"'));
 
 		$this->assertEquals($expect, ul($list, array('class' => 'test')));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_ol_and_nested_list()
+	{
+		$expect = <<<EOH
+<ol>
+  <li>foo</li>
+  <li>bar</li>
+</ol>
+
+EOH;
+		$this->assertSame($expect, ol(array('foo', 'bar')));
+
+		$expect = <<<EOH
+<ul class="menu">
+  <li>Home</li>
+  <li>Products
+    <ul>
+      <li>One</li>
+      <li>Two</li>
+    </ul>
+  </li>
+</ul>
+
+EOH;
+		$nested = array(
+			'Home',
+			'Products' => array('One', 'Two')
+		);
+		$this->assertSame($expect, ul($nested, array('class' => 'menu')));
+		$this->assertSame('plain', _list('ul', 'plain'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_doctype()
+	{
+		$this->assertSame('<!DOCTYPE html>', doctype('html5'));
+		$this->assertSame(
+			'<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">',
+			doctype()
+		);
+		$this->assertFalse(doctype('does-not-exist'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_link_tag()
+	{
+		$this->assertSame(
+			'<link href="http://localhost/css/style.css" rel="stylesheet" type="text/css" />'."\n",
+			link_tag('css/style.css')
+		);
+
+		$this->assertSame(
+			'<link href="http://example.com/style.css" rel="alternate" type="application/rss+xml" media="screen" title="RSS" />'."\n",
+			link_tag('http://example.com/style.css', 'alternate', 'application/rss+xml', 'RSS', 'screen')
+		);
+
+		$this->assertSame(
+			'<link href="http://localhost/index.php/css/style.css" rel="stylesheet" type="text/css" />'."\n",
+			link_tag('css/style.css', 'stylesheet', 'text/css', '', '', TRUE)
+		);
+
+		$this->assertSame(
+			'<link href="http://localhost/css/print.css" media="print" />'."\n",
+			link_tag(array('href' => 'css/print.css', 'media' => 'print'))
+		);
 	}
 
 	// ------------------------------------------------------------------------

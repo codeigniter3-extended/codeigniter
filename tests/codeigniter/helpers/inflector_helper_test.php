@@ -137,4 +137,15 @@ class Inflector_helper_test extends CI_TestCase {
 		$this->assertSame('12abc', ordinal_format('12abc'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_word_is_countable()
+	{
+		$this->assertTrue(word_is_countable('cat'));
+		$this->assertTrue(word_is_countable('Person'));
+		$this->assertFalse(word_is_countable('equipment'));
+		$this->assertFalse(word_is_countable('DATA'));
+		$this->assertFalse(word_is_countable('fish'));
+	}
+
 }

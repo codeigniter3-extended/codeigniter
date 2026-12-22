@@ -5,6 +5,17 @@ class Url_helper_test extends CI_TestCase {
 	public function set_up()
 	{
 		$this->helper('url');
+		$this->ci_set_config(array(
+			'charset' => 'UTF-8',
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'enable_query_strings' => FALSE,
+			'url_suffix' => ''
+		));
+		$utf8 = new Mock_Core_Utf8();
+		$this->ci_instance_var('utf8', $utf8);
+		$uri = new Url_helper_test_URI();
+		$this->ci_instance_var('uri', $uri);
 	}
 
 	public function test_url_title()
@@ -65,6 +76,90 @@ class Url_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_current_url_uri_string_and_index_page()
+	{
+		$uri = $this->ci_instance_var('uri');
+		$uri->uri_string = 'news/view/123';
+
+		$this->assertSame('http://example.com/index.php/news/view/123', current_url());
+		$this->assertSame('news/view/123', uri_string());
+		$this->assertSame('index.php', index_page());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_anchor()
+	{
+		$this->assertSame(
+			'<a href="http://example.com/index.php/news/local/123">http://example.com/index.php/news/local/123</a>',
+			anchor('news/local/123')
+		);
+		$this->assertSame(
+			'<a href="http://example.com/index.php/news/local/123" class="link">My News</a>',
+			anchor('news/local/123', 'My News', array('class' => 'link'))
+		);
+		$this->assertSame(
+			'<a href="http://example.com/index.php/news/local/123" title="News">My News</a>',
+			anchor('news/local/123', 'My News', 'title="News"')
+		);
+		$this->assertSame(
+			'<a href="http://example.org/path">External</a>',
+			anchor('http://example.org/path', 'External')
+		);
+		$this->assertSame(
+			'<a href="http://example.com/index.php/news/view/1">View</a>',
+			anchor(array('news', 'view', '1'), 'View')
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_anchor_popup()
+	{
+		$site_url = 'http://example.com/index.php/news/local/123';
+
+		$this->assertSame(
+			'<a href="'.$site_url.'" onclick="window.open(\''.$site_url.'\', \'_blank\'); return false;">My News</a>',
+			anchor_popup('news/local/123', 'My News')
+		);
+
+		$this->assertSame(
+			'<a href="'.$site_url.'" onclick="window.open(\''.$site_url.'\', \'newwin\', \'width=500,height=400,scrollbars=no,menubar=no,status=no,resizable=no,screenx=0,screeny=0\'); return false;" class="popup">My News</a>',
+			anchor_popup('news/local/123', 'My News', array(
+				'window_name' => 'newwin',
+				'width' => '500',
+				'height' => '400',
+				'scrollbars' => 'no',
+				'menubar' => 'no',
+				'status' => 'no',
+				'resizable' => 'no',
+				'screenx' => '0',
+				'screeny' => '0',
+				'class' => 'popup'
+			))
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mailto()
+	{
+		$this->assertSame(
+			'<a href="mailto:me@example.com">me@example.com</a>',
+			mailto('me@example.com')
+		);
+		$this->assertSame(
+			'<a href="mailto:me@example.com" class="mail">Contact</a>',
+			mailto('me@example.com', 'Contact', array('class' => 'mail'))
+		);
+		$this->assertSame(
+			'<a href="mailto:me@example.com" title="Mail">Contact</a>',
+			mailto('me@example.com', 'Contact', 'title="Mail"')
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_pull_675()
 	{
 		$strings = array(
@@ -85,5 +180,15 @@ class Url_helper_test extends CI_TestCase {
 			'this is some text that includes '.safe_mailto('www.email@domain.com').' which is causing an issue',
 			auto_link('this is some text that includes www.email@domain.com which is causing an issue')
 		);
+	}
+}
+
+class Url_helper_test_URI {
+
+	public $uri_string = '';
+
+	public function uri_string()
+	{
+		return $this->uri_string;
 	}
 }
