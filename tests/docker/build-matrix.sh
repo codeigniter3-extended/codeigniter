@@ -21,6 +21,10 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 #     images are built without it.
 #   - sqlite (the legacy ext/sqlite): disabled on 5.3 due to its build failure
 #     on that version; PDO SQLite and sqlite3 are still available.
+#
+# MySQL/MySQLi/PDO MySQL and PostgreSQL/PDO PostgreSQL client extensions are
+# included so the database suites can also run against external servers. The
+# images ship clients only; the database servers must be provided separately.
 if [ "${WITHOUT_MBSTRING:-0}" = "1" ]; then
 	image_suffix="nombstring"
 	mbstring_flags=""
@@ -29,11 +33,12 @@ else
 	mbstring_flags="--enable-mbstring"
 fi
 
-common_flags="--prefix=/usr/local --with-config-file-path=/usr/local/etc/php --with-config-file-scan-dir=/usr/local/etc/php/conf.d --enable-cli --enable-cgi --with-openssl=/usr --with-zlib=/usr --with-pdo-sqlite=/usr --with-sqlite3=/usr --without-pear"
-alpine34_packages="gcc make musl-dev linux-headers openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev"
-alpine312_packages="gcc make musl-dev linux-headers pkgconf openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev oniguruma-dev"
+common_flags="--prefix=/usr/local --with-config-file-path=/usr/local/etc/php --with-config-file-scan-dir=/usr/local/etc/php/conf.d --enable-cli --enable-cgi --with-openssl=/usr --with-zlib=/usr --with-pdo-sqlite=/usr --with-sqlite3=/usr --without-pear --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd --with-pgsql --with-pdo-pgsql"
+alpine34_packages="gcc make musl-dev linux-headers openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev postgresql-dev"
+alpine312_packages="gcc make musl-dev linux-headers pkgconf openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev oniguruma-dev postgresql-dev"
 legacy_gd_flags="--with-libxml-dir=/usr --with-gd --with-freetype-dir=/usr --with-png-dir=/usr --with-jpeg-dir=/usr"
 modern_gd_flags="--enable-gd --with-freetype --with-jpeg"
+legacy_mysql_flags="--with-mysql=mysqlnd"
 
 version_config() {
 	case "$1" in
@@ -43,7 +48,7 @@ version_config() {
 			sha256=8438c2f14ab8f3d6cd2495aa37de7b559e33b610f9ab264f0c61b531bf0c262d
 			base_image=alpine:3.4
 			apk_packages="$alpine34_packages libmcrypt-dev"
-			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags --with-mcrypt=/usr --enable-gd-native-ttf --without-sqlite"
+			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags $legacy_mysql_flags --with-mcrypt=/usr --enable-gd-native-ttf --without-sqlite"
 			;;
 		54)
 			php_version=5.4.45
@@ -51,7 +56,7 @@ version_config() {
 			sha256=25bc4723955f4e352935258002af14a14a9810b491a19400d76fcdfa9d04b28f
 			base_image=alpine:3.4
 			apk_packages="$alpine34_packages libmcrypt-dev"
-			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags --with-mcrypt=/usr --enable-gd-native-ttf"
+			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags $legacy_mysql_flags --with-mcrypt=/usr --enable-gd-native-ttf"
 			;;
 		55)
 			php_version=5.5.38
@@ -59,7 +64,7 @@ version_config() {
 			sha256=cb527c44b48343c8557fe2446464ff1d4695155a95601083e5d1f175df95580f
 			base_image=alpine:3.4
 			apk_packages="$alpine34_packages libmcrypt-dev"
-			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags --with-mcrypt=/usr --enable-gd-native-ttf"
+			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags $legacy_mysql_flags --with-mcrypt=/usr --enable-gd-native-ttf"
 			;;
 		56)
 			php_version=5.6.40
@@ -67,7 +72,7 @@ version_config() {
 			sha256=1369a51eee3995d7fbd1c5342e5cc917760e276d561595b6052b21ace2656d1c
 			base_image=alpine:3.4
 			apk_packages="$alpine34_packages libmcrypt-dev"
-			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags --with-mcrypt=/usr --enable-gd-native-ttf"
+			configure_flags="$common_flags $mbstring_flags $legacy_gd_flags $legacy_mysql_flags --with-mcrypt=/usr --enable-gd-native-ttf"
 			;;
 		70)
 			php_version=7.0.33
@@ -169,6 +174,17 @@ for requested in "$@"; do
 		if (extension_loaded("mbstring") !== $expect_mbstring) {
 			fwrite(STDERR, "Unexpected mbstring state\n");
 			exit(1);
+		}
+
+		$extensions = array("mysqli", "pdo_mysql", "pgsql", "pdo_pgsql");
+		if (PHP_VERSION_ID < 70000) {
+			$extensions[] = "mysql";
+		}
+		foreach ($extensions as $extension) {
+			if ( ! extension_loaded($extension)) {
+				fwrite(STDERR, "Missing database extension: $extension\n");
+				exit(1);
+			}
 		}
 
 		echo "PHP ", PHP_VERSION, " ", implode(",", get_loaded_extensions()), PHP_EOL;

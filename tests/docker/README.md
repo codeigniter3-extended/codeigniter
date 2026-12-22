@@ -15,6 +15,11 @@ The images intentionally differ from the official `php:*` images:
   not include it.
 - **OpenSSL, zlib, PDO SQLite, sqlite3, libxml and DOM** for the database,
   encryption, download and XML tests.
+- **MySQL/MySQLi/PDO MySQL and PostgreSQL/PDO PostgreSQL client extensions**
+  so the database suites can also run against external servers. On PHP
+  5.3–5.6 the legacy `mysql` extension is included as well; it was removed
+  from PHP core in 7.0. The images contain only the client extensions, not
+  database servers.
 - **`mbstring`** in the main images, so PHPUnit 9 works unmodified and the
   native mbstring code path is exercised. A separate fallback image can be
   built without `mbstring` to run the mbstring compatibility (polyfill) tests.
@@ -41,7 +46,8 @@ tests/docker/build-matrix.sh 5.3 7.4
 Each main image is tagged `ci3-php<short>-custom`, for example
 `ci3-php53-custom` or `ci3-php81-custom`. The build script downloads the pinned
 PHP source release inside the Docker build, verifies its SHA-256 checksum, and
-fails if GD/FreeType or the expected mbstring state is not usable.
+fails if GD/FreeType, the database client extensions, or the expected mbstring
+state is not usable.
 
 Build the dedicated fallback image without mbstring (tagged
 `ci3-php<short>-nombstring`) to exercise the mbstring compatibility tests:
