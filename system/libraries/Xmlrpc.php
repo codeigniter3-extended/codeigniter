@@ -553,6 +553,21 @@ class CI_Xmlrpc {
 		return new XML_RPC_Response($this->values_parsing($response));
 	}
 
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get a string identifier for an XML parser
+	 *
+	 * PHP 8+ returns an XMLParser object, while older versions return a resource.
+	 *
+	 * @param	mixed	$parser
+	 * @return	string
+	 */
+	protected function _parser_id($parser)
+	{
+		return is_object($parser) ? spl_object_hash($parser) : (string) $parser;
+	}
+
 } // END XML_RPC Class
 
 /**
@@ -1153,7 +1168,7 @@ class XML_RPC_Message extends CI_Xmlrpc
 		//-------------------------------------
 
 		$parser = xml_parser_create($this->xmlrpc_defencoding);
-		$pname = (string) $parser;
+		$pname = $this->_parser_id($parser);
 		$this->xh[$pname] = array(
 			'isf'		=> 0,
 			'ac'		=> '',
@@ -1281,7 +1296,7 @@ class XML_RPC_Message extends CI_Xmlrpc
 	 */
 	public function open_tag($the_parser, $name)
 	{
-		$the_parser = (string) $the_parser;
+		$the_parser = $this->_parser_id($the_parser);
 
 		// If invalid nesting, then return
 		if ($this->xh[$the_parser]['isf'] > 1) return;
@@ -1382,7 +1397,7 @@ class XML_RPC_Message extends CI_Xmlrpc
 	 */
 	public function closing_tag($the_parser, $name)
 	{
-		$the_parser = (string) $the_parser;
+		$the_parser = $this->_parser_id($the_parser);
 
 		if ($this->xh[$the_parser]['isf'] > 1) return;
 
@@ -1516,7 +1531,7 @@ class XML_RPC_Message extends CI_Xmlrpc
 	 */
 	public function character_data($the_parser, $data)
 	{
-		$the_parser = (string) $the_parser;
+		$the_parser = $this->_parser_id($the_parser);
 
 		if ($this->xh[$the_parser]['isf'] > 1) return; // XML Fault found already
 

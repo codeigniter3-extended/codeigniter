@@ -438,8 +438,6 @@ class Xmlrpcs_test extends CI_TestCase {
 
 	public function test_parse_request_xml_input_and_errors()
 	{
-		$this->_skip_php8_xml_parser();
-
 		$handler = new Xmlrpcs_test_handler();
 		$server = new CI_Xmlrpcs();
 		$server->object = $handler;
@@ -495,8 +493,6 @@ class Xmlrpcs_test extends CI_TestCase {
 
 	public function test_serve_outputs_xml_response()
 	{
-		$this->_skip_php8_xml_parser();
-
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$xml = '<methodCall><methodName>demo.ping</methodName><params></params></methodCall>';
 		$xml_export = var_export($xml, TRUE);
@@ -639,16 +635,6 @@ PHP;
 		$this->assertSame('struct', $result->kindOf());
 		$this->assertSame((string) $code, (string) $result->me['struct']['faultCode']->scalarval());
 		$this->assertSame($message, $result->me['struct']['faultString']->scalarval());
-	}
-
-	// --------------------------------------------------------------------
-
-	protected function _skip_php8_xml_parser()
-	{
-		if (is_php('8.0'))
-		{
-			$this->markTestSkipped('ext/xml returns XMLParser objects on PHP 8+, which the legacy Xmlrpc parser casts to string.');
-		}
 	}
 
 }

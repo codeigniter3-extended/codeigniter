@@ -880,8 +880,6 @@ class Xmlrpc_test extends CI_TestCase {
 
 	public function test_message_parse_response_success_and_faults()
 	{
-		$this->_skip_php8_xml_parser();
-
 		$success = "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: 12\r\n\r\n"
 			.'<?xml version="1.0"?>'."\r\n"
 			.'<methodResponse><params><param><value><string>Hello</string></value></param></params></methodResponse>';
@@ -938,8 +936,6 @@ class Xmlrpc_test extends CI_TestCase {
 
 	public function test_message_parse_response_value_types_and_debug()
 	{
-		$this->_skip_php8_xml_parser();
-
 		$xml = "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\n\r\n"
 			.'<?xml version="1.0"?>'."\r\n"
 			.'<methodResponse><params><param><value><struct>'
@@ -1004,8 +1000,6 @@ class Xmlrpc_test extends CI_TestCase {
 
 	public function test_message_parse_response_invalid_payloads()
 	{
-		$this->_skip_php8_xml_parser();
-
 		$malformed = $this->_parse_response("HTTP/1.1 200 OK\r\n\r\n<methodResponse><params>");
 		$this->assertEquals(2, $malformed->faultCode());
 		$this->assertStringContains('The XML data received was either invalid', $malformed->faultString());
@@ -1075,16 +1069,6 @@ class Xmlrpc_test extends CI_TestCase {
 		$response = $message->parseResponse($fp);
 		fclose($fp);
 		return $response;
-	}
-
-	// --------------------------------------------------------------------
-
-	protected function _skip_php8_xml_parser()
-	{
-		if (is_php('8.0'))
-		{
-			$this->markTestSkipped('ext/xml returns XMLParser objects on PHP 8+, which the legacy Xmlrpc parser casts to string.');
-		}
 	}
 
 	// --------------------------------------------------------------------

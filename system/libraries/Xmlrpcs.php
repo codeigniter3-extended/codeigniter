@@ -234,7 +234,7 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 
 		$parser = xml_parser_create($this->xmlrpc_defencoding);
 		$parser_object = new XML_RPC_Message('filler');
-		$pname = (string) $parser;
+		$pname = $this->_parser_id($parser);
 
 		$parser_object->xh[$pname] = array(
 			'isf' => 0,
