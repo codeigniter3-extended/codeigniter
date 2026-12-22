@@ -87,6 +87,21 @@ class Lang_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_load_return_array_and_empty_language_file()
+	{
+		$this->ci_vfs_clone('system/language/english/profiler_lang.php');
+		$translations = $this->lang->load('profiler', 'english', TRUE);
+		$this->assertTrue(is_array($translations));
+		$this->assertSame('URI STRING', $translations['profiler_uri_string']);
+		$this->assertFalse(isset($this->lang->is_loaded['profiler_lang.php']));
+
+		$this->ci_vfs_create('empty_lang', '<?php // no data', NULL, 'system/language/english');
+		$this->assertSame(array(), $this->lang->load('empty', 'english', TRUE));
+		$this->assertFalse(isset($this->lang->is_loaded['empty_lang.php']));
+	}
+
+	// --------------------------------------------------------------------
+
 	/**
 	 * @depends	test_load
 	 */

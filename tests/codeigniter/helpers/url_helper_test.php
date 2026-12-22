@@ -52,6 +52,59 @@ class Url_helper_test extends CI_TestCase {
 	{
 		$this->assertEquals('http://codeigniter.com', prep_url('codeigniter.com'));
 		$this->assertEquals('http://www.codeigniter.com', prep_url('www.codeigniter.com'));
+		$this->assertSame('', prep_url(''));
+		$this->assertSame('', prep_url('http://'));
+		$this->assertSame('https://example.com/path', prep_url('https://example.com/path'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_safe_mailto_encodes_unicode_and_attributes()
+	{
+		$plain = safe_mailto('me@example.com');
+		$this->assertStringContains('<script type="text/javascript">', $plain);
+		$this->assertStringContains("|109", $plain);
+
+		$array_attributes = safe_mailto('me@example.com', 'Tést', array('class' => 'mail'));
+		$this->assertStringContains("|233", $array_attributes);
+		$this->assertStringContains('|99', $array_attributes);
+
+		$string_attributes = safe_mailto('me@example.com', 'Mail', 'class="x"');
+		$this->assertStringContains('l[', $string_attributes);
+		$this->assertStringContains('|77', $string_attributes);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_auto_link_email_and_popup()
+	{
+		$this->assertSame(
+			'Visit <a href="http://www.example.com/path" target="_blank" rel="noopener">www.example.com/path</a>',
+			auto_link('Visit www.example.com/path', 'url', TRUE)
+		);
+		$this->assertSame(
+			'Contact '.safe_mailto('user@example.com').' today',
+			auto_link('Contact user@example.com today', 'email')
+		);
+		$this->assertSame(
+			'Contact '.safe_mailto('user@example.com').' today',
+			auto_link('Contact user@example.com today')
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_anchor_popup_default_window_name_and_missing_attributes()
+	{
+		$site_url = 'http://example.com/index.php/news/local/123';
+		$this->assertSame(
+			'<a href="'.$site_url.'" onclick="window.open(\''.$site_url.'\', \'_blank\', \'width=800,height=600,scrollbars=yes,menubar=no,status=yes,resizable=yes,screenx=0,screeny=0\'); return false;" class="popup">My News</a>',
+			anchor_popup('news/local/123', 'My News', array('class' => 'popup'))
+		);
+		$this->assertSame(
+			'<a href="'.$site_url.'" onclick="window.open(\''.$site_url.'\', \'_blank\'); return false;">'.$site_url.'</a>',
+			anchor_popup('news/local/123')
+		);
 	}
 
 	// --------------------------------------------------------------------

@@ -134,6 +134,59 @@ class String_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_random_string_types()
+	{
+		$this->assertTrue(is_numeric(random_string('basic')));
+
+		$patterns = array(
+			'alpha' => '/^[a-zA-Z]{12}$/',
+			'alnum' => '/^[a-zA-Z0-9]{12}$/',
+			'numeric' => '/^[0-9]{12}$/',
+			'nozero' => '/^[1-9]{12}$/'
+		);
+
+		foreach ($patterns as $type => $pattern)
+		{
+			$value = random_string($type, 12);
+			$this->assertSame(1, preg_match($pattern, $value), $value);
+		}
+
+		foreach (array('unique', 'md5') as $type)
+		{
+			$value = random_string($type);
+			$this->assertSame(1, preg_match('/^[0-9a-f]{32}$/', $value), $value);
+		}
+
+		foreach (array('encrypt', 'sha1') as $type)
+		{
+			$value = random_string($type);
+			$this->assertSame(1, preg_match('/^[0-9a-f]{40}$/', $value), $value);
+		}
+
+		$this->assertNull(random_string('not-a-type'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_strip_slashes_string_and_repeater_edge_cases()
+	{
+		$this->assertSame("O'Reilly", strip_slashes("O\\'Reilly"));
+		$this->assertSame('', repeater('a', 0));
+		$this->assertSame('', repeater('a', -2));
+		$this->assertSame('abab', repeater('ab', 2));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_reduce_multiples_custom_character_and_trim()
+	{
+		$this->assertSame('a.b.c', reduce_multiples('..a..b...c..', '.', TRUE));
+		$this->assertSame('.a.b', reduce_multiples('..a..b', '.', FALSE));
+		$this->assertSame('a|b', reduce_multiples('a||b', '|', TRUE));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_increment_string()
 	{
 		$this->assertEquals('my-test_1', increment_string('my-test'));
