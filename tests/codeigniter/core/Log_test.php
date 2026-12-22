@@ -16,14 +16,15 @@ class Log_test extends CI_TestCase {
 		$enabled    = new ReflectionProperty('CI_Log', '_enabled');
 		$enabled->setAccessible(TRUE);
 
-		$this->ci_set_config('log_path', '/root/');
+		$invalid_path = tempnam(sys_get_temp_dir(), 'ci_log_');
+		$this->ci_set_config('log_path', $invalid_path);
 		$this->ci_set_config('log_threshold', 'z');
 		$this->ci_set_config('log_date_format', 'd.m.Y');
 		$this->ci_set_config('log_file_extension', '');
 		$this->ci_set_config('log_file_permissions', '');
 		$instance = new CI_Log();
 
-		$this->assertEquals($path->getValue($instance), '/root/');
+		$this->assertEquals($path->getValue($instance), $invalid_path);
 		$this->assertEquals($threshold->getValue($instance), 1);
 		$this->assertEquals($date_fmt->getValue($instance), 'd.m.Y');
 		$this->assertEquals($file_ext->getValue($instance), 'php');
@@ -43,6 +44,8 @@ class Log_test extends CI_TestCase {
 		$this->assertEquals($file_ext->getValue($instance), 'log');
 		$this->assertEquals($file_perms->getValue($instance), 0600);
 		$this->assertEquals($enabled->getValue($instance), TRUE);
+
+		@unlink($invalid_path);
 	}
 
 	// --------------------------------------------------------------------

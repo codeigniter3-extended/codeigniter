@@ -214,6 +214,15 @@ class Encryption_test extends CI_TestCase {
 
 		// Try DES in ECB mode, just for the sake of changing stuff
 		$this->encryption->initialize(array('cipher' => 'des', 'mode' => 'ecb', 'key' => substr($key, 0, 8)));
+		if ($this->encryption->driver === 'openssl' && ! in_array('des-ecb', openssl_get_cipher_methods(), TRUE))
+		{
+			// Single DES is unavailable when OpenSSL 3's legacy provider is not loaded.
+			$this->encryption->initialize(array(
+				'cipher' => 'aes-256',
+				'mode' => 'ecb',
+				'key' => str_repeat("\x1", 32)
+			));
+		}
 		$this->assertEquals($message, $this->encryption->decrypt($this->encryption->encrypt($message)));
 	}
 
