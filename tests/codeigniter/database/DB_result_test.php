@@ -267,4 +267,28 @@ class DB_result_test extends CI_TestCase {
 		$this->assertNull($empty->row_array());
 		$this->assertNull($empty->row_object());
 	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_custom_result_object_direct_and_from_cached_arrays()
+	{
+		$result = $this->db->select('id, name')->from('job')->order_by('id', 'asc')->get();
+
+		$rows = $result->custom_result_object('DB_result_test_Row');
+		$this->assertCount(4, $rows);
+		$this->assertInstanceOf('DB_result_test_Row', $rows[0]);
+		$this->assertSame('Developer', $rows[0]->name);
+		$this->assertSame($rows, $result->custom_result_object('DB_result_test_Row'));
+
+		$from_arrays = $this->db->select('id, name')->from('job')->order_by('id', 'asc')->get();
+		$this->assertCount(4, $from_arrays->result_array());
+
+		$array_rows = $from_arrays->custom_result_object('DB_result_test_Row');
+		$this->assertCount(4, $array_rows);
+		$this->assertInstanceOf('DB_result_test_Row', $array_rows[1]);
+		$this->assertSame('Politician', $array_rows[1]->name);
+
+		$empty = $this->db->where('id', 999)->get('job');
+		$this->assertSame(array(), $empty->custom_result_object('DB_result_test_Row'));
+	}
 }

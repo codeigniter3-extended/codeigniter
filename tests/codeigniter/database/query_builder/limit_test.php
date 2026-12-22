@@ -45,4 +45,22 @@ class Limit_test extends CI_TestCase {
 		$this->assertEquals('Musician', $jobs[1]['name']);
 	}
 
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @see ./mocks/schema/skeleton.php
+	 */
+	public function test_offset_method()
+	{
+		$jobs = $this->db->order_by('id', 'asc')
+		                      ->limit(1)
+		                      ->offset(2)
+		                      ->get('job')
+		                      ->result_array();
+
+		$this->assertCount(1, $jobs);
+		$this->assertEquals('3', $jobs[0]['id']);
+		$this->assertEquals('Accountant', $jobs[0]['name']);
+	}
+
 }

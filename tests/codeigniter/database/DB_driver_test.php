@@ -8,7 +8,45 @@ class DB_driver_test_Stringable {
 	}
 }
 
+if ( ! function_exists('db_driver_test_call'))
+{
+	function db_driver_test_call()
+	{
+		return implode('|', func_get_args());
+	}
+}
+
+class DB_driver_test_Loader {
+
+	public $helpers = array();
+
+	public function helper($name)
+	{
+		$this->helpers[] = $name;
+		require_once SYSTEM_PATH.'helpers/'.$name.'_helper.php';
+	}
+}
+
+class DB_driver_test_URI {
+
+	public $segments = array();
+
+	public function segment($n)
+	{
+		return isset($this->segments[$n]) ? $this->segments[$n] : FALSE;
+	}
+}
+
 class DB_driver_test extends CI_TestCase {
+
+	protected $_cache_dirs = array();
+
+	public function set_up()
+	{
+		$this->helper('file');
+		$this->ci_instance_var('load', new DB_driver_test_Loader());
+		$this->ci_instance_var('uri', new DB_driver_test_URI());
+	}
 
 	protected function _get_db()
 	{
@@ -31,6 +69,33 @@ class DB_driver_test extends CI_TestCase {
 		Mock_Database_Schema_Skeleton::$db = NULL;
 		Mock_Database_Schema_Skeleton::$forge = NULL;
 		Mock_Database_Schema_Skeleton::$driver = NULL;
+
+		foreach ($this->_cache_dirs as $dir)
+		{
+			if (is_dir($dir))
+			{
+				delete_files($dir, TRUE, FALSE);
+				@rmdir($dir);
+			}
+		}
+		$this->_cache_dirs = array();
+		$this->ci_instance()->load = NULL;
+		$this->ci_instance()->uri = NULL;
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _cache_dir()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_db_driver_cache_'.uniqid('', TRUE);
+		if ( ! mkdir($dir, 0777, TRUE))
+		{
+			throw new RuntimeException('Unable to create temporary DB cache directory.');
+		}
+
+		$real = realpath($dir);
+		$this->_cache_dirs[] = $real;
+		return rtrim($real, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
 	}
 
 	// --------------------------------------------------------------------
@@ -423,6 +488,159 @@ class DB_driver_test extends CI_TestCase {
 		$this->assertTrue($db->trans_complete());
 		$this->assertFalse($db->trans_active());
 		$this->assertNotNull($db->where('id', 97)->get('job')->row());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_dbprefix_helpers()
+	{
+		$db = $this->_get_db();
+
+		$this->assertSame('', $db->dbprefix);
+		$this->assertSame('ci_', $db->set_dbprefix('ci_'));
+		$this->assertSame('ci_', $db->dbprefix);
+		$this->assertSame('ci_job', $db->dbprefix('job'));
+		$this->assertSame('', $db->set_dbprefix(''));
+		$this->assertSame('job', $db->dbprefix('job'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_call_function_wrapper()
+	{
+		$db = $this->_get_db();
+		$original = $db->dbdriver;
+		$db->dbdriver = 'db_driver_test';
+
+		$with_args = $db->call_function('call', 'first', 'second');
+		$without_args = $db->call_function('call');
+		$missing = $db->call_function('missing_function');
+
+		$db->dbdriver = $original;
+
+		$this->assertSame('first|second', $with_args);
+		$this->assertSame('', $without_args);
+		$this->assertFalse($missing);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_save_queries_and_query_times()
+	{
+		$db = $this->_get_db();
+		$db->queries = array();
+		$db->query_times = array();
+		$count = $db->query_count;
+
+		$db->save_queries = TRUE;
+		$this->assertTrue($db->query('SELECT id FROM job WHERE id = 1') !== FALSE);
+		$this->assertCount(1, $db->queries);
+		$this->assertSame('SELECT id FROM job WHERE id = 1', $db->queries[0]);
+		$this->assertCount(1, $db->query_times);
+		$this->assertSame($count + 1, $db->query_count);
+
+		$db->save_queries = FALSE;
+		$this->assertTrue($db->query('SELECT id FROM job WHERE id = 2') !== FALSE);
+		$this->assertCount(1, $db->queries);
+		$this->assertCount(1, $db->query_times);
+		$this->assertSame($count + 2, $db->query_count);
+
+		$db->save_queries = TRUE;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_count_all_empty_table_name_returns_zero()
+	{
+		$db = $this->_get_db();
+
+		$this->assertSame(0, $db->count_all(''));
+		$this->assertSame(4, (int) $db->count_all('job'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cache_methods_and_query_cache_lifecycle()
+	{
+		$db = $this->_get_db();
+		$dir = $this->_cache_dir();
+
+		$db->cache_set_path($dir);
+		$this->assertSame($dir, $db->cachedir);
+		$this->assertTrue($db->cache_on());
+		$this->assertTrue($db->cache_on);
+
+		$sql = 'SELECT id, name FROM job WHERE id = 1';
+		$result = $db->query($sql);
+		$this->assertInstanceOf('CI_DB_result', $result);
+		$this->assertSame('Developer', $result->row()->name);
+
+		$default_file = $db->cachedir.'default+index/'.md5($sql);
+		$this->assertTrue(is_file($default_file));
+
+		$this->assertTrue($db->query("UPDATE job SET name = 'Changed' WHERE id = 1") !== FALSE);
+
+		$cached = $db->query($sql);
+		$this->assertInstanceOf('CI_DB_result', $cached);
+		$this->assertSame('Developer', $cached->row()->name);
+
+		$db->cache_delete();
+		$this->assertFalse(is_file($default_file));
+
+		$fresh = $db->query($sql);
+		$this->assertSame('Changed', $fresh->row()->name);
+		$this->assertTrue(is_file($default_file));
+
+		$this->ci_instance()->uri->segments = array(1 => 'jobs', 2 => 'view');
+		$sql_two = 'SELECT id, name FROM job WHERE id = 2';
+		$db->query($sql_two);
+		$jobs_file = $db->cachedir.'jobs+view/'.md5($sql_two);
+		$this->assertTrue(is_file($jobs_file));
+
+		$this->ci_instance()->uri->segments = array(1 => 'other', 2 => 'item');
+		$sql_three = 'SELECT id, name FROM job WHERE id = 3';
+		$db->query($sql_three);
+		$other_file = $db->cachedir.'other+item/'.md5($sql_three);
+		$this->assertTrue(is_file($other_file));
+
+		$db->cache_delete('jobs', 'view');
+		$this->assertFalse(is_file($jobs_file));
+		$this->assertTrue(is_file($other_file));
+
+		$db->cache_delete_all();
+		$this->assertFalse(is_file($other_file));
+		$this->assertFalse(is_file($default_file));
+
+		$this->assertFalse($db->cache_off());
+		$this->assertFalse($db->cache_on);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_query_cache_autodeletes_on_write()
+	{
+		$db = $this->_get_db();
+		$dir = $this->_cache_dir();
+
+		$db->cache_set_path($dir);
+		$db->cache_on();
+		$db->cache_autodel = TRUE;
+
+		$sql = 'SELECT id, name FROM job WHERE id = 4';
+		$first = $db->query($sql);
+		$this->assertSame('Musician', $first->row()->name);
+
+		$file = $db->cachedir.'default+index/'.md5($sql);
+		$this->assertTrue(is_file($file));
+
+		$this->assertTrue($db->query("UPDATE job SET name = 'Lead' WHERE id = 4") !== FALSE);
+		$this->assertFalse(is_file($file));
+
+		$fresh = $db->query($sql);
+		$this->assertSame('Lead', $fresh->row()->name);
+
+		$db->cache_autodel = FALSE;
+		$db->cache_off();
 	}
 
 }
