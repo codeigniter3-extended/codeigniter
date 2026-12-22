@@ -175,6 +175,9 @@ class Input_test extends CI_TestCase {
 			$this->assertTrue($this->input->valid_ip($ip));
 			$this->assertTrue($this->input->valid_ip($ip, 'ipv6'));
 		}
+
+		$this->assertTrue($this->input->valid_ip('192.168.1.1', 'invalid'));
+		$this->assertTrue($this->input->valid_ip('2001:db8::1', 'invalid'));
 	}
 
 	// --------------------------------------------------------------------
@@ -478,6 +481,74 @@ PHP
 	{
 		$_SERVER['HTTP_USER_AGENT'] = 'test';
 		$this->assertEquals('test', $this->input->user_agent());
+
+		$_SERVER['HTTP_USER_AGENT'] = "Hello, i try to <script>alert('Hack');</script> your site";
+		$this->assertSame(
+			"Hello, i try to [removed]alert&#40;'Hack'&#41;;[removed] your site",
+			$this->input->user_agent(TRUE)
+		);
+		unset($_SERVER['HTTP_USER_AGENT']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_clean_input_keys()
+	{
+		$method = new ReflectionMethod($this->input, '_clean_input_keys');
+		$method->setAccessible(TRUE);
+
+		$this->assertFalse($method->invoke($this->input, 'bad key'));
+		$this->assertFalse($method->invoke($this->input, 'bad[key]'));
+		$this->assertSame('valid-key_1:/a|b', $method->invoke($this->input, 'valid-key_1:/a|b'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_clean_input_keys_disallowed_exits()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Input.php';
+class Input_test_Key_Cleaner extends CI_Input {
+	public function __construct() {}
+	public function clean(\$key, \$fatal) { return \$this->_clean_input_keys(\$key, \$fatal); }
+}
+\$input = new Input_test_Key_Cleaner();
+\$input->clean('bad key', FALSE);
+PHP;
+
+		$response = $this->run_php_cgi($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(7, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(503, $response['status'], $response['raw'].$response['stderr']);
+		$this->assertSame('Disallowed Key Characters.', $response['body']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_magic_get()
+	{
+		$raw = new ReflectionProperty($this->input, '_raw_input_stream');
+		$raw->setAccessible(TRUE);
+		$raw->setValue($this->input, 'raw-data');
+
+		$this->assertSame('raw-data', $this->input->raw_input_stream);
+
+		$this->input->ip_address = '203.0.113.5';
+		$this->assertSame('203.0.113.5', $this->input->ip_address);
+		$this->assertNull($this->input->undefined_property);
 	}
 
 	// --------------------------------------------------------------------

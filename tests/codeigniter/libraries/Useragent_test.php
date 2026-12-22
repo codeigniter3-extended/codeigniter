@@ -141,6 +141,45 @@ class UserAgent_test extends CI_TestCase {
 		$this->assertEquals('120.0.0.0', $this->agent->version());
 	}
 
+	public function test_parse_robot()
+	{
+		$robot_agent = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+		$this->agent->parse($robot_agent);
+
+		$this->assertSame('Unknown Platform', $this->agent->platform());
+		$this->assertSame('Googlebot', $this->agent->robot());
+		$this->assertSame('', $this->agent->browser());
+		$this->assertSame('', $this->agent->version());
+		$this->assertSame('', $this->agent->mobile());
+		$this->assertTrue($this->agent->is_robot());
+		$this->assertTrue($this->agent->is_robot('googlebot'));
+		$this->assertFalse($this->agent->is_robot('bingbot'));
+		$this->assertFalse($this->agent->is_browser());
+		$this->assertFalse($this->agent->is_mobile());
+		$this->assertSame($robot_agent, $this->agent->agent_string());
+	}
+
+	public function test_parse_unknown_and_empty_agent()
+	{
+		$this->agent->parse('Custom Agent');
+
+		$this->assertSame('Unknown Platform', $this->agent->platform());
+		$this->assertSame('', $this->agent->browser());
+		$this->assertSame('', $this->agent->robot());
+		$this->assertSame('', $this->agent->mobile());
+		$this->assertSame('Custom Agent', $this->agent->agent_string());
+		$this->assertFalse($this->agent->is_browser());
+		$this->assertFalse($this->agent->is_robot());
+		$this->assertFalse($this->agent->is_mobile());
+
+		$this->agent->parse('');
+
+		$this->assertSame('', $this->agent->agent_string());
+		$this->assertFalse($this->agent->is_browser());
+		$this->assertFalse($this->agent->is_robot());
+		$this->assertFalse($this->agent->is_mobile());
+	}
+
 	// --------------------------------------------------------------------
 
 	public function test_languages()

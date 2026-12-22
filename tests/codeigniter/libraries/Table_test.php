@@ -292,6 +292,92 @@ class Table_test extends CI_TestCase {
 		$this->assertEquals(1, substr_count($table, '<td>Small</td>'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_generate_without_data()
+	{
+		$this->assertSame('Undefined table data', $this->table->generate());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_caption_attributes_and_empty_cells()
+	{
+		$this->table->set_caption('My Caption');
+		$this->table->set_heading(array('data' => 'Name', 'class' => 'heading-class'), 'Empty Heading');
+		$this->table->set_empty('&nbsp;');
+		$this->table->add_row(
+			array('data' => 'jane', 'class' => 'cell-class'),
+			'',
+			array('class' => 'no-data')
+		);
+		$this->table->add_row('bob');
+
+		$out = $this->table->generate();
+
+		$this->assertStringContains('<caption>My Caption</caption>', $out);
+		$this->assertStringContains('<th class="heading-class">Name</th>', $out);
+		$this->assertStringContains('<th>Empty Heading</th>', $out);
+		$this->assertStringContains('<td class="cell-class">jane</td>', $out);
+		$this->assertStringContains('<td>&nbsp;</td>', $out);
+		$this->assertStringContains('<td class="no-data">&nbsp;</td>', $out);
+		$this->assertStringContains('<td>bob</td>', $out);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_callback_and_invalid_callback()
+	{
+		$this->table->set_heading('Name');
+		$this->table->add_row('alice', '');
+		$this->table->function = 'strtoupper';
+
+		$out = $this->table->generate();
+
+		$this->assertStringContains('<td>ALICE</td>', $out);
+		$this->assertStringContains('<td></td>', $out);
+
+		$this->table->set_heading('Name');
+		$this->table->add_row('bob');
+		$this->table->function = 'ci_table_callback_does_not_exist';
+
+		$out = $this->table->generate();
+
+		$this->assertNull($this->table->function);
+		$this->assertStringContains('<td>bob</td>', $out);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_from_db_result()
+	{
+		$dummy = new stdClass();
+		$dummy->conn_id = NULL;
+		$dummy->result_id = NULL;
+
+		$db_result = new DB_result_dummy($dummy);
+		$table = $this->table->generate($db_result);
+
+		$this->assertStringContains('<th>name</th>', $table);
+		$this->assertStringContains('<th>email</th>', $table);
+		$this->assertStringContains('<td>John Doe</td>', $table);
+		$this->assertStringContains('<td>foo@bar.com</td>', $table);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_breaks_on_non_array_rows()
+	{
+		$this->table->set_heading('Name');
+		$this->table->rows[] = 'not-an-array';
+
+		$out = $this->table->generate();
+
+		$this->assertStringContains('<tbody>', $out);
+		$this->assertStringContains('</tbody>', $out);
+		$this->assertFalse(strpos($out, '<td>') !== FALSE);
+	}
+
 }
 
 // We need this for the _set_from_db_result() test

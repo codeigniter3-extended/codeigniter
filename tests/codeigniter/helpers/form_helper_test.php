@@ -41,6 +41,34 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_form_hidden_arrays()
+	{
+		$expected = <<<'EOH'
+
+<input type="hidden" name="username" value="johndoe" />
+<input type="hidden" name="html" value="&lt;b&gt;x&lt;/b&gt;" />
+<input type="hidden" name="profile[age]" value="30" />
+<input type="hidden" name="profile[]" value="five" />
+<input type="hidden" name="profile[prefs][color]" value="blue" />
+
+EOH;
+
+		$data = array(
+			'username' => 'johndoe',
+			'html' => '<b>x</b>',
+			'profile' => array(
+				'age' => 30,
+				5 => 'five',
+				'prefs' => array('color' => 'blue')
+			)
+		);
+
+		$this->assertSame($expected, form_hidden($data));
+		$this->assertSame("\n<input type=\"hidden\" name=\"simple\" value=\"x\" />\n", form_hidden('simple', 'x'));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_form_input()
 	{
 		$expected = <<<EOH
@@ -94,6 +122,25 @@ EOH;
 EOH;
 
 		$this->assertEquals($expected, form_textarea('notes', 'Notes'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_textarea_array_value_and_escaping()
+	{
+		$expected = <<<'EOH'
+<textarea name="notes" cols="30" rows="10" data-id="7" >&lt;b&gt;Hello&lt;/b&gt;</textarea>
+
+EOH;
+
+		$data = array(
+			'name' => 'notes',
+			'value' => '<b>Hello</b>',
+			'cols' => '30',
+			'data-id' => '7'
+		);
+
+		$this->assertSame($expected, form_textarea($data));
 	}
 
 	// ------------------------------------------------------------------------
@@ -163,6 +210,77 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_form_dropdown_data_array_and_post_selection()
+	{
+		$options = array(
+			'small' => 'Small Shirt',
+			'med' => 'Medium Shirt',
+			'large' => 'Large Shirt'
+		);
+
+		$expected = <<<'EOH'
+<select name="shirts" id="shirt-select" class="pick">
+<option value="small">Small Shirt</option>
+<option value="med">Medium Shirt</option>
+<option value="large" selected="selected">Large Shirt</option>
+</select>
+
+EOH;
+
+		$data = array(
+			'name' => 'shirts',
+			'id' => 'shirt-select',
+			'class' => 'pick',
+			'selected' => 'large',
+			'options' => $options
+		);
+
+		$this->assertSame($expected, form_dropdown($data));
+
+		$_POST['shirts'] = 'med';
+		$expected = <<<'EOH'
+<select name="shirts">
+<option value="small">Small Shirt</option>
+<option value="med" selected="selected">Medium Shirt</option>
+<option value="large">Large Shirt</option>
+</select>
+
+EOH;
+
+		$this->assertSame($expected, form_dropdown(array('name' => 'shirts'), $options));
+
+		$_POST['shirts'] = 'large';
+		$expected = <<<'EOH'
+<select name="shirts">
+<option value="small">Small Shirt</option>
+<option value="med">Medium Shirt</option>
+<option value="large" selected="selected">Large Shirt</option>
+</select>
+
+EOH;
+
+		$this->assertSame($expected, form_dropdown('shirts', $options));
+
+		$options = array(
+			'Empty' => array(),
+			'Group' => array('a&b' => 'A & B'),
+			'x&y' => 'X & Y'
+		);
+		$expected = <<<'EOH'
+<select name="mixed">
+<optgroup label="Group">
+<option value="a&amp;b" selected="selected">A & B</option>
+</optgroup>
+<option value="x&amp;y">X & Y</option>
+</select>
+
+EOH;
+
+		$this->assertSame($expected, form_dropdown('mixed', $options, array('a&b')));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_form_multiselect()
 	{
 		$expected = <<<EOH
@@ -200,6 +318,13 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_form_fieldset_without_legend_and_attributes()
+	{
+		$this->assertSame("<fieldset id=\"field\" class=\"group\">\n", form_fieldset('', array('id' => 'field', 'class' => 'group')));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_form_fieldset_close()
 	{
 		$expected = <<<EOH
@@ -219,6 +344,37 @@ EOH;
 EOH;
 
 		$this->assertEquals($expected, form_checkbox('newsletter', 'accept', TRUE));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_checkbox_array_checked()
+	{
+		$expected = <<<'EOH'
+<input type="checkbox" name="newsletter" value="accept" checked="checked" class="check"  />
+
+EOH;
+
+		$data = array(
+			'name' => 'newsletter',
+			'value' => 'accept',
+			'checked' => TRUE,
+			'class' => 'check'
+		);
+		$this->assertSame($expected, form_checkbox($data));
+
+		$expected = <<<'EOH'
+<input type="checkbox" name="news" value="yes" id="news-check"  />
+
+EOH;
+
+		$data = array(
+			'name' => 'news',
+			'value' => 'yes',
+			'checked' => FALSE,
+			'id' => 'news-check'
+		);
+		$this->assertSame($expected, form_checkbox($data));
 	}
 
 	// ------------------------------------------------------------------------
@@ -258,6 +414,14 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_form_label_without_id_and_with_attributes()
+	{
+		$this->assertSame('<label>Plain</label>', form_label('Plain'));
+		$this->assertSame('<label class="label">Name</label>', form_label('Name', '', array('class' => 'label')));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_form_reset()
 	{
 		$expected = <<<EOH
@@ -278,6 +442,25 @@ EOH;
 EOH;
 
 		$this->assertEquals($expected, form_button('name', 'content'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_form_button_array_content()
+	{
+		$expected = <<<'EOH'
+<button name="save" type="submit" class="btn" >Save <b>now</b></button>
+
+EOH;
+
+		$data = array(
+			'name' => 'save',
+			'type' => 'submit',
+			'content' => 'Save <b>now</b>',
+			'class' => 'btn'
+		);
+
+		$this->assertSame($expected, form_button($data));
 	}
 
 	// ------------------------------------------------------------------------
@@ -475,6 +658,33 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_set_value_select_checkbox_radio_with_validation()
+	{
+		$input = new Mock_Core_Input(new Mock_Core_Security(), new Mock_Core_Utf8());
+		$this->ci_instance_var('input', $input);
+		$validation = new Form_helper_test_Validation();
+		$this->ci_instance_var('form_validation', $validation);
+
+		$this->assertSame('&lt;title&gt;:default', set_value('title', 'default'));
+		$this->assertSame('<title>:default', set_value('title', 'default', FALSE));
+
+		$_POST['other'] = '<posted>';
+		$this->assertSame('&lt;posted&gt;', set_value('other', 'fallback'));
+		$this->assertSame('<posted>', set_value('other', 'fallback', FALSE));
+		$this->assertSame(' selected="selected"', set_select('other', '<posted>'));
+
+		$this->assertSame(' SELECT|title|a|1', set_select('title', 'a', TRUE));
+		$this->assertSame(' CHECKBOX|title|b|0', set_checkbox('title', 'b'));
+		$this->assertSame(' RADIO|title|c|1', set_radio('title', 'c', TRUE));
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['other'] = 'yes';
+		$this->assertSame(' checked="checked"', set_checkbox('other', 'yes'));
+		$this->assertSame(' checked="checked"', set_radio('other', 'yes'));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_attribute_helpers()
 	{
 		$this->assertSame('', _attributes_to_string(array()));
@@ -538,6 +748,31 @@ class Form_helper_test_Validation {
 	public function error_string($prefix = '', $suffix = '')
 	{
 		return $prefix.'All errors'.$suffix;
+	}
+
+	public function has_rule($field)
+	{
+		return $field === 'title';
+	}
+
+	public function set_value($field, $default = '')
+	{
+		return '<'.$field.'>:'.$default;
+	}
+
+	public function set_select($field, $value = '', $default = FALSE)
+	{
+		return ' SELECT|'.$field.'|'.$value.'|'.($default ? '1' : '0');
+	}
+
+	public function set_checkbox($field, $value = '', $default = FALSE)
+	{
+		return ' CHECKBOX|'.$field.'|'.$value.'|'.($default ? '1' : '0');
+	}
+
+	public function set_radio($field, $value = '', $default = FALSE)
+	{
+		return ' RADIO|'.$field.'|'.$value.'|'.($default ? '1' : '0');
 	}
 }
 

@@ -143,6 +143,151 @@ class File_helper_Test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_write_file_failure_and_append()
+	{
+		$this->assertFalse(write_file(vfsStream::url('missing/write.txt'), 'data'));
+
+		$file = vfsStream::newFile('append.txt', 0666)
+			->withContent('first')
+			->at($this->_test_dir);
+
+		$this->assertTrue(write_file(vfsStream::url('append.txt'), 'second', 'ab'));
+		$this->assertSame('firstsecond', file_get_contents(vfsStream::url('append.txt')));
+
+		$empty = vfsStream::newFile('empty.txt', 0666)->at($this->_test_dir);
+		$this->assertTrue(write_file(vfsStream::url('empty.txt'), ''));
+		$this->assertSame('', file_get_contents(vfsStream::url('empty.txt')));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_file_info_defaults()
+	{
+		$content = 'Jack and Jill went up the mountain to fight a billy goat.';
+		$last_modified = time() - 86400;
+		$url = vfsStream::url('default.txt');
+
+		vfsStream::newFile('default.txt', 0644)
+			->withContent($content)
+			->lastModified($last_modified)
+			->at($this->_test_dir);
+
+		$info = get_file_info($url);
+
+		$this->assertSame(array('name', 'server_path', 'size', 'date'), array_keys($info));
+		$this->assertSame('default.txt', $info['name']);
+		$this->assertSame($url, $info['server_path']);
+		$this->assertSame(strlen($content), $info['size']);
+		$this->assertSame($last_modified, $info['date']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_symbolic_permissions_variants()
+	{
+		$cases = array(
+			array(0xC000 | 0777, 'srwxrwxrwx'),
+			array(0xA000 | 0777, 'lrwxrwxrwx'),
+			array(0x8000 | 0644, '-rw-r--r--'),
+			array(0x6000 | 0600, 'brw-------'),
+			array(0x4000 | 0755, 'drwxr-xr-x'),
+			array(0x2000 | 0640, 'crw-r-----'),
+			array(0x1000 | 0666, 'prw-rw-rw-'),
+			array(0x0000, 'u---------'),
+			array(0x8000 | 04755, '-rwsr-xr-x'),
+			array(0x8000 | 04644, '-rwSr--r--'),
+			array(0x8000 | 02755, '-rwxr-sr-x'),
+			array(0x8000 | 02644, '-rw-r-Sr--'),
+			array(0x8000 | 01755, '-rwxr-xr-t'),
+			array(0x8000 | 01644, '-rw-r--r-T')
+		);
+
+		foreach ($cases as $case)
+		{
+			$this->assertSame($case[1], symbolic_permissions($case[0]));
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_delete_files_recursively_keeps_directories()
+	{
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_delete_files_'.uniqid('', TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested', 0777, TRUE);
+		file_put_contents($base.DIRECTORY_SEPARATOR.'root.txt', 'root');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt', 'child');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested'.DIRECTORY_SEPARATOR.'deep.txt', 'deep');
+
+		$this->assertTrue(delete_files($base.DIRECTORY_SEPARATOR));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'root.txt'));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt'));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested'.DIRECTORY_SEPARATOR.'deep.txt'));
+		$this->assertTrue(is_dir($base));
+		$this->assertTrue(is_dir($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested'));
+		$this->assertFalse(delete_files($base.DIRECTORY_SEPARATOR.'missing'));
+
+		$this->_remove_real_dir($base);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_delete_files_del_dir_removes_nested_directories()
+	{
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_delete_dirs_'.uniqid('', TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested', 0777, TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'.hidden', 0777, TRUE);
+		file_put_contents($base.DIRECTORY_SEPARATOR.'root.txt', 'root');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'child.txt', 'child');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'nested'.DIRECTORY_SEPARATOR.'deep.txt', 'deep');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'.hidden'.DIRECTORY_SEPARATOR.'keep.txt', 'keep');
+
+		$this->assertTrue(delete_files($base, TRUE));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'root.txt'));
+		$this->assertFalse(is_dir($base.DIRECTORY_SEPARATOR.'sub'));
+		$this->assertTrue(is_dir($base));
+		$this->assertTrue(is_dir($base.DIRECTORY_SEPARATOR.'.hidden'));
+		$this->assertSame('keep', file_get_contents($base.DIRECTORY_SEPARATOR.'.hidden'.DIRECTORY_SEPARATOR.'keep.txt'));
+
+		$this->_remove_real_dir($base);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_delete_files_htdocs_skips_protected_files()
+	{
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_delete_htdocs_'.uniqid('', TRUE);
+		mkdir($base.DIRECTORY_SEPARATOR.'sub', 0777, TRUE);
+
+		$protected = array('.htaccess', 'index.html', 'INDEX.PHP', 'web.config');
+		foreach ($protected as $name)
+		{
+			file_put_contents($base.DIRECTORY_SEPARATOR.$name, 'protected');
+		}
+		file_put_contents($base.DIRECTORY_SEPARATOR.'keep.txt', 'remove');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'index.php', 'protected');
+		file_put_contents($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'delete.txt', 'remove');
+
+		$this->assertTrue(delete_files($base, FALSE, TRUE));
+		foreach ($protected as $name)
+		{
+			$this->assertTrue(file_exists($base.DIRECTORY_SEPARATOR.$name), $name.' should be preserved');
+		}
+		$this->assertTrue(file_exists($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'index.php'));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'keep.txt'));
+		$this->assertFalse(file_exists($base.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'delete.txt'));
+
+		$this->_remove_real_dir($base);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_dir_file_info_missing_directory()
+	{
+		$this->assertFalse(get_dir_file_info(vfsStream::url('missing')));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_get_dir_file_info()
 	{
 		// get_dir_file_info() calls realpath(), so it needs a real filesystem.
