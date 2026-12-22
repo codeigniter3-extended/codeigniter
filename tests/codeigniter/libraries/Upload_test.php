@@ -413,4 +413,29 @@ PHP;
 		$this->assertEquals('<p>Error test</p>', $this->upload->display_errors());
 	}
 
+
+	function test_set_min_width()
+	{
+		$this->assertSame($this->upload, $this->upload->set_min_width(100));
+		$this->assertSame(100, $this->upload->min_width);
+
+		$this->upload->set_min_width(-10);
+		$this->assertSame(0, $this->upload->min_width);
+
+		$this->upload->set_min_width('42');
+		$this->assertSame(42, $this->upload->min_width);
+	}
+
+	function test_set_min_height()
+	{
+		$this->assertSame($this->upload, $this->upload->set_min_height(80));
+		$this->assertSame(80, $this->upload->min_height);
+
+		$this->upload->set_min_height(-5);
+		$this->assertSame(0, $this->upload->min_height);
+
+		$this->upload->set_min_height('12.9');
+		$this->assertSame(12, $this->upload->min_height);
+	}
+
 }

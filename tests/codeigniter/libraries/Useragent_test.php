@@ -140,4 +140,33 @@ class UserAgent_test extends CI_TestCase {
 		$this->assertEquals('Chrome', $this->agent->browser());
 		$this->assertEquals('120.0.0.0', $this->agent->version());
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_languages()
+	{
+		$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en-US,en;q=0.8,fr;q=0.5';
+		$this->agent->languages = array();
+
+		$this->assertSame(
+			array('en-us', 'en', 'fr'),
+			$this->agent->languages()
+		);
+		$this->assertTrue($this->agent->accept_lang('en-US'));
+		$this->assertTrue($this->agent->accept_lang('fr'));
+		$this->assertFalse($this->agent->accept_lang('de'));
+
+		$_SERVER['HTTP_ACCEPT_LANGUAGE'] = '';
+		$this->agent->languages = array();
+		$this->assertSame(array('Undefined'), $this->agent->languages());
+		$this->assertFalse($this->agent->accept_lang());
+
+		// Cached values are returned without re-reading the server variable.
+		$this->agent->languages = array('de');
+		$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en';
+		$this->assertSame(array('de'), $this->agent->languages());
+
+		unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
+	}
+
 }

@@ -402,4 +402,35 @@ class Encryption_test extends CI_TestCase {
 		$this->assertEquals('stream', $this->encryption->mode);
 	}
 
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * create_key() test
+	 */
+	public function test_create_key()
+	{
+		$lengths = array(1, 16, 32);
+		foreach ($lengths as $length)
+		{
+			$key = $this->encryption->create_key($length);
+			$this->assertTrue(is_string($key));
+			$actual_length = defined('MB_OVERLOAD_STRING')
+				? mb_strlen($key, '8bit')
+				: strlen($key);
+			$this->assertSame($length, $actual_length);
+		}
+
+		$first = $this->encryption->create_key(16);
+		$second = $this->encryption->create_key(16);
+		if ($first !== FALSE && $second !== FALSE)
+		{
+			$this->assertNotEquals($first, $second);
+		}
+		else
+		{
+			$this->markTestSkipped('No secure random source is available.');
+		}
+	}
+
 }

@@ -88,4 +88,21 @@ class Utf8_test extends CI_TestCase {
 		}
 	}
 
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * safe_ascii_for_xml() test
+	 *
+	 * @covers	CI_Utf8::safe_ascii_for_xml
+	 */
+	public function test_safe_ascii_for_xml()
+	{
+		$raw = "text\x00with\x08invisible\x7Fchars\x0Bhere";
+		$this->assertSame('textwithinvisiblecharshere', $this->utf8->safe_ascii_for_xml($raw));
+
+		// Unlike remove_invisible_characters(), URL-encoded characters are kept.
+		$this->assertSame('keep %0e encoded', $this->utf8->safe_ascii_for_xml('keep %0e encoded'));
+	}
+
 }

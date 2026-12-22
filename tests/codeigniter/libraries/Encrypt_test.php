@@ -76,4 +76,50 @@ class Encrypt_test extends CI_TestCase {
 		$this->assertEquals('cfb', $this->encrypt->get_mode());
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_set_key()
+	{
+		$key = str_repeat('k', 32);
+		$this->assertSame($this->encrypt, $this->encrypt->set_key($key));
+		$this->assertSame($key, $this->encrypt->encryption_key);
+
+		$encoded = $this->encrypt->encode($this->msg);
+		$this->assertSame($this->msg, $this->encrypt->decode($encoded));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_hash()
+	{
+		$this->assertSame(hash('sha1', 'test'), $this->encrypt->hash('test'));
+
+		$this->encrypt->set_hash('sha256');
+		$this->assertSame(hash('sha256', 'test'), $this->encrypt->hash('test'));
+
+		// Invalid hash types fall back to sha1.
+		$this->encrypt->set_hash('not-a-valid-algo');
+		$this->assertSame(hash('sha1', 'test'), $this->encrypt->hash('test'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mcrypt_encode_decode_roundtrip()
+	{
+		$key = $this->encrypt->get_key('another key');
+		$encoded = $this->encrypt->mcrypt_encode($this->msg, $key);
+
+		$this->assertNotEquals($this->msg, $encoded);
+		$this->assertSame($this->msg, $this->encrypt->mcrypt_decode($encoded, $key));
+		$this->assertFalse($this->encrypt->mcrypt_decode('short', $key));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_encode_from_legacy_rejects_invalid_characters()
+	{
+		$this->assertFalse($this->encrypt->encode_from_legacy('invalid!base64'));
+	}
+
 }

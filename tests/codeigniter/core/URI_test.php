@@ -360,4 +360,27 @@ PHP;
 		$this->assertEquals('segment/', $this->uri->slash_rsegment(1, 'trailing'));
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_segment_arrays_and_totals()
+	{
+		$this->uri->segments = array(1 => 'foo', 2 => 'bar');
+		$this->uri->rsegments = array(1 => 'one', 2 => 'two', 3 => 'three');
+
+		$this->assertSame(array(1 => 'foo', 2 => 'bar'), $this->uri->segment_array());
+		$this->assertSame(2, $this->uri->total_segments());
+		$this->assertSame(array(1 => 'one', 2 => 'two', 3 => 'three'), $this->uri->rsegment_array());
+		$this->assertSame(3, $this->uri->total_rsegments());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_uri_string_getter()
+	{
+		$this->uri->uri_string = 'foo/bar/baz';
+
+		$this->assertSame('foo/bar/baz', $this->uri->uri_string());
+	}
+
 }

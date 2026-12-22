@@ -219,4 +219,65 @@ class Calendar_test extends CI_TestCase {
 		$this->assertEquals($array, $this->calendar->default_template());
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_parse_template_default_when_empty()
+	{
+		$this->calendar->template = '';
+		$result = $this->calendar->parse_template();
+
+		$this->assertSame($this->calendar, $result);
+		$this->assertSame($this->calendar->default_template(), $this->calendar->replacements);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_parse_template_string()
+	{
+		$this->calendar->template = '{table_open}<table class="custom">{/table_open}'
+			.'{cal_cell_start}<td class="day">{/cal_cell_start}'
+			.'{cal_cell_content}<a href="{content}">{day}</a>{/cal_cell_content}'
+			.'{cal_cell_start_today}<td class="today">{/cal_cell_start_today}'
+			.'{cal_cell_content_today}<strong>{day}</strong>{/cal_cell_content_today}';
+
+		$result = $this->calendar->parse_template();
+		$replacements = $this->calendar->replacements;
+
+		$this->assertSame($this->calendar, $result);
+		$this->assertSame('<table class="custom">', $replacements['table_open']);
+		$this->assertSame('<td class="day">', $replacements['cal_cell_start']);
+		$this->assertSame('<a href="{content}">{day}</a>', $replacements['cal_cell_content']);
+		$this->assertSame('<td class="today">', $replacements['cal_cell_start_today']);
+		$this->assertSame('<strong>{day}</strong>', $replacements['cal_cell_content_today']);
+
+		// Undefined today-specific tags fall back to their regular counterparts.
+		$this->assertSame('{day}', $replacements['cal_cell_no_content_today']);
+		$this->assertSame('</td>', $replacements['cal_cell_end_today']);
+
+		// Unmodified tags keep their defaults.
+		$this->assertSame('</table>', $replacements['table_close']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_parse_template_array_merges_with_defaults()
+	{
+		$this->calendar->template = array(
+			'table_open' => '<table class="array-template">',
+			'cal_cell_start_today' => '<td class="today-array">',
+			'cal_cell_no_content' => 'Day {day}'
+		);
+
+		$result = $this->calendar->parse_template();
+		$replacements = $this->calendar->replacements;
+
+		$this->assertSame($this->calendar, $result);
+		$this->assertSame('<table class="array-template">', $replacements['table_open']);
+		$this->assertSame('<td class="today-array">', $replacements['cal_cell_start_today']);
+		$this->assertSame('Day {day}', $replacements['cal_cell_no_content']);
+		$this->assertSame('</table>', $replacements['table_close']);
+		$this->assertSame('<td>', $replacements['cal_cell_start']);
+	}
+
 }

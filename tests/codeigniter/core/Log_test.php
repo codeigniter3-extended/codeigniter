@@ -60,4 +60,55 @@ class Log_test extends CI_TestCase {
 			"LEVEL - Timestamp --> Message".PHP_EOL
 		);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_log()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_log_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+
+		$this->ci_set_config(array(
+			'log_path' => $dir,
+			'log_threshold' => 4,
+			'log_date_format' => 'Y-m-d H:i:s',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$log = new CI_Log();
+
+		$first_result = $log->write_log('info', 'First message');
+		$second_result = $log->write_log('error', 'Second message');
+
+		$file = $dir.'log-'.date('Y-m-d').'.php';
+		$contents = file_exists($file) ? file_get_contents($file) : '';
+
+		$this->ci_set_config('log_threshold', 1);
+		$filtered_log = new CI_Log();
+		$threshold_result = $filtered_log->write_log('info', 'Should not be logged');
+		$contents_after_threshold = file_exists($file) ? file_get_contents($file) : '';
+
+		// Threshold array branch.
+		$this->ci_set_config('log_threshold', array(1));
+		$array_log = new CI_Log();
+		$array_info_result = $array_log->write_log('info', 'Ignored info');
+		$array_error_result = $array_log->write_log('error', 'Array error');
+		$final_contents = file_exists($file) ? file_get_contents($file) : '';
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertTrue($first_result);
+		$this->assertTrue($second_result);
+		$this->assertSame(1, substr_count($contents, "<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>"));
+		$this->assertSame(1, preg_match('/INFO - [0-9-]+ [0-9:]+ --> First message/', $contents));
+		$this->assertSame(1, preg_match('/ERROR - [0-9-]+ [0-9:]+ --> Second message/', $contents));
+		$this->assertFalse($threshold_result);
+		$this->assertSame($contents, $contents_after_threshold);
+		$this->assertFalse($array_info_result);
+		$this->assertTrue($array_error_result);
+		$this->assertSame(1, substr_count($final_contents, 'Array error'));
+		$this->assertSame(0, substr_count($final_contents, 'Ignored info'));
+	}
+
 }

@@ -165,4 +165,39 @@ class Router_test extends CI_TestCase {
 		$this->assertSame('users', $router->class);
 		$this->assertSame('index', $router->method);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_class_and_fetch_class()
+	{
+		$router = $this->_router_without_constructor();
+
+		$router->set_class('admin/users.profile');
+		$this->assertSame('adminusersprofile', $router->class);
+		$this->assertSame('adminusersprofile', $router->fetch_class());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_method_and_fetch_method()
+	{
+		$router = $this->_router_without_constructor();
+
+		$this->assertSame('index', $router->fetch_method());
+		$router->set_method('edit');
+		$this->assertSame('edit', $router->method);
+		$this->assertSame('edit', $router->fetch_method());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_fetch_directory()
+	{
+		$router = $this->_router_without_constructor();
+
+		$this->assertSame('', $router->fetch_directory());
+		$router->set_directory('/admin/sub/');
+		$this->assertSame('admin/sub/', $router->fetch_directory());
+	}
+
 }

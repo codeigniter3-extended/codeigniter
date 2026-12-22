@@ -331,4 +331,55 @@ class Trackback_test extends CI_TestCase {
 			$this->trackback->display_errors('<div>', '</div>')
 		);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_success_and_send_error_output()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+function log_message(\$level, \$message) {}
+require BASEPATH.'libraries/Trackback.php';
+\$trackback = new CI_Trackback();
+if (isset(\$argv[1]) && \$argv[1] === 'success')
+{
+	\$trackback->send_success();
+}
+\$trackback->send_error('Bad <request>');
+PHP;
+
+		$success = $this->run_php_cli($script, array('success'));
+		$error = $this->run_php_cli($script, array('error'));
+
+		if ($success === FALSE OR $error === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $success['exit_code'], $success['stderr']);
+		$this->assertSame(
+			'<?xml version="1.0" encoding="utf-8"?>'."\n"
+			.'<response>'."\n"
+			.'<error>0</error>'."\n"
+			.'</response>',
+			$success['output']
+		);
+
+		$this->assertSame(0, $error['exit_code'], $error['stderr']);
+		$this->assertSame(
+			'<?xml version="1.0" encoding="utf-8"?>'."\n"
+			.'<response>'."\n"
+			.'<error>1</error>'."\n"
+			.'<message>Bad <request></message>'."\n"
+			.'</response>',
+			$error['output']
+		);
+	}
+
 }

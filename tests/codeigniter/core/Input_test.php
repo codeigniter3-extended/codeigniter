@@ -479,4 +479,88 @@ PHP
 		$_SERVER['HTTP_USER_AGENT'] = 'test';
 		$this->assertEquals('test', $this->input->user_agent());
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_request_headers()
+	{
+		$_SERVER['CONTENT_TYPE'] = 'application/json';
+		$_SERVER['HTTP_X_CUSTOM_HEADER'] = 'custom-value';
+		$_SERVER['HTTP_X_HARM'] = "Hello, i try to <script>alert('Hack');</script> your site";
+
+		$headers = $this->input->request_headers();
+
+		$this->assertSame('application/json', $headers['Content-Type']);
+		$this->assertSame('custom-value', $headers['X-Custom-Header']);
+		$this->assertSame("Hello, i try to <script>alert('Hack');</script> your site", $headers['X-Harm']);
+
+		$filtered = $this->input->request_headers(TRUE);
+		$this->assertSame(
+			"Hello, i try to [removed]alert&#40;'Hack'&#41;;[removed] your site",
+			$filtered['X-Harm']
+		);
+
+		// Headers are cached after the first request_headers() call.
+		$_SERVER['HTTP_X_CUSTOM_HEADER'] = 'changed-value';
+		$cached = $this->input->request_headers();
+		$this->assertSame('custom-value', $cached['X-Custom-Header']);
+
+		unset($_SERVER['CONTENT_TYPE'], $_SERVER['HTTP_X_CUSTOM_HEADER'], $_SERVER['HTTP_X_HARM']);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_is_cli_request_script()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		return <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Input.php';
+class Input_test_Cli_Request extends CI_Input {
+	public function __construct() {}
+}
+\$input = new Input_test_Cli_Request();
+echo \$input->is_cli_request() ? 'cli' : 'web';
+PHP;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_cli_request_cli()
+	{
+		$script = $this->_run_is_cli_request_script();
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('cli', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_cli_request_web()
+	{
+		$script = $this->_run_is_cli_request_script();
+		$response = $this->run_php_cgi($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('web', $response['body']);
+	}
+
 }

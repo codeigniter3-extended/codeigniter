@@ -104,4 +104,79 @@ class Common_test extends CI_TestCase {
 			$this->assertSame($code.' '.$text, $response['headers']['status'][0]);
 		}
 	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_is_https()
+	{
+		$keys = array('HTTPS', 'HTTP_X_FORWARDED_PROTO', 'HTTP_FRONT_END_HTTPS');
+		$original = array();
+		foreach ($keys as $key)
+		{
+			$original[$key] = isset($_SERVER[$key]) ? $_SERVER[$key] : NULL;
+			unset($_SERVER[$key]);
+		}
+
+		$this->assertFalse(is_https());
+
+		$_SERVER['HTTPS'] = 'on';
+		$this->assertTrue(is_https());
+		$_SERVER['HTTPS'] = '1';
+		$this->assertTrue(is_https());
+		$_SERVER['HTTPS'] = 'off';
+		$this->assertFalse(is_https());
+		unset($_SERVER['HTTPS']);
+
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+		$this->assertTrue(is_https());
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'HTTPS';
+		$this->assertTrue(is_https());
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'http';
+		$this->assertFalse(is_https());
+		unset($_SERVER['HTTP_X_FORWARDED_PROTO']);
+
+		$_SERVER['HTTP_FRONT_END_HTTPS'] = 'on';
+		$this->assertTrue(is_https());
+		$_SERVER['HTTP_FRONT_END_HTTPS'] = 'off';
+		$this->assertFalse(is_https());
+		unset($_SERVER['HTTP_FRONT_END_HTTPS']);
+
+		foreach ($original as $key => $value)
+		{
+			if ($value !== NULL)
+			{
+				$_SERVER[$key] = $value;
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_is_really_writable()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_common_'.uniqid('', TRUE);
+		mkdir($dir, 0777, TRUE);
+		$file = $dir.'/writable.txt';
+		file_put_contents($file, 'test');
+
+		$dir_writable = is_really_writable($dir);
+		$file_writable = is_really_writable($file);
+		$missing_writable = is_really_writable($dir.'/missing.txt');
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertTrue($dir_writable);
+		$this->assertTrue($file_writable);
+		$this->assertFalse($missing_writable);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_function_usable()
+	{
+		$this->assertTrue(function_usable('strlen'));
+		$this->assertFalse(function_usable('ci_test_function_that_does_not_exist'));
+	}
+
 }
