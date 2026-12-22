@@ -13,6 +13,9 @@ class Where_test extends CI_TestCase {
 
 		Mock_Database_Schema_Skeleton::create_tables();
 		Mock_Database_Schema_Skeleton::create_data();
+
+		$this->db->reset_query();
+		$this->db->flush_cache();
 	}
 
 	// ------------------------------------------------------------------------
@@ -268,4 +271,114 @@ class Where_test extends CI_TestCase {
 		$this->assertEquals('3', $jobs[1]['id']);
 		$this->assertEquals('4', $jobs[2]['id']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_or_group_start()
+	{
+		$jobs = $this->db->select('id')
+			->from('job')
+			->where('id', 1)
+			->or_group_start()
+				->where('id', 2)
+				->where('name', 'Politician')
+			->group_end()
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(2, $jobs);
+		$this->assertEquals('1', $jobs[0]['id']);
+		$this->assertEquals('2', $jobs[1]['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_not_group_start()
+	{
+		$jobs = $this->db->select('id')
+			->from('job')
+			->where('id !=', 1)
+			->not_group_start()
+				->where('name', 'Developer')
+				->or_where('name', 'Politician')
+			->group_end()
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(2, $jobs);
+		$this->assertEquals('3', $jobs[0]['id']);
+		$this->assertEquals('4', $jobs[1]['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_nested_where_groups()
+	{
+		$jobs = $this->db->select('id')
+			->from('job')
+			->where('id >', 1)
+			->group_start()
+				->where('name', 'Politician')
+				->or_group_start()
+					->where('name', 'Accountant')
+					->or_where('name', 'Musician')
+				->group_end()
+			->group_end()
+			->order_by('id', 'asc')
+			->get()
+			->result_array();
+
+		$this->assertCount(3, $jobs);
+		$this->assertEquals('2', $jobs[0]['id']);
+		$this->assertEquals('3', $jobs[1]['id']);
+		$this->assertEquals('4', $jobs[2]['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cache_lifecycle_and_persistence()
+	{
+		$this->db->start_cache();
+		$this->db->where('id >', 1);
+		$this->db->where_in('name', array('Politician', 'Accountant'));
+		$this->db->stop_cache();
+
+		$first = $this->db->order_by('id', 'asc')->get('job')->result_array();
+		$this->assertCount(2, $first);
+		$this->assertEquals('2', $first[0]['id']);
+		$this->assertEquals('3', $first[1]['id']);
+
+		$second = $this->db->where('id', 2)->get('job')->result_array();
+		$this->assertCount(1, $second);
+		$this->assertEquals('2', $second[0]['id']);
+
+		$this->db->flush_cache();
+		$all = $this->db->order_by('id', 'asc')->get('job')->result_array();
+		$this->assertCount(4, $all);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stop_cache_excludes_where_clauses()
+	{
+		$this->db->start_cache();
+		$this->db->where('id >', 1);
+		$this->db->stop_cache();
+
+		$this->db->where('name', 'Musician');
+		$filtered = $this->db->get('job')->result_array();
+		$this->assertCount(1, $filtered);
+		$this->assertEquals('4', $filtered[0]['id']);
+
+		$this->db->reset_query();
+		$cached_only = $this->db->order_by('id', 'asc')->get('job')->result_array();
+		$this->assertCount(3, $cached_only);
+		$this->assertEquals('2', $cached_only[0]['id']);
+		$this->assertEquals('4', $cached_only[2]['id']);
+
+		$this->db->flush_cache();
+	}
+
 }

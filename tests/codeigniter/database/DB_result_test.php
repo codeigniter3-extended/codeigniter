@@ -185,4 +185,86 @@ class DB_result_test extends CI_TestCase {
 		$this->assertNull($result->next_row());
 		$this->assertNull($result->previous_row());
 	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_data_seek_behavior_by_driver()
+	{
+		$result = $this->db->select('id')->from('job')->order_by('id', 'asc')->get();
+		$this->assertSame(4, $result->num_rows());
+
+		if ($this->db->dbdriver === 'sqlite3')
+		{
+			$this->assertTrue($result->data_seek(0));
+			$this->assertFalse($result->data_seek(1));
+		}
+		elseif ($this->db->dbdriver === 'pdo')
+		{
+			$this->assertFalse($result->data_seek(0));
+			$this->assertFalse($result->data_seek(1));
+		}
+		else
+		{
+			$this->assertTrue($result->data_seek(0));
+			$this->assertTrue($result->data_seek(2));
+			$row = $result->unbuffered_row('array');
+			$this->assertEquals('3', $row['id']);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_free_result_state()
+	{
+		$result = $this->db->select('id')->from('job')->order_by('id', 'asc')->get();
+		$this->assertTrue(is_object($result->result_id) OR is_resource($result->result_id));
+
+		$result->free_result();
+
+		if ($this->db->dbdriver === 'sqlite3')
+		{
+			$this->assertNull($result->result_id);
+		}
+		else
+		{
+			$this->assertFalse($result->result_id);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_base_result_seek_free_and_empty_row_helpers()
+	{
+		$db = $this->db;
+		$base = new CI_DB_result($db);
+		$base->result_id = 'dummy';
+		$this->assertFalse($base->data_seek(0));
+		$base->free_result();
+		$this->assertFalse($base->result_id);
+
+		$result = $this->db->select('id, name')->from('job')->order_by('id', 'asc')->get();
+
+		$first = $result->row_array();
+		$this->assertSame('Developer', $first['name']);
+		$third = $result->row_array(2);
+		$this->assertSame('Accountant', $third['name']);
+		$this->assertSame(2, $result->current_row);
+
+		$current_object = $result->row_object(2);
+		$this->assertInstanceOf('stdClass', $current_object);
+		$this->assertSame('Accountant', $current_object->name);
+		$this->assertSame(2, $result->current_row);
+
+		$first_object = $result->row_object();
+		$this->assertSame('Developer', $first_object->name);
+		$this->assertSame(0, $result->current_row);
+
+		$second_object = $result->row_object(1);
+		$this->assertSame('Politician', $second_object->name);
+		$this->assertSame(1, $result->current_row);
+
+		$empty = $this->db->where('id', 999)->get('job');
+		$this->assertNull($empty->row_array());
+		$this->assertNull($empty->row_object());
+	}
 }

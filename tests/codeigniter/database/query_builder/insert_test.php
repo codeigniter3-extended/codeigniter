@@ -16,6 +16,9 @@ class Insert_test extends CI_TestCase {
 
 		// Truncate the current datas
 		$this->db->truncate('job');
+
+		$this->db->reset_query();
+		$this->db->flush_cache();
 	}
 
 	// ------------------------------------------------------------------------
@@ -99,6 +102,102 @@ class Insert_test extends CI_TestCase {
 		$job = $this->db->where('id', 91)->get('job')->row();
 		$this->assertNotNull($job);
 		$this->assertEquals('Business Analyst', $job->name);
+	}
+
+	// ------------------------------------------------------------------------
+
+	protected function _get_qb_property($name)
+	{
+		$property = new ReflectionProperty($this->db, $name);
+		$property->setAccessible(TRUE);
+
+		return $property->getValue($this->db);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_insert_batch_state()
+	{
+		$rows = array(
+			array('id' => 20, 'name' => 'Batch One', 'description' => 'First'),
+			array('id' => 21, 'name' => 'Batch Two', 'description' => 'Second')
+		);
+
+		$this->db->set_insert_batch($rows);
+
+		$qb_set = $this->_get_qb_property('qb_set');
+		$qb_keys = $this->_get_qb_property('qb_keys');
+
+		$this->assertCount(2, $qb_set);
+		$this->assertCount(3, $qb_keys);
+		$this->assertStringContains('20', $qb_set[0]);
+		$this->assertStringContains("'Batch One'", $qb_set[0]);
+		$this->assertStringContains('21', $qb_set[1]);
+		$this->assertStringContains("'Batch Two'", $qb_set[1]);
+		$this->assertTrue(in_array($this->db->protect_identifiers('id', FALSE, TRUE), $qb_keys, TRUE));
+		$this->assertTrue(in_array($this->db->protect_identifiers('name', FALSE, TRUE), $qb_keys, TRUE));
+		$this->assertTrue(in_array($this->db->protect_identifiers('description', FALSE, TRUE), $qb_keys, TRUE));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_insert_batch_mismatched_keys_returns_early()
+	{
+		$rows = array(
+			array('id' => 30, 'name' => 'Batch One', 'description' => 'First'),
+			array('id' => 31, 'name' => 'Batch Two')
+		);
+
+		$this->db->set_insert_batch($rows);
+
+		$qb_set = $this->_get_qb_property('qb_set');
+		$qb_keys = $this->_get_qb_property('qb_keys');
+
+		$this->assertCount(2, $qb_set);
+		$this->assertSame(array(), $qb_set[1]);
+		$this->assertSame(array(), $qb_keys);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_replace_validation_failures()
+	{
+		$this->assertFalse($this->db->replace('job'));
+		$this->db->set('id', 70);
+		$this->assertFalse($this->db->replace());
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_replace_inserts_and_overwrites_rows()
+	{
+		if (strpos(DB_DRIVER, 'pgsql') !== FALSE OR strpos(DB_DRIVER, 'postgre') !== FALSE)
+		{
+			$this->markTestSkipped('REPLACE is not supported by PostgreSQL drivers.');
+		}
+
+		$this->db->reset_query();
+
+		$data = array(
+			'id' => 80,
+			'name' => 'Replacement',
+			'description' => 'Inserted by replace'
+		);
+		$this->assertTrue($this->db->replace('job', $data));
+
+		$first = $this->db->where('id', 80)->get('job')->row();
+		$this->assertNotNull($first);
+		$this->assertEquals('Replacement', $first->name);
+
+		// Existing row should be overwritten by REPLACE.
+		$this->db->reset_query();
+		$data['name'] = 'Overwritten Replacement';
+		$data['description'] = 'Replaced existing row';
+		$this->assertTrue($this->db->replace('job', $data));
+
+		$second = $this->db->where('id', 80)->get('job')->row();
+		$this->assertNotNull($second);
+		$this->assertEquals('Overwritten Replacement', $second->name);
 	}
 
 }

@@ -279,4 +279,150 @@ class DB_driver_test extends CI_TestCase {
 		return new Mock_Database_Drivers_Postgre($config);
 	}
 
+	// --------------------------------------------------------------------
+
+	protected function _query_with_suppressed_errors($db, $sql)
+	{
+		set_error_handler(function () { return TRUE; });
+		try
+		{
+			$result = $db->query($sql);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+		return $result;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_affected_rows_and_insert_id_on_auto_increment_table()
+	{
+		$db = $this->_get_db();
+		$forge = Mock_Database_Schema_Skeleton::$forge;
+		$table = 'db_driver_auto_inc';
+
+		$forge->drop_table($table, TRUE);
+		$forge->add_field(array(
+			'id' => array('type' => 'INTEGER', 'constraint' => 9, 'auto_increment' => TRUE),
+			'label' => array('type' => 'VARCHAR', 'constraint' => 40)
+		));
+		$forge->add_key('id', TRUE);
+		$this->assertTrue($forge->create_table($table, TRUE));
+
+		$this->assertTrue($db->insert($table, array('label' => 'first')));
+		$this->assertSame(1, (int) $db->affected_rows());
+		$first_id = $db->insert_id();
+		$this->assertTrue($first_id > 0);
+
+		$this->assertTrue($db->insert($table, array('label' => 'second')));
+		$second_id = $db->insert_id();
+		$this->assertTrue($second_id > $first_id);
+
+		$this->assertTrue($db->where('label', 'first')->update($table, array('label' => 'updated')));
+		$this->assertSame(1, (int) $db->affected_rows());
+
+		$this->assertTrue($db->where('label', 'missing')->update($table, array('label' => 'none')));
+		$this->assertSame(0, (int) $db->affected_rows());
+
+		$this->assertTrue($db->where('label', 'updated')->delete($table));
+		$this->assertSame(1, (int) $db->affected_rows());
+
+		$forge->drop_table($table, TRUE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_bound_query_and_simple_query()
+	{
+		$db = $this->_get_db();
+
+		$result = $db->query('SELECT id, name FROM job WHERE id = ? AND name = ?', array(2, 'Politician'));
+		$this->assertTrue($result !== FALSE);
+		$this->assertSame(1, $result->num_rows());
+		$this->assertSame('Politician', $result->row()->name);
+
+		$select = $db->simple_query("SELECT id, name FROM job WHERE id = 1");
+		$this->assertTrue($select !== FALSE);
+
+		$update = $db->simple_query("UPDATE job SET name = 'Developer' WHERE id = 1");
+		$this->assertTrue($update !== FALSE);
+		$this->assertSame('Developer', $db->where('id', 1)->get('job')->row()->name);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_empty_query_and_failed_query_without_debug()
+	{
+		$db = $this->_get_db();
+
+		$this->assertFalse($db->query(''));
+
+		$fail = $this->_query_with_suppressed_errors($db, 'SELECT * FROM missing_table_for_db_driver_test');
+		$this->assertFalse($fail);
+		$this->assertTrue($db->trans_status());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_transaction_failure_strict_and_non_strict()
+	{
+		$db = $this->_get_db();
+		$db->trans_strict(TRUE);
+
+		$this->assertTrue($db->trans_begin());
+		$this->assertTrue($db->insert('job', array('id' => 95, 'name' => 'Strict', 'description' => 'rollback')));
+		$fail = $this->_query_with_suppressed_errors($db, 'SELECT * FROM missing_table_for_strict_transaction');
+		$this->assertFalse($fail);
+		$this->assertFalse($db->trans_status());
+		$this->assertFalse($db->trans_complete());
+		$this->assertNull($db->where('id', 95)->get('job')->row());
+
+		$db->trans_strict(FALSE);
+		$this->assertTrue($db->trans_begin());
+		$this->assertTrue($db->insert('job', array('id' => 96, 'name' => 'Non-strict', 'description' => 'rollback')));
+		$fail = $this->_query_with_suppressed_errors($db, 'SELECT * FROM missing_table_for_non_strict_transaction');
+		$this->assertFalse($fail);
+		$this->assertFalse($db->trans_status());
+		$this->assertFalse($db->trans_complete());
+		$this->assertTrue($db->trans_status());
+		$this->assertNull($db->where('id', 96)->get('job')->row());
+
+		$db->trans_strict(TRUE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_transaction_disabled_and_successful_trans_start()
+	{
+		$db = $this->_get_db();
+
+		$db->trans_strict('not a boolean');
+		$this->assertTrue($db->trans_strict);
+		$db->trans_strict(FALSE);
+		$this->assertFalse($db->trans_strict);
+
+		$db->trans_off();
+		$this->assertFalse($db->trans_start());
+		$this->assertFalse($db->trans_begin());
+		$this->assertFalse($db->trans_complete());
+		$this->assertFalse($db->trans_commit());
+		$this->assertFalse($db->trans_rollback());
+		$this->assertFalse($db->trans_active());
+		$db->trans_enabled = TRUE;
+		$db->trans_strict(TRUE);
+
+		$this->assertTrue($db->trans_start());
+		$this->assertTrue($db->trans_active());
+		$this->assertTrue($db->trans_status());
+		$this->assertTrue($db->insert('job', array('id' => 97, 'name' => 'Trans complete', 'description' => 'commit')));
+		$this->assertTrue($db->trans_complete());
+		$this->assertFalse($db->trans_active());
+		$this->assertNotNull($db->where('id', 97)->get('job')->row());
+	}
+
 }

@@ -1,5 +1,51 @@
 <?php
 
+require_once SYSTEM_PATH.'database/DB_utility.php';
+
+class DB_utility_test_BackupUtility extends CI_DB_utility {
+
+	public $last_params = array();
+
+	protected function _backup($params = array())
+	{
+		$this->last_params = $params;
+		return 'backup-body';
+	}
+}
+
+class DB_utility_test_Zip {
+
+	public $data = array();
+
+	public function add_data($filename, $data)
+	{
+		$this->data[$filename] = $data;
+	}
+
+	public function get_zip()
+	{
+		return $this->data;
+	}
+}
+
+class DB_utility_test_Loader {
+
+	public function library($name)
+	{
+		$ci =& get_instance();
+		$ci->zip = new DB_utility_test_Zip();
+		return $this;
+	}
+}
+
+class DB_utility_test_StubDb {
+
+	public function display_error($error = '')
+	{
+		return 'display_error:'.$error;
+	}
+}
+
 class DB_utility_test extends CI_TestCase {
 
 	/**
@@ -71,5 +117,262 @@ class DB_utility_test extends CI_TestCase {
 		$this->setExpectedException('RuntimeException', 'CI Error: You must submit a valid result object');
 
 		$this->utility->csv_from_result('not a result object');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_xml_from_result_default_and_custom_params()
+	{
+		$query = $this->db->select('id, name')->from('job')->where('id', 1)->get();
+
+		$this->ci_instance_var('load', $this);
+
+		$xml = $this->utility->xml_from_result($query, array(
+			'root' => 'jobs',
+			'element' => 'job',
+			'tab' => '  ',
+			'newline' => "\r\n"
+		));
+
+		$this->assertSame(
+			"<jobs>\r\n"
+			."  <job>\r\n"
+			."    <id>1</id>\r\n"
+			."    <name>Developer</name>\r\n"
+			."  </job>\r\n"
+			."</jobs>\r\n",
+			$xml
+		);
+
+		$query = $this->db->select('id')->from('job')->where('id', 2)->get();
+		$default_xml = $this->utility->xml_from_result($query);
+		$this->assertSame(
+			"<root>\n"
+			."\t<element>\n"
+			."\t\t<id>2</id>\n"
+			."\t</element>\n"
+			."</root>\n",
+			$default_xml
+		);
+
+		$this->ci_instance()->load = NULL;
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_xml_from_result_rejects_invalid_result()
+	{
+		$this->setExpectedException('RuntimeException', 'CI Error: You must submit a valid result object');
+
+		$this->utility->xml_from_result('not a result object');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_list_databases_cache_and_database_exists()
+	{
+		$this->db->data_cache['db_names'] = array('alpha_db', 'beta_db');
+
+		$this->assertSame(array('alpha_db', 'beta_db'), $this->utility->list_databases());
+		$this->assertTrue($this->utility->database_exists('alpha_db'));
+		$this->assertTrue($this->utility->database_exists('beta_db'));
+		$this->assertFalse($this->utility->database_exists('missing_db'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_list_databases_live_and_unsupported()
+	{
+		if (in_array(DB_DRIVER, array('mysql', 'mysqli', 'pgsql'), TRUE))
+		{
+			$databases = $this->utility->list_databases();
+			$this->assertTrue(is_array($databases));
+			$this->assertTrue(in_array($this->db->database, $databases, TRUE));
+			$this->assertSame($databases, $this->db->data_cache['db_names']);
+			$this->assertTrue($this->utility->database_exists($this->db->database));
+		}
+		else
+		{
+			$this->assertFalse($this->utility->list_databases());
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_optimize_and_repair_table_paths()
+	{
+		if (DB_DRIVER === 'mysql' OR DB_DRIVER === 'mysqli')
+		{
+			$optimized = $this->utility->optimize_table('job');
+			$this->assertTrue(is_array($optimized));
+
+			$repaired = $this->utility->repair_table('job');
+			$this->assertTrue(is_array($repaired));
+
+			$database = $this->utility->optimize_database();
+			$this->assertTrue(is_array($database));
+			$this->assertArrayHasKey('job', $database);
+		}
+		elseif (DB_DRIVER === 'pgsql')
+		{
+			// REINDEX is classified as a write statement, so optimize_database()
+			// propagates the boolean query() result.
+			$this->assertTrue($this->utility->optimize_database());
+			$this->assertFalse($this->utility->repair_table('job'));
+		}
+		else
+		{
+			$this->assertFalse($this->utility->optimize_table('job'));
+			$this->assertFalse($this->utility->optimize_database());
+			$this->assertFalse($this->utility->repair_table('job'));
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_backup_text_defaults_and_invalid_format()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'txt'
+		));
+
+		$this->assertSame('backup-body', $result);
+		$this->assertSame(array(
+			'tables' => array('job'),
+			'ignore' => array(),
+			'filename' => '',
+			'format' => 'txt',
+			'add_drop' => TRUE,
+			'add_insert' => TRUE,
+			'newline' => "\n",
+			'foreign_key_checks' => TRUE
+		), $utility->last_params);
+
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'unsupported'
+		));
+
+		$this->assertSame('backup-body', $result);
+		$this->assertSame('txt', $utility->last_params['format']);
+
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'ignore' => array('user'),
+			'filename' => 'custom.sql',
+			'format' => 'txt',
+			'add_drop' => FALSE,
+			'add_insert' => FALSE,
+			'newline' => "\r\n",
+			'foreign_key_checks' => FALSE
+		));
+
+		$this->assertSame('backup-body', $result);
+		$this->assertSame(array(
+			'tables' => array('job'),
+			'ignore' => array('user'),
+			'filename' => 'custom.sql',
+			'format' => 'txt',
+			'add_drop' => FALSE,
+			'add_insert' => FALSE,
+			'newline' => "\r\n",
+			'foreign_key_checks' => FALSE
+		), $utility->last_params);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_backup_uses_list_tables_when_no_tables_given()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+		$result = $utility->backup(array('format' => 'txt'));
+
+		$this->assertSame('backup-body', $result);
+		$this->assertTrue(is_array($utility->last_params['tables']));
+		$this->assertTrue(in_array('job', $utility->last_params['tables'], TRUE));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_backup_gzip_format()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'gzip'
+		));
+
+		if (function_exists('gzencode'))
+		{
+			$this->assertSame('gzip', $utility->last_params['format']);
+			$this->assertSame(gzencode('backup-body'), $result);
+		}
+		else
+		{
+			$this->assertSame('txt', $utility->last_params['format']);
+			$this->assertSame('backup-body', $result);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_backup_zip_format_and_filename_normalization()
+	{
+		if ( ! function_exists('gzcompress'))
+		{
+			$this->markTestSkipped('zlib extension is required to test zip backups.');
+		}
+
+		$this->ci_instance_var('load', new DB_utility_test_Loader());
+		$utility = new DB_utility_test_BackupUtility($this->db);
+
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'zip',
+			'filename' => 'backup'
+		));
+		$this->assertSame(array('backup.sql' => 'backup-body'), $result);
+
+		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'zip',
+			'filename' => 'backup.zip'
+		));
+		$this->assertSame(array('backup.sql' => 'backup-body'), $result);
+
+		$result = $utility->backup(array(
+			'tables' => array('job', 'user'),
+			'format' => 'zip'
+		));
+		$keys = array_keys($result);
+		$this->assertCount(1, $keys);
+		$this->assertTrue(strpos($keys[0], $this->db->database) === 0);
+		$this->assertTrue(substr($keys[0], -4) === '.sql');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_driver_backup_unsupported_and_empty_params()
+	{
+		if (DB_DRIVER === 'mysql' OR DB_DRIVER === 'mysqli')
+		{
+			$method = new ReflectionMethod($this->utility, '_backup');
+			$method->setAccessible(TRUE);
+			$this->assertFalse($method->invoke($this->utility, array()));
+		}
+		else
+		{
+			$stub = new DB_utility_test_StubDb();
+			$class = get_class($this->utility);
+			$utility = new $class($stub);
+
+			$this->assertSame(
+				'display_error:db_unsupported_feature',
+				$utility->backup(array('format' => 'txt', 'tables' => array('job')))
+			);
+		}
 	}
 }
