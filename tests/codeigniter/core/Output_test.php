@@ -187,6 +187,42 @@ HTML;
 
 	// --------------------------------------------------------------------
 
+	public function test_set_status_header_delegates_to_common()
+	{
+		$this->assertSame($this->output, $this->output->set_status_header(204));
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$text = var_export("I'm a teapot", TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) {}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Output.php';
+\$output = new CI_Output();
+\$returned = \$output->set_status_header(418, {$text});
+echo (\$returned === \$output ? 'same' : 'different');
+PHP;
+
+		$response = $this->run_php_cgi($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(418, $response['status']);
+		$this->assertSame("418 I'm a teapot", $response['headers']['status'][0]);
+		$this->assertSame('same', $response['body']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_content_type_extension_lookup()
 	{
 		$this->assertSame($this->output, $this->output->set_content_type('json'));

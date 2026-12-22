@@ -148,4 +148,37 @@ class Inflector_helper_test extends CI_TestCase {
 		$this->assertFalse(word_is_countable('fish'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_deprecated_is_countable_alias()
+	{
+		if (version_compare(PHP_VERSION, '7.3.0', '>='))
+		{
+			$this->markTestSkipped('is_countable() is a native PHP function since PHP 7.3.');
+		}
+
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message);
+			return TRUE;
+		});
+
+		$countable = is_countable('cat');
+		$uncountable = is_countable('equipment');
+
+		restore_error_handler();
+
+		$this->assertTrue($countable);
+		$this->assertFalse($uncountable);
+		$this->assertSame(2, count($errors));
+
+		$expected = 'is_countable() is a native PHP function since version 7.3.0; use word_is_countable() instead';
+		foreach ($errors as $error)
+		{
+			$this->assertSame(E_USER_WARNING, $error[0]);
+			$this->assertSame($expected, $error[1]);
+		}
+	}
+
 }

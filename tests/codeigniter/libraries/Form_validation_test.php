@@ -1,5 +1,39 @@
 <?php
 
+class Form_validation_test_DB {
+
+	public $limit_calls = array();
+	public $get_where_calls = array();
+	public $row_count = 0;
+
+	public function limit($limit)
+	{
+		$this->limit_calls[] = $limit;
+		return $this;
+	}
+
+	public function get_where($table, $where)
+	{
+		$this->get_where_calls[] = array($table, $where);
+		return new Form_validation_test_Result($this->row_count);
+	}
+}
+
+class Form_validation_test_Result {
+
+	protected $row_count;
+
+	public function __construct($row_count)
+	{
+		$this->row_count = $row_count;
+	}
+
+	public function num_rows()
+	{
+		return $this->row_count;
+	}
+}
+
 class Form_validation_test extends CI_TestCase {
 
 	public function set_up()
@@ -304,6 +338,55 @@ class Form_validation_test extends CI_TestCase {
 		$this->assertTrue($this->form_validation->valid_base64(base64_encode('string')));
 
 		$this->assertFalse($this->form_validation->valid_base64('FA08GG'));
+	}
+
+	public function test_rule_is_unique()
+	{
+		// Without a database connection, uniqueness cannot be verified.
+		$this->assertFalse($this->form_validation->is_unique('alice', 'users.username'));
+
+		$db = new Form_validation_test_DB();
+		$this->ci_instance_var('db', $db);
+
+		$this->assertTrue($this->form_validation->is_unique('alice', 'users.username'));
+		$this->assertSame(array(1), $db->limit_calls);
+		$this->assertSame(
+			array(array('users', array('username' => 'alice'))),
+			$db->get_where_calls
+		);
+
+		$db->row_count = 1;
+		$this->assertFalse($this->form_validation->is_unique('alice', 'users.username'));
+		$this->assertSame(array(1, 1), $db->limit_calls);
+		$this->assertCount(2, $db->get_where_calls);
+
+		// Exercise the rule through run() as well.
+		$db->row_count = 0;
+		$db->limit_calls = array();
+		$db->get_where_calls = array();
+		$rules = array(
+			array('field' => 'email', 'label' => 'Email', 'rules' => 'is_unique[users.email]')
+		);
+
+		$this->assertTrue($this->run_rules($rules, array('email' => 'new@example.com')));
+		$this->assertSame(array(1), $db->limit_calls);
+		$this->assertSame(
+			array(array('users', array('email' => 'new@example.com'))),
+			$db->get_where_calls
+		);
+
+		$db->row_count = 1;
+		$this->assertFalse($this->run_rules($rules, array('email' => 'existing@example.com')));
+		$this->assertSame(
+			array(
+				array('users', array('email' => 'new@example.com')),
+				array('users', array('email' => 'existing@example.com'))
+			),
+			$db->get_where_calls
+		);
+		$errors = $this->form_validation->error_array();
+		$this->assertArrayHasKey('email', $errors);
+		$this->assertNotSame('', $errors['email']);
 	}
 
 	public function test_set_data()
