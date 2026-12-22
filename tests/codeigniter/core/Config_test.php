@@ -152,6 +152,44 @@ class Config_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_base_url_ipv6_server_addr()
+	{
+		$old_config = $this->config->config;
+		$old_server_addr = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : NULL;
+		$old_script_name = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : NULL;
+		$old_script_filename = isset($_SERVER['SCRIPT_FILENAME']) ? $_SERVER['SCRIPT_FILENAME'] : NULL;
+
+		$this->ci_set_config('base_url', '');
+		$_SERVER['SERVER_ADDR'] = '::1';
+		$_SERVER['SCRIPT_NAME'] = '/index.php';
+		$_SERVER['SCRIPT_FILENAME'] = '/var/www/index.php';
+
+		$cls =& $this->ci_core_class('cfg');
+		$this->config = new $cls;
+
+		$this->assertSame('http://[::1]/', $this->config->base_url());
+
+		$this->config->config = $old_config;
+		$_SERVER['SERVER_ADDR'] = $old_server_addr;
+		$_SERVER['SCRIPT_NAME'] = $old_script_name;
+		$_SERVER['SCRIPT_FILENAME'] = $old_script_filename;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_site_url_and_base_url_protocols()
+	{
+		$this->config->set_item('enable_query_strings', FALSE);
+		$this->assertSame('//example.com/index.php/test', $this->config->site_url('test', ''));
+		$this->assertSame('https://example.com/index.php/test', $this->config->site_url('test', 'https'));
+		$this->assertSame('//example.com/index.php', $this->config->site_url('', ''));
+		$this->assertSame('http://example.com/test', $this->config->base_url('test', 'http'));
+		$this->assertSame('//example.com/test', $this->config->base_url('test', ''));
+		$this->assertSame('https://example.com/', $this->config->base_url('', 'https'));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_system_url()
 	{
 		$this->assertEquals($this->cfg['base_url'].'system/', $this->config->system_url());

@@ -458,6 +458,33 @@ class Security_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_xss_clean_decodes_nested_percent_encoded_spaces()
+	{
+		$this->assertSame('hello world', $this->security->xss_clean('hello%25%32%30world'));
+		$this->assertSame('hello world', $this->security->xss_clean('hello%25%32%20%30world'));
+
+		$cleaned = $this->security->xss_clean('%3Cscript%3Ealert(1)%3C/script%3E');
+		$this->assertFalse(strpos($cleaned, '<script>') !== FALSE);
+		$this->assertTrue(strpos($cleaned, '[removed]') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_hash_fallbacks_when_random_bytes_unavailable()
+	{
+		unset($_COOKIE['ci_csrf_cookie']);
+		$security = new Security_test_Fallback_Security();
+
+		$csrf_hash = $security->get_csrf_hash();
+		$xss_hash = $security->xss_hash();
+
+		$this->assertSame(1, preg_match('#^[0-9a-f]{32}$#iS', $csrf_hash));
+		$this->assertSame(1, preg_match('#^[0-9a-f]{32}$#iS', $xss_hash));
+		$this->assertSame($xss_hash, $security->xss_hash());
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _run_csrf_cookie_script(array $config, $legacy = FALSE, array $env = array())
 	{
 		$config += array('log_path' => '', 'log_threshold' => 0);
@@ -763,4 +790,13 @@ PHP;
 		$this->assertStringContains('; httponly', $cookie);
 		$this->assertStringEndsWith('; samesite=strict', $cookie);
 	}
+}
+
+class Security_test_Fallback_Security extends CI_Security {
+
+	public function get_random_bytes($length)
+	{
+		return FALSE;
+	}
+
 }

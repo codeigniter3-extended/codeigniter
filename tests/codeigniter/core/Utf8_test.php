@@ -105,4 +105,38 @@ class Utf8_test extends CI_TestCase {
 		$this->assertSame('keep %0e encoded', $this->utf8->safe_ascii_for_xml('keep %0e encoded'));
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_disabled_and_convert_fallback()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+function log_message(\$level, \$message) { return TRUE; }
+function config_item(\$item) { return \$item === 'charset' ? 'ISO-8859-1' : NULL; }
+define('MB_ENABLED', FALSE);
+define('ICONV_ENABLED', FALSE);
+require BASEPATH.'core/Utf8.php';
+\$utf8 = new CI_Utf8();
+echo json_encode(array(
+	'utf8_enabled' => UTF8_ENABLED,
+	'convert' => \$utf8->convert_to_utf8('abc', 'UTF-8')
+));
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame(
+			array('utf8_enabled' => FALSE, 'convert' => FALSE),
+			json_decode($response['output'], TRUE)
+		);
+	}
+
 }

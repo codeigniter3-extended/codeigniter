@@ -309,6 +309,80 @@ class Loader_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_model_array_and_duplicate_load()
+	{
+		$this->ci_core_class('model');
+
+		$model = 'Loader_array_model';
+		$content = '<?php class '.$model.' extends CI_Model {}';
+		$this->ci_vfs_create($model, $content, $this->ci_app_root, 'models');
+
+		$result = $this->load->model(array($model, $model => 'loader_model_alias'));
+		$this->assertSame($this->load, $result);
+		$this->assertTrue(class_exists($model));
+		$this->ci_assert_object_has_attribute($model, $this->ci_obj);
+		$this->ci_assert_object_has_attribute('loader_model_alias', $this->ci_obj);
+		$this->assertInstanceOf($model, $this->ci_obj->$model);
+		$this->assertInstanceOf($model, $this->ci_obj->loader_model_alias);
+
+		$first = $this->ci_obj->$model;
+		$this->assertSame($this->load, $this->load->model($model));
+		$this->assertSame($first, $this->ci_obj->$model);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_preloaded_library_class()
+	{
+		$this->assertInstanceOf('CI_Loader', $this->load->library('loader_preloaded_lib'));
+		$this->ci_assert_object_has_attribute('loader_preloaded_lib', $this->ci_obj);
+		$this->assertInstanceOf('Loader_preloaded_lib', $this->ci_obj->loader_preloaded_lib);
+
+		$instance = $this->ci_obj->loader_preloaded_lib;
+		$this->assertInstanceOf('CI_Loader', $this->load->library('loader_preloaded_lib'));
+		$this->assertSame($instance, $this->ci_obj->loader_preloaded_lib);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_driver_array_and_empty_driver()
+	{
+		$driver = 'loader_array_driver';
+		$dir = ucfirst($driver);
+		$class = 'CI_'.$dir;
+		$this->ci_vfs_create($dir, '<?php class '.$class.' { }', $this->ci_base_root, 'libraries/'.$dir);
+
+		$this->assertFalse($this->load->driver(''));
+		$this->assertInstanceOf('CI_Loader', $this->load->driver(array($driver => 'loader_driver_alias')));
+		$this->assertTrue(class_exists($class));
+		$this->ci_assert_object_has_attribute('loader_driver_alias', $this->ci_obj);
+		$this->assertInstanceOf($class, $this->ci_obj->loader_driver_alias);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_view_vars_filter_internal_names_and_non_array_input()
+	{
+		$view = 'loader_vars_view';
+		$content = '<?php echo (isset($visible) ? $visible : "missing")."|".(isset($_ci_hidden) ? $_ci_hidden : "filtered");';
+		$this->ci_vfs_create($view, $content, $this->ci_app_root, 'views');
+
+		$from_array = $this->load->view($view, array('visible' => 'ok', '_ci_hidden' => 'secret'), TRUE);
+		$this->assertSame('ok|filtered', $from_array);
+
+		$vars = new stdClass();
+		$vars->visible = 'object-ok';
+		$vars->_ci_hidden = 'secret';
+		$from_object = $this->load->view($view, $vars, TRUE);
+		$this->assertSame('object-ok|filtered', $from_object);
+
+		$this->load->clear_vars();
+		$from_scalar = $this->load->view($view, 'ignored', TRUE);
+		$this->assertSame('missing|filtered', $from_scalar);
+	}
+
+	// --------------------------------------------------------------------
+
 	// public function testDatabase()
 	// {
 	// 	$this->assertInstanceOf('CI_Loader', $this->load->database());
@@ -626,4 +700,7 @@ class Loader_test extends CI_TestCase {
 }
 
 class Loader_existing_plain_class {
+}
+
+class Loader_preloaded_lib {
 }

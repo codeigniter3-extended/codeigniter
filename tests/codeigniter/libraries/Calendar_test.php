@@ -4,6 +4,8 @@ class Calendar_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		require_once SYSTEM_PATH.'helpers/date_helper.php';
+
 		// Required for get_total_days()
 		$this->ci_instance_var('load', $this->getMockBuilder('CI_Loader')->setMethods(array('helper'))->getMock());
 
@@ -278,6 +280,184 @@ class Calendar_test extends CI_TestCase {
 		$this->assertSame('Day {day}', $replacements['cal_cell_no_content']);
 		$this->assertSame('</table>', $replacements['table_close']);
 		$this->assertSame('<td>', $replacements['cal_cell_start']);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _simple_template()
+	{
+		return '{table_open}<table class="custom">{/table_open}'
+			.'{heading_row_start}<tr>{/heading_row_start}'
+			.'{heading_previous_cell}<th>{previous_url}</th>{/heading_previous_cell}'
+			.'{heading_title_cell}<th colspan="{colspan}">{heading}</th>{/heading_title_cell}'
+			.'{heading_next_cell}<th>{next_url}</th>{/heading_next_cell}'
+			.'{heading_row_end}</tr>{/heading_row_end}'
+			.'{week_row_start}<tr>{/week_row_start}'
+			.'{week_day_cell}<td>{week_day}</td>{/week_day_cell}'
+			.'{week_row_end}</tr>{/week_row_end}'
+			.'{cal_row_start}<tr>{/cal_row_start}'
+			.'{cal_cell_start}<td>{/cal_cell_start}'
+			.'{cal_cell_start_today}<td class="today">{/cal_cell_start_today}'
+			.'{cal_cell_start_other}<td class="other">{/cal_cell_start_other}'
+			.'{cal_cell_content}<a href="{content}">{day}</a>{/cal_cell_content}'
+			.'{cal_cell_content_today}<a class="today-link" href="{content}">{day}</a>{/cal_cell_content_today}'
+			.'{cal_cell_no_content}{day}{/cal_cell_no_content}'
+			.'{cal_cell_no_content_today}<strong>{day}</strong>{/cal_cell_no_content_today}'
+			.'{cal_cell_blank}&nbsp;{/cal_cell_blank}'
+			.'{cal_cell_other}{day}{/cal_cell_other}'
+			.'{cal_cell_end}</td>{/cal_cell_end}'
+			.'{cal_cell_end_today}</td>{/cal_cell_end_today}'
+			.'{cal_cell_end_other}</td>{/cal_cell_end_other}'
+			.'{cal_row_end}</tr>{/cal_row_end}'
+			.'{table_close}</table>{/table_close}';
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_next_prev_links()
+	{
+		$this->calendar->template = $this->_simple_template();
+		$this->calendar->initialize(array(
+			'show_next_prev' => TRUE,
+			'next_prev_url' => 'http://example.com/calendar'
+		));
+
+		$output = $this->calendar->generate(2011, 1);
+
+		$this->assertStringContains('<table class="custom">', $output);
+		$this->assertStringContains('<th colspan="5">January&nbsp;2011</th>', $output);
+		$this->assertStringContains('<th>http://example.com/calendar/2010/12</th>', $output);
+		$this->assertStringContains('<th>http://example.com/calendar/2011/02</th>', $output);
+
+		$output = $this->calendar->generate(2011, 12);
+		$this->assertStringContains('<th>http://example.com/calendar/2011/11</th>', $output);
+		$this->assertStringContains('<th>http://example.com/calendar/2012/01</th>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_builds_next_prev_url_from_router()
+	{
+		$this->ci_set_config(array(
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php'
+		));
+		$router = new stdClass();
+		$router->class = 'calendar';
+		$router->method = 'index';
+		$this->ci_instance_var('router', $router);
+
+		$this->calendar->initialize(array('show_next_prev' => TRUE));
+
+		$this->assertSame('http://example.com/index.php/calendar/index', $this->calendar->next_prev_url);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_show_other_days()
+	{
+		$this->calendar->template = $this->_simple_template();
+		$this->calendar->initialize(array('show_other_days' => TRUE));
+
+		$output = $this->calendar->generate(2011, 9);
+
+		$this->assertStringContains(
+			'<td class="other">28</td><td class="other">29</td><td class="other">30</td><td class="other">31</td>',
+			$output
+		);
+		$this->assertStringContains(
+			'<td>25</td><td>26</td><td>27</td><td>28</td><td>29</td><td>30</td><td class="other">1</td>',
+			$output
+		);
+		$this->assertFalse(strpos($output, '<td>&nbsp;</td>') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_highlights_today()
+	{
+		$this->calendar->template = $this->_simple_template();
+		$year = date('Y');
+		$month = date('m');
+		$day = date('j');
+
+		$output = $this->calendar->generate($year, $month, array($day => 'today-url'));
+		$this->assertStringContains(
+			'<a class="today-link" href="today-url">'.$day.'</a>',
+			$output
+		);
+
+		$output = $this->calendar->generate($year, $month);
+		$this->assertSame(1, substr_count($output, '<strong>'.$day.'</strong>'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_custom_start_day_and_short_names()
+	{
+		$this->calendar->template = $this->_simple_template();
+		$this->calendar->initialize(array(
+			'month_type' => 'short',
+			'day_type' => 'short',
+			'start_day' => 'monday'
+		));
+
+		$output = $this->calendar->generate(2011, 9);
+
+		$this->assertStringContains('<th colspan="7">Sep&nbsp;2011</th>', $output);
+		$this->assertStringContains(
+			'<td>Mon</td><td>Tue</td><td>Wed</td><td>Thu</td><td>Fri</td><td>Sat</td><td>Sun</td>',
+			$output
+		);
+		$this->assertStringContains(
+			'<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>1</td><td>2</td><td>3</td><td>4</td>',
+			$output
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_generate_year_month_aliases_and_adjustments()
+	{
+		$this->calendar->template = $this->_simple_template();
+
+		$this->assertStringContains('<th colspan="7">September&nbsp;2001</th>', $this->calendar->generate('1', '9'));
+		$this->assertStringContains('<th colspan="7">September&nbsp;2011</th>', $this->calendar->generate('11', '9'));
+		$this->assertStringContains('<th colspan="7">January&nbsp;2012</th>', $this->calendar->generate(2011, 13));
+		$this->assertStringContains('<th colspan="7">December&nbsp;2010</th>', $this->calendar->generate(2011, '00'));
+		$this->assertStringContains(
+			'<th colspan="7">'.date('F').'&nbsp;'.date('Y').'</th>',
+			$this->calendar->generate()
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_month_and_day_names_use_language_lines()
+	{
+		$map = array(
+			'cal_january' => 'Janvier',
+			'cal_jan' => 'Janv',
+			'cal_su' => 'Di',
+			'cal_mo' => 'Lu'
+		);
+		$lang = $this->getMockBuilder('CI_Lang')->setMethods(array('load', 'line'))->getMock();
+		$lang->expects($this->any())->method('line')->will($this->returnCallback(
+			function ($line) use ($map)
+			{
+				return isset($map[$line]) ? $map[$line] : FALSE;
+			}
+		));
+		$this->ci_instance_var('lang', $lang);
+		$calendar = new CI_Calendar();
+
+		$this->assertSame('Janvier', $calendar->get_month_name('01'));
+		$calendar->month_type = 'short';
+		$this->assertSame('Janv', $calendar->get_month_name('01'));
+		$this->assertSame(
+			array('Di', 'Lu', 'Tu', 'We', 'Th', 'Fr', 'Sa'),
+			$calendar->get_day_names()
+		);
 	}
 
 }

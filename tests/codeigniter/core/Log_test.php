@@ -114,4 +114,99 @@ class Log_test extends CI_TestCase {
 		$this->assertSame(0, substr_count($final_contents, 'Ignored info'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_write_log_handles_unavailable_targets()
+	{
+		$path_file = tempnam(sys_get_temp_dir(), 'ci_log_file_');
+		$this->ci_set_config(array(
+			'log_path' => $path_file,
+			'log_threshold' => 4,
+			'log_date_format' => '',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$disabled = new CI_Log();
+		$disabled_result = $disabled->write_log('error', 'Disabled message');
+		@unlink($path_file);
+
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_log_fail_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$blocking_path = $dir.'log-'.date('Y-m-d').'.php';
+		mkdir($blocking_path);
+		$this->ci_set_config(array(
+			'log_path' => $dir,
+			'log_threshold' => 4,
+			'log_date_format' => '',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$unwritable = new CI_Log();
+		$fopen_result = $unwritable->write_log('error', 'Cannot open');
+
+		@rmdir($blocking_path);
+		@rmdir($dir);
+
+		$this->assertFalse($disabled_result);
+		$this->assertFalse($fopen_result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_log_microsecond_date_format()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_log_micro_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+
+		$this->ci_set_config(array(
+			'log_path' => $dir,
+			'log_threshold' => 4,
+			'log_date_format' => 'Y-m-d H:i:s.u',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$log = new CI_Log();
+		$result = $log->write_log('info', 'Micro message');
+
+		$file = $dir.'log-'.date('Y-m-d').'.php';
+		$contents = file_exists($file) ? file_get_contents($file) : '';
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertTrue($result);
+		$this->assertSame(
+			1,
+			preg_match('/INFO - \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6} --> Micro message/', $contents)
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_byte_safe_string_helpers_with_mbstring_overload()
+	{
+		if ( ! extension_loaded('mbstring'))
+		{
+			$this->markTestSkipped('mbstring extension is not available.');
+		}
+
+		$property = new ReflectionProperty('CI_Log', 'func_overload');
+		$property->setAccessible(TRUE);
+		$old = $property->getValue(NULL);
+
+		$strlen = new ReflectionMethod('CI_Log', 'strlen');
+		$strlen->setAccessible(TRUE);
+		$substr = new ReflectionMethod('CI_Log', 'substr');
+		$substr->setAccessible(TRUE);
+
+		$property->setValue(NULL, TRUE);
+		$length = $strlen->invoke(NULL, 'abcdef');
+		$full = $substr->invoke(NULL, 'abcdef', 2);
+		$partial = $substr->invoke(NULL, 'abcdef', 0, 3);
+		$property->setValue(NULL, $old);
+
+		$this->assertSame(6, $length);
+		$this->assertSame('cdef', $full);
+		$this->assertSame('abc', $partial);
+	}
+
 }

@@ -102,6 +102,55 @@ class Lang_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_load_multiple_files_successfully()
+	{
+		$this->ci_vfs_clone(array(
+			'system/language/english/profiler_lang.php',
+			'system/language/english/date_lang.php'
+		));
+
+		$result = $this->lang->load(array('profiler', 'date'), 'english');
+
+		$this->assertNull($result);
+		$this->assertSame('URI STRING', $this->lang->language['profiler_uri_string']);
+		$this->assertSame('Year', $this->lang->language['date_year']);
+		$this->assertSame('english', $this->lang->is_loaded['profiler_lang.php']);
+		$this->assertSame('english', $this->lang->is_loaded['date_lang.php']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_load_package_override_language_file()
+	{
+		$this->ci_vfs_create(
+			'date_lang',
+			'<?php $lang = array("date_year" => "Package Year");',
+			NULL,
+			'package/language/english'
+		);
+		$package_path = rtrim($this->ci_vfs_path('package'), '/').'/';
+
+		$this->ci_vfs_clone('system/language/english/date_lang.php');
+		$loader = $this->getMockBuilder('CI_Loader')->setMethods(array('get_package_paths'))->getMock();
+		$loader->expects($this->once())->method('get_package_paths')->with(TRUE)->will($this->returnValue(array(BASEPATH, $package_path)));
+		$this->ci_instance_var('load', $loader);
+
+		$this->assertTrue($this->lang->load('date', 'english'));
+		$this->assertSame('Package Year', $this->lang->language['date_year']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_load_empty_language_file_without_return()
+	{
+		$this->ci_vfs_create('empty_lang', '<?php // no data', NULL, 'system/language/english');
+
+		$this->assertNull($this->lang->load('empty', 'english'));
+		$this->assertFalse(isset($this->lang->is_loaded['empty_lang.php']));
+	}
+
+	// --------------------------------------------------------------------
+
 	/**
 	 * @depends	test_load
 	 */

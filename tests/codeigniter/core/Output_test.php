@@ -470,6 +470,166 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_get_header_returns_null_when_headers_exist_but_do_not_match()
+	{
+		$this->output->set_header('X-First: one');
+		$this->assertNull($this->output->get_header('X-Missing'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cache_query_string_write_and_display()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_qs_write_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'search/results';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => TRUE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+		$this->output->cache(10);
+
+		$_SERVER['QUERY_STRING'] = 'q=cats&page=2';
+		$this->output->_write_cache('Scalar query body');
+		$scalar_file = $dir.md5($prefix.'search/results?q=cats&page=2');
+
+		$cfg = new CI_TestConfig();
+		$cfg->config = array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => TRUE
+		);
+		$this->output->cache_expiration = 0;
+		$this->output->cache_header_calls = array();
+		ob_start();
+		$scalar_result = $this->output->_display_cache($cfg, $uri);
+		$scalar_displayed = ob_get_clean();
+
+		$_GET = array('q' => 'cats', 'page' => '2', 'ignored' => 'yes');
+		$uri->uri_string = 'search/filtered';
+		$this->ci_set_config('cache_query_string', array('q'));
+		$cfg->config['cache_query_string'] = array('q');
+		$array_file = $dir.md5($prefix.'search/filtered?q=cats');
+		$this->output->cache(10);
+		$this->output->_write_cache('Array query body');
+		$this->output->cache_expiration = 0;
+		ob_start();
+		$array_result = $this->output->_display_cache($cfg, $uri);
+		$array_displayed = ob_get_clean();
+
+		unset($_SERVER['QUERY_STRING']);
+		$_GET = array();
+		@unlink($scalar_file);
+		@unlink($array_file);
+		@rmdir($dir);
+
+		$this->assertTrue($scalar_result);
+		$this->assertSame('Scalar query body', $scalar_displayed);
+		$this->assertTrue($array_result);
+		$this->assertSame('Array query body', $array_displayed);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_cache_with_output_compression()
+	{
+		if ( ! extension_loaded('zlib'))
+		{
+			$this->markTestSkipped('zlib extension is not available.');
+		}
+
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_gzip_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'compressed/page';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8',
+			'compress_output' => TRUE
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$output = new Output_test_Output();
+		$output->cache(10);
+		$output->_write_cache('Compressed body');
+
+		$file = $dir.md5($prefix.'compressed/page');
+		$content = file_exists($file) ? file_get_contents($file) : '';
+		$separator = strpos($content, 'ENDCI--->');
+		$info = $separator === FALSE ? FALSE : unserialize(substr($content, 0, $separator));
+		$payload = $separator === FALSE ? '' : substr($content, $separator + strlen('ENDCI--->'));
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertTrue(is_array($info));
+		$this->assertSame("\x1f\x8b", substr($payload, 0, 2));
+		$this->assertSame('Compressed body', gzinflate(substr($payload, 10, -8)));
+		$this->assertSame('Content-Type: text/html; charset=UTF-8', $info['headers'][0][0]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_decompresses_cached_output_without_controller()
+	{
+		if ( ! extension_loaded('zlib'))
+		{
+			$this->markTestSkipped('zlib extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) { return TRUE; }
+function &get_mimes() { static \$mimes = array(); return \$mimes; }
+function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }
+function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }
+class Output_test_Benchmark { public function elapsed_time(\$a, \$b) { return '0.001'; } }
+function &load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	static \$objects = array();
+	if ( ! isset(\$objects[\$class]))
+	{
+		\$objects[\$class] = (\$class === 'Benchmark') ? new Output_test_Benchmark() : new stdClass();
+	}
+	return \$objects[\$class];
+}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Output.php';
+\$output = new CI_Output();
+\$output->parse_exec_vars = FALSE;
+\$output->_display(gzencode('Decompressed body'));
+PHP;
+
+		$response = $this->run_php_cgi($script, array('HTTP_ACCEPT_ENCODING' => ''));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('Decompressed body', $response['body']);
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _run_cache_header_script($if_modified_since = NULL)
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

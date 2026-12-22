@@ -233,6 +233,70 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_show_php_error_and_exception_use_custom_views_path()
+	{
+		$dir = $this->ci_vfs_mkdir('custom_errors_php');
+		$this->ci_vfs_create(
+			'error_php',
+			'<?php echo "PHP|".$severity."|".$message."|".$filepath."|".$line;',
+			$dir,
+			'html'
+		);
+		$this->ci_vfs_create(
+			'error_exception',
+			'<?php echo "EX|".$message."|".get_class($exception);',
+			$dir,
+			'html'
+		);
+		$this->ci_set_config('error_views_path', $dir->url().'/');
+
+		$exceptions = new CI_Exceptions();
+
+		ob_start();
+		$exceptions->show_php_error(E_USER_WARNING, 'Bad', '/var/www/app/file.php', 42);
+		$php_error = ob_get_clean();
+		$this->assertSame('PHP|User Warning|Bad|app/file.php|42', $php_error);
+
+		ob_start();
+		$exceptions->show_exception(new RuntimeException('Custom boom'));
+		$exception = ob_get_clean();
+		$this->assertSame('EX|Custom boom|RuntimeException', $exception);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_nested_output_buffers_are_flushed()
+	{
+		$base_level = ob_get_level();
+		$exceptions = new CI_Exceptions();
+		$this->assertSame($base_level, $exceptions->ob_level);
+
+		ob_start();
+		ob_start();
+		$error = $exceptions->show_error('Nested Heading', 'Nested Message');
+		$after_error_level = ob_get_level();
+		ob_end_clean();
+		$this->assertSame($base_level, ob_get_level());
+		$this->assertStringContains('<h1>Nested Heading</h1>', $error);
+		$this->assertSame($base_level + 1, $after_error_level);
+
+		ob_start();
+		ob_start();
+		$exceptions->show_exception(new Exception('Nested exception'));
+		$exception = ob_get_clean();
+		$this->assertSame($base_level, ob_get_level());
+		$this->assertStringContains('Nested exception', $exception);
+
+		ob_start();
+		ob_start();
+		$exceptions->show_php_error(E_WARNING, 'Nested warning', '/tmp/file.php', 8);
+		$php_error = ob_get_clean();
+		$this->assertSame($base_level, ob_get_level());
+		$this->assertStringContains('Nested warning', $php_error);
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _run_script($script, $args = array())
 	{
 		$response = $this->run_php_cli($script, $args);
