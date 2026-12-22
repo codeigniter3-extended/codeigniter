@@ -1,0 +1,722 @@
+<?php
+
+class Image_lib_test_Lang {
+
+	public $loaded = array();
+	public $lines = array();
+
+	public function load($file)
+	{
+		$this->loaded[] = $file;
+		return $this;
+	}
+
+	public function line($line)
+	{
+		return isset($this->lines[$line]) ? $this->lines[$line] : FALSE;
+	}
+}
+
+class Image_lib_test extends CI_TestCase {
+
+	protected $img;
+	protected $lang;
+	protected $ci;
+	protected $dir;
+	protected $gif;
+	protected $gif_data = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+	public function set_up()
+	{
+		$this->ci = $this->ci_instance();
+		$this->lang = new Image_lib_test_Lang();
+		$this->ci->lang = $this->lang;
+
+		$this->dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_image_lib_'.uniqid('', TRUE);
+		mkdir($this->dir, 0777, TRUE);
+		$this->gif = $this->dir.'/sample.gif';
+		file_put_contents($this->gif, base64_decode($this->gif_data));
+
+		$this->img = new CI_Image_lib();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function tear_down()
+	{
+		if (is_dir($this->dir))
+		{
+			foreach (glob($this->dir.'/*') as $file)
+			{
+				@unlink($file);
+			}
+
+			@rmdir($this->dir);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _get_property($object, $property)
+	{
+		$reflection = new ReflectionClass($object);
+		$property = $reflection->getProperty($property);
+		$property->setAccessible(TRUE);
+		return $property->getValue($object);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _set_property($object, $property, $value)
+	{
+		$reflection = new ReflectionClass($object);
+		$property = $reflection->getProperty($property);
+		$property->setAccessible(TRUE);
+		$property->setValue($object, $value);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _make_png($filename, $width, $height)
+	{
+		$im = imagecreatetruecolor($width, $height);
+		$white = imagecolorallocate($im, 255, 255, 255);
+		$red = imagecolorallocate($im, 255, 0, 0);
+		imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $white);
+		imagefilledrectangle($im, 0, 0, max(0, (int) ($width / 2) - 1), $height - 1, $red);
+		imagepng($im, $filename);
+		imagedestroy($im);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_defaults_and_clear()
+	{
+		$img = new CI_Image_lib();
+
+		$this->assertSame('gd2', $img->image_library);
+		$this->assertSame('', $img->source_image);
+		$this->assertSame(90, $img->quality);
+		$this->assertFalse($img->create_thumb);
+		$this->assertSame('_thumb', $img->thumb_marker);
+		$this->assertTrue($img->maintain_ratio);
+		$this->assertSame('auto', $img->master_dim);
+		$this->assertSame('text', $img->wm_type);
+		$this->assertSame(17, $img->wm_font_size);
+		$this->assertSame('B', $img->wm_vrt_alignment);
+		$this->assertSame('C', $img->wm_hor_alignment);
+		$this->assertSame('#ffffff', $this->_get_property($img, 'wm_font_color'));
+		$this->assertSame('', $this->_get_property($img, 'wm_shadow_color'));
+		$this->assertSame(50, $img->wm_opacity);
+		$this->assertSame(array(), $img->error_msg);
+
+		$img->image_library = 'imagemagick';
+		$img->source_image = 'source.jpg';
+		$img->new_image = 'dest.jpg';
+		$img->width = 100;
+		$img->height = 50;
+		$img->quality = 50;
+		$img->create_thumb = TRUE;
+		$img->thumb_marker = '_small';
+		$img->maintain_ratio = FALSE;
+		$img->master_dim = 'width';
+		$img->dynamic_output = TRUE;
+		$img->rotation_angle = 90;
+		$img->x_axis = 5;
+		$img->y_axis = 6;
+		$img->wm_text = 'watermark';
+		$img->wm_type = 'overlay';
+		$img->wm_font_size = 10;
+		$img->wm_vrt_alignment = 'T';
+		$img->wm_hor_alignment = 'L';
+		$this->_set_property($img, 'wm_font_color', '#000000');
+		$this->_set_property($img, 'wm_shadow_color', '#333333');
+		$img->wm_opacity = 10;
+		$img->create_fnc = 'imagecreate';
+		$img->copy_fnc = 'imagecopyresized';
+		$img->set_error('old_error');
+
+		$img->clear();
+
+		$this->assertSame('gd2', $img->image_library);
+		$this->assertSame('', $img->source_image);
+		$this->assertSame('', $img->new_image);
+		$this->assertSame('', $img->width);
+		$this->assertSame('', $img->height);
+		$this->assertSame(90, $img->quality);
+		$this->assertFalse($img->create_thumb);
+		$this->assertSame('_thumb', $img->thumb_marker);
+		$this->assertTrue($img->maintain_ratio);
+		$this->assertSame('auto', $img->master_dim);
+		$this->assertFalse($img->dynamic_output);
+		$this->assertSame('', $img->rotation_angle);
+		$this->assertSame('', $img->x_axis);
+		$this->assertSame('', $img->y_axis);
+		$this->assertSame('', $img->wm_text);
+		$this->assertSame('text', $img->wm_type);
+		$this->assertSame(17, $img->wm_font_size);
+		$this->assertSame('B', $img->wm_vrt_alignment);
+		$this->assertSame('C', $img->wm_hor_alignment);
+		$this->assertSame('#ffffff', $this->_get_property($img, 'wm_font_color'));
+		$this->assertSame('', $this->_get_property($img, 'wm_shadow_color'));
+		$this->assertSame(50, $img->wm_opacity);
+		$this->assertSame('imagecreatetruecolor', $img->create_fnc);
+		$this->assertSame('imagecopyresampled', $img->copy_fnc);
+		$this->assertSame(array(), $img->error_msg);
+		$this->assertFalse($this->_get_property($img, 'wm_use_drop_shadow'));
+		$this->assertFalse($img->wm_use_truetype);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_requires_source_image()
+	{
+		$result = $this->img->initialize(array(
+			'width' => 'not-a-number',
+			'unknown_property' => 'ignored'
+		));
+
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_source_image_required'), $this->img->error_msg);
+		$this->assertSame('', $this->img->width);
+		$this->assertFalse(property_exists($this->img, 'unknown_property'));
+		$this->assertSame(array('imglib'), $this->lang->loaded);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_rejects_missing_source_file()
+	{
+		$result = $this->img->initialize(array(
+			'source_image' => $this->dir.'/does-not-exist.gif'
+		));
+
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_invalid_path'), $this->img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_sets_image_properties_and_destinations()
+	{
+		$img = new CI_Image_lib();
+		$result = $img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => 'copy.gif',
+			'width' => '1',
+			'height' => '2',
+			'quality' => '85%',
+			'create_thumb' => TRUE,
+			'thumb_marker' => '_thumb',
+			'wm_font_color' => '#abc',
+			'wm_shadow_color' => '#123456',
+			'wm_text' => 'Hi',
+			'x_axis' => 'not-numeric',
+			'y_axis' => '5',
+			'maintain_ratio' => FALSE
+		));
+
+		$this->assertTrue($result);
+		$this->assertSame('sample.gif', $img->source_image);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR, $img->source_folder);
+		$this->assertSame('copy.gif', $img->dest_image);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR, $img->dest_folder);
+		$this->assertSame('copy_thumb.gif', basename($img->full_dst_path));
+		$this->assertSame('1', $img->width);
+		$this->assertSame('2', $img->height);
+		$this->assertSame('85', $img->quality);
+		$this->assertSame('_thumb', $img->thumb_marker);
+		$this->assertSame('#aabbcc', $this->_get_property($img, 'wm_font_color'));
+		$this->assertSame('#123456', $this->_get_property($img, 'wm_shadow_color'));
+		$this->assertSame('Hi', $img->wm_text);
+		$this->assertSame(0, $img->x_axis);
+		$this->assertSame('5', $img->y_axis);
+		$this->assertSame(1, $img->orig_width);
+		$this->assertSame(1, $img->orig_height);
+		$this->assertSame(1, $img->image_type);
+		$this->assertSame('image/gif', $img->mime_type);
+		$this->assertTrue($this->_get_property($img, 'wm_use_drop_shadow'));
+		$this->assertFalse($img->wm_use_truetype);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_defaults_dimensions_quality_and_thumb_marker()
+	{
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array('source_image' => $this->gif)));
+
+		$this->assertSame(1, $img->width);
+		$this->assertSame(1, $img->height);
+		$this->assertSame('90', $img->quality);
+		$this->assertSame('', $img->thumb_marker);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR.'sample.gif', $img->full_dst_path);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'quality' => 'invalid'
+		)));
+		$this->assertSame(90, $img->quality);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'quality' => ''
+		)));
+		$this->assertSame(90, $img->quality);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'create_thumb' => TRUE,
+			'thumb_marker' => ''
+		)));
+		$this->assertSame('', $img->thumb_marker);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_handles_destination_paths_and_watermark_paths()
+	{
+		$overlay = $this->dir.'/overlay.gif';
+		copy($this->gif, $overlay);
+		$font = $this->dir.'/font.ttf';
+		file_put_contents($font, 'fake-font');
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/renamed.png',
+			'wm_overlay_path' => $overlay,
+			'wm_font_path' => $font,
+			'maintain_ratio' => FALSE
+		)));
+
+		$this->assertSame('renamed.png', $img->dest_image);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR, $img->dest_folder);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR.'renamed.png', $img->full_dst_path);
+		$this->assertSame(str_replace('\\', '/', realpath($overlay)), $img->wm_overlay_path);
+		$this->assertSame(str_replace('\\', '/', realpath($font)), $img->wm_font_path);
+		$this->assertTrue($img->wm_use_truetype);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertSame('sample.gif', $img->dest_image);
+		$this->assertSame(rtrim($this->dir, '/\\').DIRECTORY_SEPARATOR.'sample.gif', $img->full_dst_path);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_resets_drop_shadow_when_color_is_empty()
+	{
+		$img = new CI_Image_lib();
+		$property = new ReflectionProperty($img, 'wm_use_drop_shadow');
+		$property->setAccessible(TRUE);
+		$property->setValue($img, TRUE);
+
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'wm_shadow_color' => ''
+		)));
+		$this->assertFalse($this->_get_property($img, 'wm_use_drop_shadow'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_image_properties()
+	{
+		$img = new CI_Image_lib();
+		$img->full_src_path = $this->gif;
+
+		$this->assertTrue($img->get_image_properties());
+		$this->assertSame(1, $img->orig_width);
+		$this->assertSame(1, $img->orig_height);
+		$this->assertSame(1, $img->image_type);
+		$this->assertSame('image/gif', $img->mime_type);
+
+		$result = $img->get_image_properties($this->gif, TRUE);
+		$size = getimagesize($this->gif);
+		$this->assertSame(array(
+			'width' => 1,
+			'height' => 1,
+			'image_type' => 1,
+			'size_str' => $size[3],
+			'mime_type' => 'image/gif'
+		), $result);
+
+		$result = $img->get_image_properties($this->gif, TRUE);
+		$img->error_msg = array();
+		$this->assertFalse($img->get_image_properties($this->dir.'/missing.gif', TRUE));
+		$this->assertSame(array('imglib_invalid_path'), $img->error_msg);
+		$this->assertNotEmpty($result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_explode_name()
+	{
+		$this->assertSame(
+			array('ext' => '.jpg', 'name' => 'my.cool'),
+			$this->img->explode_name('my.cool.jpg')
+		);
+		$this->assertSame(
+			array('ext' => FALSE, 'name' => 'filename'),
+			$this->img->explode_name('filename')
+		);
+		$this->assertSame(
+			array('ext' => '.gz', 'name' => 'path/to/file.tar'),
+			$this->img->explode_name('path/to/file.tar.gz')
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_size_calculator()
+	{
+		$this->assertNull($this->img->size_calculator('not-an-array'));
+
+		$this->assertSame(
+			array('width' => 100, 'height' => 50, 'new_width' => 50.0, 'new_height' => 25),
+			$this->img->size_calculator(array(
+				'width' => 100,
+				'height' => 50,
+				'new_width' => 0,
+				'new_height' => 25
+			))
+		);
+
+		$this->assertSame(
+			array('width' => 100, 'height' => 50, 'new_width' => 50, 'new_height' => 25.0),
+			$this->img->size_calculator(array(
+				'width' => 100,
+				'height' => 50,
+				'new_width' => 50,
+				'new_height' => 0
+			))
+		);
+
+		$vals = $this->img->size_calculator(array(
+			'width' => 100,
+			'height' => 75,
+			'new_width' => 0,
+			'new_height' => 10
+		));
+		$this->assertSame(14.0, $vals['new_width']);
+
+		$this->assertSame(
+			array('height' => 50, 'new_width' => 0, 'new_height' => 0, 'width' => 0),
+			$this->img->size_calculator(array('height' => 50))
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_reproportion()
+	{
+		$img = new CI_Image_lib();
+		$img->orig_width = 100;
+		$img->orig_height = 50;
+		$img->width = 100;
+		$img->height = 0;
+		$img->maintain_ratio = TRUE;
+
+		$img->image_reproportion();
+		$this->assertSame('width', $img->master_dim);
+		$this->assertSame(100, $img->width);
+		$this->assertSame(50, $img->height);
+
+		$img = new CI_Image_lib();
+		$img->orig_width = 100;
+		$img->orig_height = 50;
+		$img->width = 0;
+		$img->height = 25;
+		$img->maintain_ratio = TRUE;
+
+		$img->image_reproportion();
+		$this->assertSame('height', $img->master_dim);
+		$this->assertSame(50, $img->width);
+		$this->assertSame(25, $img->height);
+
+		$img = new CI_Image_lib();
+		$img->orig_width = 100;
+		$img->orig_height = 50;
+		$img->width = 100;
+		$img->height = 40;
+		$img->maintain_ratio = TRUE;
+
+		$img->image_reproportion();
+		$this->assertSame('height', $img->master_dim);
+		$this->assertSame(80, $img->width);
+		$this->assertSame(40, $img->height);
+
+		$img = new CI_Image_lib();
+		$img->orig_width = 100;
+		$img->orig_height = 50;
+		$img->width = 0;
+		$img->height = 30;
+		$img->master_dim = 'width';
+		$img->image_reproportion();
+		$this->assertSame(0, $img->width);
+		$this->assertSame(30, $img->height);
+
+		$img = new CI_Image_lib();
+		$img->orig_width = 0;
+		$img->orig_height = 50;
+		$img->width = 10;
+		$img->height = 10;
+		$img->image_reproportion();
+		$this->assertSame(10, $img->width);
+		$this->assertSame(10, $img->height);
+
+		$img = new CI_Image_lib();
+		$img->orig_width = 100;
+		$img->orig_height = 50;
+		$img->width = 'abc';
+		$img->height = 'def';
+		$img->image_reproportion();
+		$this->assertSame('abc', $img->width);
+		$this->assertSame('def', $img->height);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_loaded_and_gd_version()
+	{
+		if (extension_loaded('gd'))
+		{
+			$this->assertTrue($this->img->gd_loaded());
+		}
+
+		if (function_exists('gd_info'))
+		{
+			$info = gd_info();
+			$expected = preg_replace('/\D/', '', $info['GD Version']);
+			$this->assertSame($expected, $this->img->gd_version());
+		}
+		else
+		{
+			$this->assertFalse($this->img->gd_version());
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_error_and_display_errors()
+	{
+		$this->assertSame('', $this->img->display_errors());
+
+		$this->img->set_error('imglib_invalid_path');
+		$this->img->set_error(array('imglib_gd_required', 'custom_error'));
+		$this->assertSame(
+			array('imglib_invalid_path', 'imglib_gd_required', 'custom_error'),
+			$this->img->error_msg
+		);
+		$this->assertSame(
+			'<p>imglib_invalid_path</p><p>imglib_gd_required</p><p>custom_error</p>',
+			$this->img->display_errors()
+		);
+
+		$this->img->error_msg = array();
+		$this->lang->lines['mapped_error'] = 'Mapped Error Message';
+		$this->img->set_error('mapped_error');
+		$this->assertSame(array('Mapped Error Message'), $this->img->error_msg);
+
+		$this->img->error_msg = array();
+		$this->img->set_error(array('mapped_error', 'unknown_error'));
+		$this->assertSame(array('Mapped Error Message', 'unknown_error'), $this->img->error_msg);
+		$this->assertSame(
+			'<div>Mapped Error Message</div><div>unknown_error</div>',
+			$this->img->display_errors('<div>', '</div>')
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_create_and_save_reject_unsupported_type()
+	{
+		$img = new CI_Image_lib();
+		$img->image_type = 99;
+		$img->full_src_path = $this->gif;
+
+		$this->assertFalse($img->image_create_gd());
+		$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+
+		if (function_exists('imagecreatetruecolor'))
+		{
+			$resource = imagecreatetruecolor(1, 1);
+			$img->error_msg = array();
+			$img->full_dst_path = $this->dir.'/unsupported.out';
+			$this->assertFalse($img->image_save_gd($resource));
+			$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+			imagedestroy($resource);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_resize_preserves_ratio_and_supports_explicit_dimensions()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/source.png';
+		$this->_make_png($source, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/resized.png',
+			'width' => 2,
+			'maintain_ratio' => TRUE,
+			'create_thumb' => FALSE
+		)));
+		$this->assertSame(2, $img->width);
+		$this->assertSame(2, $img->height);
+		$this->assertTrue($img->resize());
+
+		$resized = $this->dir.'/resized.png';
+		$this->assertTrue(file_exists($resized));
+		$size = getimagesize($resized);
+		$this->assertSame(2, $size[0]);
+		$this->assertSame(2, $size[1]);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wide.png',
+			'width' => 2,
+			'height' => 1,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->resize());
+		$size = getimagesize($this->dir.'/wide.png');
+		$this->assertSame(2, $size[0]);
+		$this->assertSame(1, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_crop()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/crop_source.png';
+		$this->_make_png($source, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/cropped.png',
+			'width' => 2,
+			'height' => 3,
+			'x_axis' => 1,
+			'y_axis' => 0,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->crop());
+
+		$cropped = $this->dir.'/cropped.png';
+		$this->assertTrue(file_exists($cropped));
+		$size = getimagesize($cropped);
+		$this->assertSame(2, $size[0]);
+		$this->assertSame(3, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_rotate_and_mirror()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng') OR ! function_exists('imagerotate'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/rotate_source.png';
+		$this->_make_png($source, 4, 2);
+
+		$img = new CI_Image_lib();
+		$this->assertFalse($img->rotate());
+		$this->assertSame(array('imglib_rotation_angle_required'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/rotated.png',
+			'maintain_ratio' => FALSE
+		)));
+		$img->rotation_angle = '';
+		$img->error_msg = array();
+		$this->assertFalse($img->rotate());
+		$this->assertSame(array('imglib_rotation_angle_required'), $img->error_msg);
+
+		$img->rotation_angle = 90;
+		$this->assertTrue($img->rotate());
+		$rotated = $this->dir.'/rotated.png';
+		$this->assertTrue(file_exists($rotated));
+		$size = getimagesize($rotated);
+		$this->assertSame(2, $size[0]);
+		$this->assertSame(4, $size[1]);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/mirrored.png',
+			'rotation_angle' => 'hor',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->rotate());
+		$mirrored = $this->dir.'/mirrored.png';
+		$this->assertTrue(file_exists($mirrored));
+		$size = getimagesize($mirrored);
+		$this->assertSame(4, $size[0]);
+		$this->assertSame(2, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_text_watermark()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng') OR ! function_exists('imagestring'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/wm_source.png';
+		$this->_make_png($source, 20, 20);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/watermarked.png',
+			'wm_text' => 'Hi',
+			'wm_font_size' => 1,
+			'wm_type' => 'text',
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->watermark());
+		$this->assertTrue(file_exists($this->dir.'/watermarked.png'));
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/watermarked-missing-font.png',
+			'wm_text' => 'Hi',
+			'wm_font_path' => $this->dir.'/missing-font.ttf',
+			'maintain_ratio' => FALSE
+		)));
+		$img->error_msg = array();
+		$img->wm_use_truetype = TRUE;
+		$this->assertFalse($img->text_watermark());
+		$this->assertSame(array('imglib_missing_font'), $img->error_msg);
+	}
+}
