@@ -1,0 +1,247 @@
+<?php
+
+class Exceptions_test extends CI_TestCase {
+
+	public function set_up()
+	{
+		foreach (array('error_general', 'error_404', 'error_exception', 'error_php') as $view)
+		{
+			$this->ci_vfs_clone('application/views/errors/html/'.$view.'.php');
+		}
+
+		$this->ci_set_config('error_views_path', '');
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_error_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+		$this->assertSame(ob_get_level(), $exceptions->ob_level);
+
+		$level = ob_get_level();
+		$output = $exceptions->show_error('My Heading', 'My Message');
+
+		$this->assertSame($level, ob_get_level());
+		$this->assertStringContains('<h1>My Heading</h1>', $output);
+		$this->assertStringContains('<p>My Message</p>', $output);
+
+		$output = $exceptions->show_error('Array Heading', array('First', 'Second'), 'error_404', 404);
+		$this->assertStringContains('<h1>Array Heading</h1>', $output);
+		$this->assertStringContains('<p>First</p><p>Second</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_error_uses_custom_views_path()
+	{
+		$dir = $this->ci_vfs_mkdir('custom_errors');
+		$this->ci_vfs_create(
+			'error_general',
+			'<?php echo "CUSTOM|".$heading."|".$message;',
+			$dir,
+			'html'
+		);
+		$this->ci_set_config('error_views_path', $dir->url().'/');
+
+		$exceptions = new CI_Exceptions();
+		$output = $exceptions->show_error('Head', array('A', 'B'));
+
+		$this->assertSame('CUSTOM|Head|<p>A</p><p>B</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_exception_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+
+		ob_start();
+		$exceptions->show_exception(new Exception('Boom'));
+		$output = ob_get_clean();
+
+		$this->assertStringContains('An uncaught Exception was encountered', $output);
+		$this->assertStringContains('<p>Type: Exception</p>', $output);
+		$this->assertStringContains('<p>Message: Boom</p>', $output);
+
+		ob_start();
+		$exceptions->show_exception(new Exception(''));
+		$output = ob_get_clean();
+
+		$this->assertStringContains('<p>Message: (null)</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_php_error_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+
+		ob_start();
+		$exceptions->show_php_error(E_USER_WARNING, 'Bad thing', '/var/www/app/file.php', 77);
+		$output = ob_get_clean();
+
+		$this->assertStringContains('<p>Severity: User Warning</p>', $output);
+		$this->assertStringContains('Bad thing', $output);
+		$this->assertStringContains('<p>Filename: app/file.php</p>', $output);
+		$this->assertStringContains('<p>Line Number: 77</p>', $output);
+
+		ob_start();
+		$exceptions->show_php_error(777, 'Other thing', 'file.php', 5);
+		$output = ob_get_clean();
+
+		$this->assertStringContains('<p>Severity: 777</p>', $output);
+		$this->assertStringContains('<p>Filename: file.php</p>', $output);
+		$this->assertStringContains('<p>Line Number: 5</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_log_exception_and_cli_outputs()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+function is_cli()
+{
+    return isset(\$GLOBALS['argv'][1]) && \$GLOBALS['argv'][1] === 'cli';
+}
+function config_item(\$item)
+{
+    return NULL;
+}
+function log_message(\$level, \$message)
+{
+    fwrite(STDERR, \$level.': '.\$message."\\n");
+    return TRUE;
+}
+function set_status_header(\$code = 200, \$text = '')
+{
+    fwrite(STDERR, 'STATUS: '.\$code."\\n");
+    return TRUE;
+}
+require BASEPATH.'core/Exceptions.php';
+\$ex = new CI_Exceptions();
+\$error = \$ex->show_error('Head', array('one', 'two'), 'error_general', 500);
+ob_start();
+\$ex->show_exception(new Exception('Boom'));
+\$exception = ob_get_clean();
+ob_start();
+\$ex->show_php_error(E_WARNING, 'Warn', '/var/www/file.php', 9);
+\$php_error = ob_get_clean();
+\$ex->log_exception(E_USER_NOTICE, 'Notice msg', 'file.php', 10);
+\$ex->log_exception(9999, 'Unknown', 'file2.php', 11);
+echo json_encode(array(
+    'error' => \$error,
+    'exception' => \$exception,
+    'php_error' => \$php_error
+));
+PHP;
+
+		foreach (array('http', 'cli') as $mode)
+		{
+			$response = $this->_run_script($script, array($mode));
+			$this->assertSame(0, $response['exit_code'], $response['stderr']);
+
+			$data = json_decode($response['output'], TRUE);
+			$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+
+			$this->assertStringContains('error: Severity: User Notice --> Notice msg file.php 10', $response['stderr']);
+			$this->assertStringContains('error: Severity: 9999 --> Unknown file2.php 11', $response['stderr']);
+			$this->assertStringContains('Boom', $data['exception']);
+
+			if ($mode === 'cli')
+			{
+				$this->assertSame("\nERROR: Head\n\n\tone\n\ttwo\n\n", $data['error']);
+				$this->assertStringContains('Type:        Exception', $data['exception']);
+				$this->assertStringContains('Message:     Boom', $data['exception']);
+				$this->assertFalse(strpos($data['exception'], '<p>') !== FALSE);
+				$this->assertStringContains('Severity:    Warning', $data['php_error']);
+				$this->assertStringContains('Filename:    /var/www/file.php', $data['php_error']);
+				$this->assertFalse(strpos($response['stderr'], 'STATUS:') !== FALSE);
+			}
+			else
+			{
+				$this->assertStringContains('<h1>Head</h1>', $data['error']);
+				$this->assertStringContains('<p>one</p><p>two</p>', $data['error']);
+				$this->assertStringContains('<p>Type: Exception</p>', $data['exception']);
+				$this->assertStringContains('<p>Message: Boom</p>', $data['exception']);
+				$this->assertStringContains('<p>Severity: Warning</p>', $data['php_error']);
+				$this->assertStringContains('<p>Filename: www/file.php</p>', $data['php_error']);
+				$this->assertStringContains('STATUS: 500', $response['stderr']);
+			}
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_404_cli_and_http()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('VIEWPATH', APPPATH.'views/');
+define('ENVIRONMENT', 'development');
+function is_cli()
+{
+    return isset(\$GLOBALS['argv'][1]) && \$GLOBALS['argv'][1] === 'cli';
+}
+function config_item(\$item)
+{
+    return NULL;
+}
+function log_message(\$level, \$message)
+{
+    fwrite(STDERR, \$level.': '.\$message."\\n");
+    return TRUE;
+}
+function set_status_header(\$code = 200, \$text = '')
+{
+    fwrite(STDERR, 'STATUS: '.\$code."\\n");
+    return TRUE;
+}
+require BASEPATH.'core/Exceptions.php';
+\$ex = new CI_Exceptions();
+\$ex->show_404('missing/page');
+PHP;
+
+		foreach (array('http', 'cli') as $mode)
+		{
+			$response = $this->_run_script($script, array($mode));
+			$this->assertSame(4, $response['exit_code'], $response['stderr']);
+
+			if ($mode === 'cli')
+			{
+				$this->assertStringContains('ERROR: Not Found', $response['output']);
+				$this->assertStringContains('The controller/method pair you requested was not found.', $response['output']);
+				$this->assertStringContains('error: Not Found: missing/page', $response['stderr']);
+				$this->assertFalse(strpos($response['stderr'], 'STATUS:') !== FALSE);
+			}
+			else
+			{
+				$this->assertStringContains('<h1>404 Page Not Found</h1>', $response['output']);
+				$this->assertStringContains('<p>The page you requested was not found.</p>', $response['output']);
+				$this->assertStringContains('error: 404 Page Not Found: missing/page', $response['stderr']);
+				$this->assertStringContains('STATUS: 404', $response['stderr']);
+			}
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _run_script($script, $args = array())
+	{
+		$response = $this->run_php_cli($script, $args);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		return $response;
+	}
+
+}
