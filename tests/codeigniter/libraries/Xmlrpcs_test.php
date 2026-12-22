@@ -477,6 +477,13 @@ class Xmlrpcs_test extends CI_TestCase {
 		$this->assertSame('FromInput', $response->value()->scalarval());
 		$this->assertSame('FromInput', $handler->last_message->params[0]->scalarval());
 
+		$ci->input = new Xmlrpcs_test_input('get', '<should-not-be-used>');
+		$response = $server->parseRequest();
+		$this->assertTrue($response->faultCode() >= 100);
+		$this->assertStringContains('XML error:', $response->faultString());
+		$this->assertStringContains('at line', $response->faultString());
+		$this->assertSame('FromInput', $handler->last_message->params[0]->scalarval());
+
 		$server->debug = TRUE;
 		ob_start();
 		$response = $server->parseRequest($request);

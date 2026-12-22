@@ -400,6 +400,20 @@ class Xmlrpc_test extends CI_TestCase {
 		$this->assertEquals(5, $payload_result->faultCode());
 		$this->assertStringContains('Did not receive', $payload_result->faultString());
 		$this->assertStringContains('Did not receive', $log);
+
+		$proxy_failing = new XML_RPC_Client('/rpc', 'example.com', 80, '', 0);
+		$proxy_failing->timeout = 1;
+
+		$log_state = $this->_start_error_log_capture();
+		$proxy_result = $proxy_failing->sendPayload(new XML_RPC_Message('demo'));
+		$proxy_log = $this->_stop_error_log_capture($log_state);
+
+		$this->assertSame('', $proxy_failing->proxy);
+		$this->assertSame(0, $proxy_failing->proxy_port);
+		$this->assertInstanceOf('XML_RPC_Response', $proxy_result);
+		$this->assertEquals(5, $proxy_result->faultCode());
+		$this->assertStringContains('Did not receive', $proxy_result->faultString());
+		$this->assertStringContains('Did not receive', $proxy_log);
 	}
 
 	public function test_xml_rpc_response_constructor_prepare_and_errors()
@@ -488,6 +502,29 @@ class Xmlrpc_test extends CI_TestCase {
 
 		$scalar_response = new XML_RPC_Response(new XML_RPC_Values('plain', 'string'));
 		$this->assertSame('plain', $scalar_response->xmlrpc_decoder($scalar_response->value()));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_xml_rpc_response_decode_scalar_and_undefined_kind()
+	{
+		$this->security->prefix = 'clean:';
+		$response = new XML_RPC_Response(new XML_RPC_Values('scalar', 'string'));
+
+		$this->assertSame('clean:scalar', $response->decode());
+		$this->assertSame(array('scalar'), $this->security->calls);
+
+		$response->xss_clean = FALSE;
+		$this->security->calls = array();
+		$this->assertSame('scalar', $response->decode());
+		$this->assertSame(array(), $this->security->calls);
+
+		$undef_response = new XML_RPC_Response(new XML_RPC_Values());
+		$this->assertSame('undef', $undef_response->value()->kindOf());
+		$this->assertNull($response->xmlrpc_decoder($undef_response->value()));
+
+		$undef_response->xss_clean = FALSE;
+		$this->assertNull($undef_response->decode());
 	}
 
 	// --------------------------------------------------------------------
@@ -768,6 +805,13 @@ class Xmlrpc_test extends CI_TestCase {
 		$this->assertSame(2, $message->xh[$key]['isf']);
 
 		$message->xh[$key] = $this->_message_parser_state(array(
+			'lv' => 3,
+			'ac' => 'kept'
+		));
+		$message->character_data($key, 'ignored');
+		$this->assertSame('kept', $message->xh[$key]['ac']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
 			'stack' => array('PARAM'),
 			'lv' => 0
 		));
@@ -836,6 +880,22 @@ class Xmlrpc_test extends CI_TestCase {
 		$this->assertSame('struct', $message->xh[$key]['vt']);
 
 		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('ARRAY'),
+			'valuestack' => array(array('type' => 'ARRAY'))
+		));
+		$message->closing_tag($key, 'ARRAY');
+		$this->assertSame(array(), $message->xh[$key]['value']);
+		$this->assertSame('array', $message->xh[$key]['vt']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('STRUCT'),
+			'valuestack' => array(array('type' => 'STRUCT'))
+		));
+		$message->closing_tag($key, 'STRUCT');
+		$this->assertSame(array(), $message->xh[$key]['value']);
+		$this->assertSame('struct', $message->xh[$key]['vt']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
 			'stack' => array('NAME', 'MEMBER'),
 			'ac' => 'field',
 			'valuestack' => array(array('name' => '', 'values' => array()))
@@ -861,6 +921,21 @@ class Xmlrpc_test extends CI_TestCase {
 		$message->closing_tag($key, 'PARAM');
 		$this->assertCount(1, $message->xh[$key]['params']);
 		$this->assertSame('p', $message->xh[$key]['params'][0]->scalarval());
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('MEMBER', 'STRUCT'),
+			'value' => NULL,
+			'valuestack' => array(array('name' => 'empty', 'values' => array()))
+		));
+		$message->closing_tag($key, 'MEMBER');
+		$this->assertSame(array(), $message->xh[$key]['valuestack'][0]['values']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('PARAM', 'PARAMS'),
+			'value' => NULL
+		));
+		$message->closing_tag($key, 'PARAM');
+		$this->assertSame(array(), $message->xh[$key]['params']);
 
 		$message->xh[$key] = $this->_message_parser_state(array(
 			'stack' => array('METHODNAME', 'METHODCALL'),
