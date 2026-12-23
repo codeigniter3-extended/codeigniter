@@ -317,7 +317,7 @@ abstract class CI_DB_utility {
 	/**
 	 * Database Backup
 	 *
-	 * @param	array	$params
+	 * @param	array|string	$params
 	 * @return	string
 	 */
 	public function backup($params = array())
@@ -391,7 +391,7 @@ abstract class CI_DB_utility {
 			// Set the filename if not provided (only needed with Zip files)
 			if ($prefs['filename'] === '')
 			{
-				$prefs['filename'] = (count($prefs['tables']) === 1 ? $prefs['tables'] : $this->db->database)
+				$prefs['filename'] = (count($prefs['tables']) === 1 ? reset($prefs['tables']) : $this->db->database)
 							.date('Y-m-d_H-i', time()).'.sql';
 			}
 			else

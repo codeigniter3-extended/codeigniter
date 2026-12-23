@@ -435,6 +435,15 @@ class DB_utility_test extends CI_TestCase {
 		$this->assertSame(array('backup.sql' => 'backup-body'), $result);
 
 		$result = $utility->backup(array(
+			'tables' => array('job'),
+			'format' => 'zip'
+		));
+		$keys = array_keys($result);
+		$this->assertCount(1, $keys);
+		$this->assertTrue(strpos($keys[0], 'job') === 0);
+		$this->assertTrue(substr($keys[0], -4) === '.sql');
+
+		$result = $utility->backup(array(
 			'tables' => array('job', 'user'),
 			'format' => 'zip'
 		));
