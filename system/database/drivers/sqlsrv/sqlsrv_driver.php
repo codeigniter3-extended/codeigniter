@@ -135,6 +135,13 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 			'ReturnDatesAsStrings'	=> 1
 		);
 
+		// FormatDecimals was added in SQLSRV 5.6.0
+		$sqlsrv_version = $this->_sqlsrv_version();
+		if ($sqlsrv_version !== FALSE && version_compare($sqlsrv_version, '5.6.0', '>='))
+		{
+			$connection['FormatDecimals'] = 1;
+		}
+
 		// If the username and password are both empty, assume this is a
 		// 'Windows Authentication Mode' connection.
 		if (empty($connection['UID']) && empty($connection['PWD']))
@@ -152,6 +159,18 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 		}
 
 		return $this->conn_id;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get the installed SQLSRV extension version
+	 *
+	 * @return	string|bool
+	 */
+	protected function _sqlsrv_version()
+	{
+		return phpversion('sqlsrv');
 	}
 
 	// --------------------------------------------------------------------

@@ -23,3 +23,12 @@ Query Builder ``get()`` limit behavior
 an explicitly passed limit of ``0`` in the same way as ``limit(0)``, so
 ``$this->db->get('table', 0)`` returns no rows instead of all rows. Omit the
 limit or pass ``NULL`` to retrieve all rows.
+
+SQLSRV decimal and money values
+===============================
+
+The :doc:`Database Driver <../database/db_driver_reference>` ``sqlsrv`` driver
+now enables the SQLSRV ``FormatDecimals`` connection option when Microsoft
+Drivers for PHP for SQL Server 5.6.0 or newer is installed. Fetched ``DECIMAL``
+and ``MONEY`` values smaller than 1 are now returned with a leading zero (for
+example, ``0.50`` instead of ``.50``). Older SQLSRV versions are unaffected.

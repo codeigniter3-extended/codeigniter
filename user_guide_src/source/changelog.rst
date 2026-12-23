@@ -32,6 +32,7 @@ Bug fixes for 3.1.15
 -  Fixed a bug (:issue:`6129`) - :doc:`common function <general/common_functions>` :php:func:`remove_invisible_characters()` triggered a PHP 8.1 deprecation warning when its input was ``NULL``.
 -  Fixed a bug (:issue:`6136`) - the front controller created a ``ReflectionMethod`` object for public controller methods and left it in global scope, causing PHP 8.1 "Serialization of 'ReflectionMethod' is not allowed" errors.
 -  Fixed a bug (:issue:`6142`) - :doc:`URI Library <libraries/uri>` did not strip the application's script directory when its percent-encoding differed between ``REQUEST_URI`` and ``SCRIPT_NAME`` (for example, directory names containing spaces), causing controllers to resolve incorrectly.
+-  Fixed a bug (:issue:`6151`) - :doc:`Database Driver <database/db_driver_reference>` 'sqlsrv' driver returned DECIMAL and MONEY values smaller than 1 without a leading zero (for example ``.50`` instead of ``0.50``) when SQLSRV 5.6.0 or newer was used.
 -  Fixed a bug (:issue:`6177`) - :doc:`Output Library <libraries/output>` method ``_display()`` triggered a PHP 8.1 deprecation warning when the output was ``NULL``.
 -  Fixed a bug (:issue:`6211`) - :doc:`Query Builder <database/query_builder>` methods ``insert_batch()`` and ``update_batch()`` used missing language keys when called with no data, causing an incorrect database error message.
 -  Fixed a bug (:issue:`6213`) - :doc:`Session Library <libraries/sessions>` 'database' driver triggered warnings or fatal errors when MySQL lock queries did not return the expected column.
