@@ -2,6 +2,8 @@
 
 class Upload_test extends CI_TestCase {
 
+	protected $original_files;
+
 	public function set_up()
 	{
 		$ci = $this->ci_instance();
@@ -10,6 +12,14 @@ class Upload_test extends CI_TestCase {
 		$ci->lang = $this->getMockBuilder('CI_Lang')->setMethods(array('load', 'line'))->getMock();
 		$ci->lang->expects($this->any())->method('line')->will($this->returnValue(FALSE));
 		$this->upload = $ci->upload;
+		$this->original_files = $_FILES;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function tear_down()
+	{
+		$_FILES = $this->original_files;
 	}
 
 	// --------------------------------------------------------------------
@@ -123,18 +133,51 @@ $upload = new CI_Upload(array(
 	'max_size' => 1024
 ));
 $ok = $upload->do_upload('userfile');
-echo json_encode(array(
+$results = array(
 	'ok' => $ok,
 	'error' => $upload->error_msg,
 	'file_name' => $upload->file_name,
 	'file_type' => $upload->file_type,
 	'file_size' => $upload->file_size,
 	'content' => $ok ? file_get_contents($upload->upload_path.$upload->file_name) : NULL
+);
+
+$upload2 = new CI_Upload(array(
+	'upload_path' => $dir.'/',
+	'allowed_types' => 'txt',
+	'max_size' => 1024
 ));
-if ($ok)
+$results['second_ok'] = $upload2->do_upload('userfile');
+$results['second_name'] = $upload2->file_name;
+
+$upload3 = new CI_Upload(array(
+	'upload_path' => $dir.'/',
+	'allowed_types' => 'txt',
+	'max_size' => 1024,
+	'max_filename_increment' => 2
+));
+$results['third_ok'] = $upload3->do_upload('userfile');
+$results['third_error'] = $upload3->error_msg;
+
+$upload4 = new CI_Upload(array(
+	'upload_path' => $dir.'/',
+	'allowed_types' => 'txt',
+	'max_size' => 1024,
+	'file_name' => 'Custom Name.TXT',
+	'file_ext_tolower' => TRUE,
+	'remove_spaces' => TRUE,
+	'max_filename' => 12,
+	'xss_clean' => TRUE
+));
+$results['override_ok'] = $upload4->do_upload('userfile');
+$results['override_name'] = $upload4->file_name;
+
+$results['files'] = array_values(array_map('basename', glob($dir.'/*')));
+foreach (glob($dir.'/*') as $file)
 {
-	@unlink($upload->upload_path.$upload->file_name);
+	@unlink($file);
 }
+echo json_encode($results);
 @rmdir($dir);
 PHP;
 		$script = str_replace('__PROJECT_BASE__', PROJECT_BASE, $script);
@@ -167,6 +210,14 @@ PHP;
 		$this->assertSame('text/plain', $result['file_type']);
 		$this->assertSame(round(strlen($content) / 1024, 2), $result['file_size']);
 		$this->assertSame($content, $result['content']);
+		$this->assertTrue($result['second_ok']);
+		$this->assertSame('hello1.txt', $result['second_name']);
+		$this->assertFalse($result['third_ok']);
+		$this->assertSame(array('upload_bad_filename'), $result['third_error']);
+		$this->assertTrue($result['override_ok']);
+		$this->assertSame('Custom_N.txt', $result['override_name']);
+		sort($result['files']);
+		$this->assertSame(array('Custom_N.txt', 'hello.txt', 'hello1.txt'), $result['files']);
 	}
 
 	// --------------------------------------------------------------------
@@ -438,4 +489,324 @@ PHP;
 		$this->assertSame(12, $this->upload->min_height);
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_uses_setters_for_public_properties()
+	{
+		$upload = new CI_Upload(array(
+			'upload_path' => '/tmp',
+			'allowed_types' => 'txt|gif',
+			'max_size' => '123',
+			'max_filename' => '12',
+			'max_width' => '200',
+			'max_height' => '150',
+			'min_width' => '10',
+			'min_height' => '20',
+			'remove_spaces' => FALSE,
+			'file_ext_tolower' => TRUE,
+			'_file_name_override' => 'ignored'
+		));
+
+		$this->assertSame('/tmp/', $upload->upload_path);
+		$this->assertSame(array('txt', 'gif'), $upload->allowed_types);
+		$this->assertSame(123, $upload->max_size);
+		$this->assertSame(12, $upload->max_filename);
+		$this->assertSame(200, $upload->max_width);
+		$this->assertSame(150, $upload->max_height);
+		$this->assertSame(10, $upload->min_width);
+		$this->assertSame(20, $upload->min_height);
+		$this->assertFalse($upload->remove_spaces);
+		$this->assertTrue($upload->file_ext_tolower);
+
+		$reflection = new ReflectionClass($upload);
+		$property = $reflection->getProperty('_file_name_override');
+		$property->setAccessible(TRUE);
+		$this->assertSame('', $property->getValue($upload));
+
+		$upload->initialize(array(
+			'max_size' => '456',
+			'allowed_types' => array('jpg'),
+			'max_filename' => -5,
+			'_file_name_override' => 'ignored',
+			'not_a_property' => 'ignored'
+		), FALSE);
+
+		$this->assertSame(456, $upload->max_size);
+		$this->assertSame(array('jpg'), $upload->allowed_types);
+		$this->assertSame(0, $upload->max_filename);
+		$this->assertFalse(property_exists($upload, 'not_a_property'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_do_upload_reports_all_upload_error_codes()
+	{
+		$dir = 'uploads';
+		$this->ci_vfs_mkdir($dir);
+		$path = $this->ci_vfs_path($dir);
+
+		$cases = array(
+			UPLOAD_ERR_INI_SIZE => 'upload_file_exceeds_limit',
+			UPLOAD_ERR_FORM_SIZE => 'upload_file_exceeds_form_limit',
+			UPLOAD_ERR_PARTIAL => 'upload_file_partial',
+			UPLOAD_ERR_NO_FILE => 'upload_no_file_selected',
+			UPLOAD_ERR_NO_TMP_DIR => 'upload_no_temp_directory',
+			UPLOAD_ERR_CANT_WRITE => 'upload_unable_to_write_file',
+			UPLOAD_ERR_EXTENSION => 'upload_stopped_by_extension',
+			99 => 'upload_no_file_selected'
+		);
+
+		foreach ($cases as $code => $expected)
+		{
+			$_FILES['userfile'] = array(
+				'name' => 'hello.txt',
+				'type' => 'text/plain',
+				'tmp_name' => '/tmp/not-uploaded',
+				'error' => $code,
+				'size' => 1
+			);
+			$upload = new CI_Upload(array('upload_path' => $path));
+			$upload->error_msg = array();
+
+			$this->assertFalse($upload->do_upload('userfile'));
+			$this->assertSame(array($expected), $upload->error_msg);
+		}
+
+		$_FILES['userfile'] = array(
+			'name' => 'hello.txt',
+			'type' => 'text/plain',
+			'tmp_name' => '/tmp/not-uploaded',
+			'size' => 1
+		);
+		$upload = new CI_Upload(array('upload_path' => $path));
+		$upload->error_msg = array();
+		$this->assertFalse($upload->do_upload('userfile'));
+		$this->assertSame(array('upload_no_file_selected'), $upload->error_msg);
+
+		$upload = new CI_Upload();
+		$upload->upload_path = '';
+		$upload->error_msg = array();
+		$this->assertFalse($upload->do_upload('userfile'));
+		$this->assertSame(array('upload_no_filepath'), $upload->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_do_upload_supports_array_field_notation()
+	{
+		$dir = 'uploads';
+		$this->ci_vfs_mkdir($dir);
+		$path = $this->ci_vfs_path($dir);
+		$_FILES = array(
+			'form' => array(
+				'name' => array('file' => 'hello.txt'),
+				'type' => array('file' => 'text/plain'),
+				'tmp_name' => array('file' => '/tmp/not-uploaded'),
+				'error' => array('file' => UPLOAD_ERR_OK),
+				'size' => array('file' => 1)
+			)
+		);
+
+		$upload = new CI_Upload(array('upload_path' => $path));
+		$upload->error_msg = array();
+		$this->assertFalse($upload->do_upload('form[file]'));
+		$this->assertSame(array('upload_no_file_selected'), $upload->error_msg);
+
+		$upload = new CI_Upload(array('upload_path' => $path));
+		$upload->error_msg = array();
+		$this->assertFalse($upload->do_upload('form[missing]'));
+		$this->assertSame(array('upload_no_file_selected'), $upload->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_image_normalizes_jpeg_mime_types()
+	{
+		$mimes = array('image/jpg', 'image/jpe', 'image/pjpeg');
+		foreach ($mimes as $mime)
+		{
+			$this->upload->file_type = $mime;
+			$this->assertTrue($this->upload->is_image());
+			$this->assertSame('image/jpeg', $this->upload->file_type);
+		}
+
+		$this->upload->file_type = 'image/webp';
+		$this->assertTrue($this->upload->is_image());
+
+		$this->upload->file_type = 'application/pdf';
+		$this->assertFalse($this->upload->is_image());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_allowed_filetype_handles_wildcard_missing_types_and_unknown_mimes()
+	{
+		$this->upload->allowed_types = '*';
+		$this->upload->file_ext = '.anything';
+		$this->upload->file_type = 'application/octet-stream';
+		$this->assertTrue($this->upload->is_allowed_filetype());
+
+		$this->upload->allowed_types = '';
+		$this->upload->error_msg = array();
+		$this->assertFalse($this->upload->is_allowed_filetype());
+		$this->assertSame(array('upload_no_file_types'), $this->upload->error_msg);
+
+		$this->upload->allowed_types = 'txt';
+		$this->upload->error_msg = array();
+		$this->assertFalse($this->upload->is_allowed_filetype());
+		$this->assertSame(array('upload_no_file_types'), $this->upload->error_msg);
+
+		$this->upload->allowed_types = array('foo');
+		$this->upload->file_ext = '.foo';
+		$this->upload->file_type = 'text/plain';
+		$this->upload->error_msg = array();
+		$this->assertFalse($this->upload->is_allowed_filetype());
+		$this->assertSame(array(), $this->upload->error_msg);
+
+		$this->ci_vfs_create('fake.jpg', 'not an image', $this->ci_vfs_root, 'uploads');
+		$bad_image = $this->ci_vfs_path('fake.jpg', 'uploads');
+		$this->upload->allowed_types = array('jpg');
+		$this->upload->file_ext = '.jpg';
+		$this->upload->file_type = 'image/jpeg';
+		$this->upload->file_temp = $bad_image;
+		$this->assertFalse($this->upload->is_allowed_filetype());
+		$this->upload->allowed_types = array('gif');
+		$this->upload->file_ext = '.gif';
+		$this->upload->file_type = 'text/plain';
+		$this->upload->file_temp = realpath(PROJECT_BASE.'tests/mocks/uploads/ci_logo.gif');
+		$this->assertFalse($this->upload->is_allowed_filetype());
+		$this->assertTrue($this->upload->is_allowed_filetype(TRUE));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_allowed_dimensions_checks_minimums()
+	{
+		$this->upload->file_type = 'image/gif';
+		$this->upload->file_temp = realpath(PROJECT_BASE.'tests/mocks/uploads/ci_logo.gif');
+
+		$this->upload->min_width = 171;
+		$this->assertFalse($this->upload->is_allowed_dimensions());
+
+		$this->upload->min_width = 170;
+		$this->upload->min_height = 74;
+		$this->assertFalse($this->upload->is_allowed_dimensions());
+
+		$this->upload->min_height = 73;
+		$this->assertTrue($this->upload->is_allowed_dimensions());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_validate_upload_path_rejects_missing_and_unwritable_directories()
+	{
+		$missing = '/nonexistent/'.uniqid('ci_upload_', TRUE);
+		$this->upload->upload_path = $missing;
+		$this->upload->error_msg = array();
+		$this->assertFalse($this->upload->validate_upload_path());
+		$this->assertSame(array('upload_no_filepath'), $this->upload->error_msg);
+
+		if (DIRECTORY_SEPARATOR === '/' && is_dir('/sys') && ! is_really_writable('/sys'))
+		{
+			$this->upload->upload_path = '/sys';
+			$this->upload->error_msg = array();
+			$this->assertFalse($this->upload->validate_upload_path());
+			$this->assertSame(array('upload_not_writable'), $this->upload->error_msg);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_filename_encrypt_overwrite_and_increment_limit()
+	{
+		$this->ci_vfs_create('exists.txt', 'x', $this->ci_vfs_root, 'uploads');
+		$this->ci_vfs_create('exists1.txt', 'x', $this->ci_vfs_root, 'uploads');
+		$path = $this->ci_vfs_path('uploads/');
+
+		$upload = new CI_Upload();
+		$upload->file_ext = '.txt';
+		$upload->encrypt_name = TRUE;
+		$encrypted = $upload->set_filename($path, 'exists.txt');
+		$this->assertSame(1, preg_match('/^[a-f0-9]{32}\.txt$/', $encrypted), $encrypted);
+
+		$upload = new CI_Upload();
+		$upload->file_ext = '.txt';
+		$upload->overwrite = TRUE;
+		$this->assertSame('exists.txt', $upload->set_filename($path, 'exists.txt'));
+
+		$upload = new CI_Upload();
+		$upload->file_ext = '.txt';
+		$upload->max_filename_increment = 2;
+		$upload->error_msg = array();
+		$this->assertFalse($upload->set_filename($path, 'exists.txt'));
+		$this->assertSame(array('upload_bad_filename'), $upload->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_limit_filename_length_without_extension()
+	{
+		$this->assertSame('abcde', $this->upload->limit_filename_length('abcdefghij', 5));
+		$this->assertSame('abcd.txt', $this->upload->limit_filename_length('abcdefgh.txt', 8));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_do_xss_clean_handles_memory_units_and_unreadable_files()
+	{
+		$this->ci_vfs_create('clean.txt', 'Hello world', $this->ci_vfs_root, 'uploads');
+		$path = $this->ci_vfs_path('clean.txt', 'uploads');
+		$this->upload->file_temp = $path;
+
+		$old_limit = ini_get('memory_limit');
+		ini_set('memory_limit', '512M');
+		$this->assertTrue($this->upload->do_xss_clean());
+		ini_set('memory_limit', '1G');
+		$this->assertTrue($this->upload->do_xss_clean());
+		ini_set('memory_limit', $old_limit);
+
+		if ( ! in_array('upload-test-unreadable', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('upload-test-unreadable', 'Upload_test_Unreadable_Stream');
+		}
+		$this->upload->file_temp = 'upload-test-unreadable://file.txt';
+		$this->assertFalse($this->upload->do_xss_clean());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_prep_filename_handles_mod_mime_fix_and_wildcards()
+	{
+		$method = new ReflectionMethod($this->upload, '_prep_filename');
+		$method->setAccessible(TRUE);
+
+		$this->upload->mod_mime_fix = TRUE;
+		$this->upload->allowed_types = array('txt');
+		$this->assertSame('foo_bar.txt', $method->invoke($this->upload, 'foo.bar.txt'));
+		$this->assertSame('README', $method->invoke($this->upload, 'README'));
+
+		$this->upload->mod_mime_fix = FALSE;
+		$this->assertSame('foo.bar.txt', $method->invoke($this->upload, 'foo.bar.txt'));
+
+		$this->upload->mod_mime_fix = TRUE;
+		$this->upload->allowed_types = '*';
+		$this->assertSame('foo.bar.php', $method->invoke($this->upload, 'foo.bar.php'));
+	}
+
+}
+
+class Upload_test_Unreadable_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return FALSE;
+	}
+
+	public function url_stat($path, $flags)
+	{
+		return array('size' => 4, 'mode' => 0100644);
+	}
 }

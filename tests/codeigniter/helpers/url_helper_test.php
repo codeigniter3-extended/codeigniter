@@ -137,6 +137,22 @@ class Url_helper_test extends CI_TestCase {
 		$this->assertSame('http://example.com/index.php/news/view/123', current_url());
 		$this->assertSame('news/view/123', uri_string());
 		$this->assertSame('index.php', index_page());
+		$this->assertSame('http://example.com/news/view', base_url('news/view'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_anchor_popup_string_attributes_and_three_byte_safe_mailto()
+	{
+		$site_url = 'http://example.com/index.php/news/local/123';
+		$popup = anchor_popup('news/local/123', 'My News', 'class="x"');
+
+		$this->assertStringContains('<a href="'.$site_url.'" onclick="window.open(\''.$site_url.'\', \'_blank\', \'width=800,height=600', $popup);
+		$this->assertStringContains('My News</a>', $popup);
+		$this->assertStringContains('class="x"', $popup);
+
+		$encoded = safe_mailto('me@example.com', "\xE2\x82\xAC");
+		$this->assertStringContains('|8364', $encoded);
 	}
 
 	// --------------------------------------------------------------------

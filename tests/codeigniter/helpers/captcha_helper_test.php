@@ -6,6 +6,7 @@ class Captcha_helper_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		$this->ci_instance_var('security', new Mock_Core_Security());
 		$this->helper('captcha');
 
 		$this->_captcha_dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_captcha_'.uniqid('', TRUE);
@@ -139,4 +140,108 @@ class Captcha_helper_test extends CI_TestCase {
 		@unlink($img_path.$result['filename']);
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_create_captcha_validates_required_arguments()
+	{
+		$this->assertFalse(create_captcha('not-an-array'));
+
+		$img_url = 'http://example.com/captcha/';
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+
+		$this->assertFalse(create_captcha(array('word' => 'ABCD')));
+		$this->assertFalse(create_captcha(array('word' => 'ABCD', 'img_path' => $img_path)));
+		$this->assertFalse(create_captcha(array('word' => 'ABCD', 'img_url' => $img_url)));
+
+		if ( ! extension_loaded('gd'))
+		{
+			$this->assertFalse(create_captcha(array(
+				'word' => 'ABCD',
+				'img_path' => $img_path,
+				'img_url' => $img_url
+			)));
+			return;
+		}
+
+		$this->assertFalse(create_captcha(array(
+			'word' => 'ABCD',
+			'img_path' => $img_path.'does-not-exist'.DIRECTORY_SEPARATOR,
+			'img_url' => $img_url
+		)));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_captcha_generates_word_cleans_expired_and_handles_colors()
+	{
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+
+		if ( ! extension_loaded('gd'))
+		{
+			$this->assertFalse(create_captcha(array(
+				'img_path' => $img_path,
+				'img_url' => 'http://example.com/captcha/'
+			)));
+			return;
+		}
+
+		$expired = $this->_captcha_dir.DIRECTORY_SEPARATOR.(time() - 10000).'.jpg';
+		$fresh = $this->_captcha_dir.DIRECTORY_SEPARATOR.(time() - 10).'.jpg';
+		$other = $this->_captcha_dir.DIRECTORY_SEPARATOR.'keep.txt';
+		file_put_contents($expired, 'old');
+		file_put_contents($fresh, 'fresh');
+		file_put_contents($other, 'keep');
+
+		$result = create_captcha(array(
+			'img_path' => $img_path,
+			'img_url' => 'http://example.com/captcha',
+			'word' => '',
+			'word_length' => 6,
+			'pool' => 'ab',
+			'expiration' => 7200,
+			'colors' => array(
+				'background' => array(0, 0, 0),
+				'border' => array(1, 1, 1),
+				'text' => array(2, 2, 2),
+				'grid' => array(3, 3, 3)
+			),
+			'font_path' => '/missing/font.ttf',
+			'font_size' => 20,
+			'img_id' => ''
+		));
+
+		$this->assertTrue(is_array($result));
+		$this->assertSame('string', gettype($result['word']));
+		$this->assertSame(1, preg_match('/^[ab]{6}$/', $result['word']), $result['word']);
+		$this->assertFalse(file_exists($expired));
+		$this->assertTrue(file_exists($fresh));
+		$this->assertTrue(file_exists($other));
+		$this->assertStringContains(' src="http://example.com/captcha/'.$result['filename'].'"', $result['image']);
+		$this->assertFalse(strpos($result['image'], 'id="'));
+		@unlink($img_path.$result['filename']);
+
+		$result = create_captcha(array(
+			'img_path' => $img_path,
+			'img_url' => 'http://example.com/captcha/',
+			'word' => 1234,
+			'colors' => 'invalid',
+			'img_id' => 'cap',
+			'font_size' => 4
+		));
+
+		$this->assertTrue(is_array($result));
+		$this->assertSame('1234', $result['word']);
+		$this->assertStringContains('id="cap"', $result['image']);
+		$this->assertTrue(file_exists($img_path.$result['filename']));
+		@unlink($img_path.$result['filename']);
+
+		$this->assertFalse(create_captcha(array(
+			'img_path' => $img_path,
+			'img_url' => 'http://example.com/captcha/',
+			'word' => '',
+			'word_length' => 0,
+			'pool' => str_repeat('a', 257)
+		)));
+	}
 }

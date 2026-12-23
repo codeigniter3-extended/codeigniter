@@ -301,6 +301,8 @@ class Trackback_test extends CI_TestCase {
 		$limited = $this->trackback->limit_characters($long, 50);
 		$this->assertTrue(strlen($limited) <= 50 + strlen('&#8230;'));
 		$this->assertSame('&#8230;', substr($limited, -7));
+
+		$this->assertSame('a b c', $this->trackback->limit_characters("a\r\nb\r\nc", 5));
 	}
 
 	// --------------------------------------------------------------------
@@ -351,13 +353,21 @@ if (isset(\$argv[1]) && \$argv[1] === 'success')
 {
 	\$trackback->send_success();
 }
-\$trackback->send_error('Bad <request>');
+elseif (isset(\$argv[1]) && \$argv[1] === 'default')
+{
+	\$trackback->send_error();
+}
+else
+{
+	\$trackback->send_error('Bad <request>');
+}
 PHP;
 
 		$success = $this->run_php_cli($script, array('success'));
 		$error = $this->run_php_cli($script, array('error'));
+		$default = $this->run_php_cli($script, array('default'));
 
-		if ($success === FALSE OR $error === FALSE)
+		if ($success === FALSE OR $error === FALSE OR $default === FALSE)
 		{
 			$this->markTestSkipped('PHP CLI binary is not available.');
 		}
@@ -379,6 +389,250 @@ PHP;
 			.'<message>Bad <request></message>'."\n"
 			.'</response>',
 			$error['output']
+		);
+
+		$this->assertSame(0, $default['exit_code'], $default['stderr']);
+		$this->assertSame(
+			'<?xml version="1.0" encoding="utf-8"?>'."\n"
+			.'<response>'."\n"
+			.'<error>1</error>'."\n"
+			.'<message>Incomplete Information</message>'."\n"
+			.'</response>',
+			$default['output']
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_process_success_error_and_connection_failure()
+	{
+		if ( ! function_exists('proc_open') OR ! function_exists('stream_socket_server') OR ! function_exists('stream_socket_accept'))
+		{
+			$this->markTestSkipped('Local socket server helpers are not available.');
+		}
+
+		$responses = array(
+			"HTTP/1.0 200 OK\r\nContent-Type: text/xml\r\n\r\n"
+				.'<response><error>0</error></response>',
+			"HTTP/1.0 200 OK\r\nContent-Type: text/xml\r\n\r\n"
+				.'<response><error>1</error><message> Bad Request </message></response>',
+			"HTTP/1.0 200 OK\r\nContent-Type: text/xml\r\n\r\n"
+				.'<response><error>1</error></response>'
+		);
+
+		$state = array();
+		if ( ! $this->_start_trackback_server($responses, $state))
+		{
+			$this->markTestSkipped('Unable to bind local Trackback test server on port 80.');
+		}
+
+		$trackback = new CI_Trackback();
+		$data = 'url=http%3A%2F%2Fexample.com&title=Hi';
+		$success = $trackback->process('http://127.0.0.1/trackback/123/?foo=bar', $data);
+		$success_response = $trackback->response;
+
+		$trackback->error_msg = array();
+		$failure = $trackback->process('http://127.0.0.1/trackback/abc', 'data=1');
+		$failure_errors = $trackback->error_msg;
+
+		$trackback->error_msg = array();
+		$unknown = $trackback->process('http://127.0.0.1/trackback/456', 'data=2');
+		$unknown_errors = $trackback->error_msg;
+
+		$server = $this->_stop_trackback_server($state);
+		$requests = explode("\n===REQUEST===\n", $server['log']);
+
+		$this->assertTrue($success, $server['stderr'].$server['stdout']);
+		$this->assertStringContains('<error>0</error>', $success_response);
+		$this->assertCount(3, $requests);
+		$this->assertSame(0, strpos($requests[0], "POST /trackback/123/?foo=bar HTTP/1.0\r\n"));
+		$this->assertStringContains('Host: 127.0.0.1', $requests[0]);
+		$this->assertStringContains('Content-type: application/x-www-form-urlencoded', $requests[0]);
+		$this->assertStringContains('Content-length: '.strlen('tb_id=123&'.$data), $requests[0]);
+		$this->assertStringContains('tb_id=123&'.$data, $requests[0]);
+
+		$this->assertFalse($failure);
+		$this->assertSame(array('Bad Request'), $failure_errors);
+		$this->assertSame(0, strpos($requests[1], "POST /trackback/abc HTTP/1.0\r\n"));
+		$this->assertFalse(strpos($requests[1], 'tb_id='));
+
+		$this->assertFalse($unknown);
+		$this->assertSame(array('An unknown error was encountered'), $unknown_errors);
+		$this->assertStringContains('tb_id=456&data=2', $requests[2]);
+
+		$probe = @fsockopen('127.0.0.1', 80, $errno, $errstr, 0.1);
+		if ( ! is_resource($probe))
+		{
+			$trackback->error_msg = array();
+			$this->assertFalse($trackback->process('http://127.0.0.1/trackback/1', 'data=3'));
+			$this->assertSame(array('Invalid Connection: http://127.0.0.1/trackback/1'), $trackback->error_msg);
+		}
+		else
+		{
+			fclose($probe);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _start_trackback_server($responses, &$state)
+	{
+		$php = $this->_find_php_binary('php');
+		if ($php === FALSE)
+		{
+			return FALSE;
+		}
+
+		$unique = uniqid('', TRUE);
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_trackback_server_'.$unique;
+		$ready = $base.'_ready';
+		$log = $base.'_log';
+		$script_file = $base.'.php';
+		$response_file = $base.'_response';
+		file_put_contents($response_file, json_encode($responses));
+
+		$script = <<<'PHP'
+<?php
+$ready = $argv[1];
+$log = $argv[2];
+$response_file = $argv[3];
+$server = @stream_socket_server("tcp://127.0.0.1:80", $errno, $errstr);
+if ( ! $server)
+{
+	file_put_contents($ready, "ERR");
+	exit(1);
+}
+file_put_contents($ready, "OK");
+$payloads = json_decode(file_get_contents($response_file), TRUE);
+$log_content = "";
+for ($i = 0; $i < count($payloads); $i++)
+{
+	$client = @stream_socket_accept($server, 10);
+	if ( ! $client)
+	{
+		break;
+	}
+	stream_set_timeout($client, 5);
+	$request = "";
+	while (strpos($request, "\r\n\r\n") === FALSE && ! feof($client))
+	{
+		$chunk = fread($client, 4096);
+		if ($chunk === FALSE OR $chunk === "")
+		{
+			if (feof($client)) break;
+			continue;
+		}
+		$request .= $chunk;
+	}
+	$header_end = strpos($request, "\r\n\r\n");
+	if ($header_end !== FALSE)
+	{
+		$headers = substr($request, 0, $header_end);
+		$length = 0;
+		if (preg_match('/Content-Length:\s*(\d+)/i', $headers, $matches))
+		{
+			$length = (int) $matches[1];
+		}
+		$body = substr($request, $header_end + 4);
+		while (strlen($body) < $length && ! feof($client))
+		{
+			$chunk = fread($client, $length - strlen($body));
+			if ($chunk === FALSE OR $chunk === "")
+			{
+				if (feof($client)) break;
+				continue;
+			}
+			$body .= $chunk;
+		}
+		$request = $headers."\r\n\r\n".$body;
+	}
+	$log_content .= ($i > 0 ? "\n===REQUEST===\n" : "").$request;
+	file_put_contents($log, $log_content);
+	$payload = $payloads[$i];
+	$written = 0;
+	$payload_length = strlen($payload);
+	while ($written < $payload_length)
+	{
+		$written_now = fwrite($client, substr($payload, $written));
+		if ($written_now === FALSE OR $written_now === 0) break;
+		$written += $written_now;
+	}
+	@fclose($client);
+}
+@fclose($server);
+PHP;
+		file_put_contents($script_file, $script);
+
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+		$command = escapeshellarg($php).' '.escapeshellarg($script_file)
+			.' '.escapeshellarg($ready).' '.escapeshellarg($log).' '.escapeshellarg($response_file);
+		$process = proc_open($command, $descriptors, $pipes);
+		if ( ! is_resource($process))
+		{
+			@unlink($script_file);
+			@unlink($response_file);
+			return FALSE;
+		}
+		fclose($pipes[0]);
+		$pipes[0] = NULL;
+
+		for ($i = 0; $i < 150; $i++)
+		{
+			if (file_exists($ready))
+			{
+				break;
+			}
+			usleep(20000);
+		}
+
+		if ( ! file_exists($ready) OR trim(file_get_contents($ready)) !== 'OK')
+		{
+			$this->_stop_trackback_server(array(
+				'process' => $process,
+				'pipes' => $pipes,
+				'ready' => $ready,
+				'log' => $log,
+				'script' => $script_file,
+				'response' => $response_file
+			));
+			return FALSE;
+		}
+
+		$state = array(
+			'process' => $process,
+			'pipes' => $pipes,
+			'ready' => $ready,
+			'log' => $log,
+			'script' => $script_file,
+			'response' => $response_file
+		);
+		return TRUE;
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _stop_trackback_server($state)
+	{
+		$stdout = isset($state['pipes'][1]) ? stream_get_contents($state['pipes'][1]) : '';
+		isset($state['pipes'][1]) && fclose($state['pipes'][1]);
+		$stderr = isset($state['pipes'][2]) ? stream_get_contents($state['pipes'][2]) : '';
+		isset($state['pipes'][2]) && fclose($state['pipes'][2]);
+		$code = proc_close($state['process']);
+		$log = file_exists($state['log']) ? file_get_contents($state['log']) : '';
+		@unlink($state['log']);
+		@unlink($state['ready']);
+		@unlink($state['script']);
+		@unlink($state['response']);
+
+		return array(
+			'code' => $code,
+			'log' => $log,
+			'stdout' => $stdout,
+			'stderr' => $stderr
 		);
 	}
 

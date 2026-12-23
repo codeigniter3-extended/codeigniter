@@ -175,13 +175,7 @@ class Date_helper_test extends CI_TestCase {
 
 	public function test_timespan()
 	{
-		$this->ci_vfs_clone('system/language/english/date_lang.php');
-
-		$loader_cls = $this->ci_core_class('load');
-		$this->ci_instance_var('load', new $loader_cls);
-
-		$lang_cls = $this->ci_core_class('lang');
-		$this->ci_instance_var('lang', new $lang_cls);
+		$this->_load_date_lang();
 
 		$this->assertEquals('1 Second', timespan(time(), time()+1));
 		$this->assertEquals('1 Minute', timespan(time(), time()+60));
@@ -345,6 +339,146 @@ class Date_helper_test extends CI_TestCase {
 		$this->assertStringContains('<option value="UTC" selected="selected">TZ:UTC</option>', $default);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_now_with_explicit_timezone()
+	{
+		$current = time();
+		$now = now('Asia/Jakarta');
+		$zone = new DateTimeZone('Asia/Jakarta');
+		$expected = $current + $zone->getOffset(new DateTime('@'.$current)) - date('Z', $current);
+
+		$this->assertTrue(is_int($now));
+		$this->assertLessThanOrEqual(2, abs($expected - $now));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_mdate_and_standard_date_edge_cases()
+	{
+		$this->ci_set_config('time_reference', 'local');
+
+		$this->assertSame('', mdate(''));
+		$this->assertSame(1, preg_match('/^\d{4}$/', mdate('%Y')));
+		$this->assertFalse(standard_date('NOT_A_DATE', $this->time));
+		$this->assertFalse(standard_date('RFC822', $this->time));
+		$default = standard_date();
+		$this->assertSame(
+			1,
+			preg_match('/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{2} \d{2}:\d{2}:\d{2} [+\-]\d{4}$/', $default),
+			$default
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_timespan_larger_units_and_unit_limit()
+	{
+		$this->_load_date_lang();
+
+		$start = 1000000000;
+		$end = $start + 31557600 * 2 + 2629743 * 3 + 604800 * 2 + 86400 * 4 + 3600 * 5 + 60 * 6 + 7;
+
+		$this->assertSame(
+			'2 Years, 3 Months, 2 Weeks, 4 Days, 5 Hours, 6 Minutes',
+			timespan($start, $end, 10)
+		);
+		$this->assertSame('2 Years, 3 Months', timespan($start, $end, 2));
+		$this->assertSame('1 Week', timespan($start, $start + 604800 + 1));
+		$this->assertSame('1 Day', timespan($start, $start + 86400 + 1));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_days_in_month_invalid_and_pre_epoch_years()
+	{
+		$this->assertSame(0, days_in_month(0, 2020));
+		$this->assertSame(0, days_in_month(13, 2020));
+
+		$expected = (int) date('t', mktime(12, 0, 0, 2, 1, (int) date('Y')));
+		$this->assertSame($expected, days_in_month(2, '20'));
+
+		$this->assertSame(29, days_in_month(2, 1960));
+		$this->assertSame(28, days_in_month(2, 1900));
+		$this->assertSame(30, days_in_month(4, 1960));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_local_to_gmt_defaults_to_current_time()
+	{
+		$time = time();
+		$result = local_to_gmt();
+		$this->assertTrue(
+			$result === local_to_gmt($time)
+			OR $result === local_to_gmt($time + 1)
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_human_to_unix_invalid_and_midnight_noon()
+	{
+		$this->assertFalse(human_to_unix('not a date'));
+
+		$this->assertSame(
+			strtotime('2000-12-31 10:00:00'),
+			human_to_unix('2000-12-31 10:00')
+		);
+		$this->assertSame(
+			strtotime('2000-12-31 00:00:00'),
+			human_to_unix('2000-12-31 12:00 AM')
+		);
+		$this->assertSame(
+			strtotime('2000-12-31 12:00:00'),
+			human_to_unix('2000-12-31 12:00 PM')
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_nice_date_edge_cases()
+	{
+		$this->assertSame('Unknown', nice_date());
+		$this->assertSame('2016-11-01', nice_date('112016', 'Y-m-d'));
+		$this->assertSame('2016-11-23', nice_date('11-23-2016', 'Y-m-d'));
+		$this->assertSame('Invalid Date', nice_date('not a date', 'Y-m-d'));
+		$this->assertSame(
+			date('Y-m-d', strtotime('November 23, 2016')),
+			nice_date('November 23, 2016', 'Y-m-d')
+		);
+		$this->assertSame(1, preg_match('/^\d+$/', nice_date('201611')));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_date_range_edge_cases()
+	{
+		$this->assertFalse(date_range());
+		$this->assertFalse(date_range('not-a-date', '2012-01-03', TRUE, 'Y-m-d'));
+		$this->assertFalse(date_range('2012-01-03', '2012-01-01', TRUE, 'Y-m-d'));
+
+		$same = mktime(12, 0, 0, 1, 1, 2012);
+		$this->assertFalse(date_range($same, $same, TRUE, ''));
+		$this->assertSame(array('2012-01-01'), date_range($same, $same, TRUE, 'Y-m-d'));
+		$this->assertSame(
+			array('2012-01-01', '2012-01-02'),
+			date_range('2012-01-01', '2012-01-02', TRUE, 'Y-m-d')
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	protected function _load_date_lang()
+	{
+		$this->ci_vfs_clone('system/language/english/date_lang.php');
+
+		$loader_cls = $this->ci_core_class('load');
+		$this->ci_instance_var('load', new $loader_cls);
+
+		$lang_cls = $this->ci_core_class('lang');
+		$this->ci_instance_var('lang', new $lang_cls);
+	}
 }
 
 class Date_helper_test_Lang {
