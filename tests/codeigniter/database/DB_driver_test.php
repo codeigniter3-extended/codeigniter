@@ -37,6 +37,156 @@ class DB_driver_test_URI {
 	}
 }
 
+class DB_driver_test_Fake_Result {
+
+	public $rows = array();
+	public $fields = array();
+	public $row_object = NULL;
+	public $num_rows_value = NULL;
+
+	public function __construct($driver)
+	{
+		$this->rows = $driver->test_rows;
+		$this->fields = $driver->test_fields;
+		$this->row_object = $driver->test_row_object;
+		$this->num_rows_value = $driver->test_num_rows;
+	}
+
+	public function result_array()
+	{
+		return $this->rows;
+	}
+
+	public function num_rows()
+	{
+		return $this->num_rows_value === NULL ? count($this->rows) : $this->num_rows_value;
+	}
+
+	public function row()
+	{
+		return $this->row_object;
+	}
+
+	public function field_data()
+	{
+		return $this->fields;
+	}
+}
+
+class DB_driver_test_Base_Driver extends CI_DB_driver {
+
+	public $connect_sequence = array();
+	public $connect_default = TRUE;
+	public $connect_calls = array();
+	public $display_errors = array();
+	public $execute_result = TRUE;
+	public $executed = array();
+	public $trans_begin_result = TRUE;
+	public $trans_commit_result = TRUE;
+	public $trans_rollback_result = TRUE;
+	public $version_sql = 'SELECT VERSION() AS ver';
+	public $list_tables_sql = 'SHOW TABLES';
+	public $list_columns_sql = 'SHOW COLUMNS FROM table';
+	public $field_data_sql = 'DESCRIBE table';
+	public $charset_result = TRUE;
+	public $test_rows = array();
+	public $test_fields = array();
+	public $test_row_object = NULL;
+	public $test_num_rows = NULL;
+	public $result_class = 'DB_driver_test_Fake_Result';
+
+	public function __construct($params = array())
+	{
+		parent::__construct($params);
+	}
+
+	public function db_connect($persistent = FALSE)
+	{
+		$this->connect_calls[] = $persistent;
+		if (count($this->connect_sequence) > 0)
+		{
+			return array_shift($this->connect_sequence);
+		}
+
+		return $this->connect_default;
+	}
+
+	protected function _db_set_charset($charset)
+	{
+		return $this->charset_result;
+	}
+
+	protected function _execute($sql)
+	{
+		$this->executed[] = $sql;
+		return $this->execute_result;
+	}
+
+	protected function _trans_begin()
+	{
+		return $this->trans_begin_result;
+	}
+
+	protected function _trans_commit()
+	{
+		return $this->trans_commit_result;
+	}
+
+	protected function _trans_rollback()
+	{
+		return $this->trans_rollback_result;
+	}
+
+	protected function _version()
+	{
+		return $this->version_sql;
+	}
+
+	protected function _list_tables($prefix_limit = FALSE)
+	{
+		return $this->list_tables_sql;
+	}
+
+	protected function _list_columns($table = '')
+	{
+		return $this->list_columns_sql;
+	}
+
+	protected function _field_data($table)
+	{
+		return $this->field_data_sql;
+	}
+
+	public function load_rdriver()
+	{
+		if ($this->result_class !== NULL)
+		{
+			return $this->result_class;
+		}
+
+		return parent::load_rdriver();
+	}
+
+	public function display_error($error = '', $swap = '', $native = FALSE)
+	{
+		$this->display_errors[] = array($error, $swap, $native);
+		return is_array($error) ? 'display_error:array' : 'display_error:'.$error;
+	}
+
+	public function set_escape_char($char)
+	{
+		$this->_escape_char = $char;
+	}
+}
+
+class DB_driver_test_Plain_Driver extends CI_DB_driver {
+
+	public function default_version_sql()
+	{
+		return $this->_version();
+	}
+}
+
 class DB_driver_test extends CI_TestCase {
 
 	protected $_cache_dirs = array();
@@ -641,6 +791,394 @@ class DB_driver_test extends CI_TestCase {
 
 		$db->cache_autodel = FALSE;
 		$db->cache_off();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_connection_failover_charset_and_version()
+	{
+		$driver = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$this->assertTrue($driver->initialize());
+		$this->assertSame(array(FALSE), $driver->connect_calls);
+		$this->assertTrue($driver->initialize());
+		$this->assertSame(array(FALSE), $driver->connect_calls);
+		$this->assertTrue($driver->db_pconnect());
+		$this->assertSame(TRUE, $driver->connect_calls[1]);
+		$this->assertTrue($driver->db_select());
+		$this->assertNull($driver->reconnect());
+		$this->assertSame(array('code' => NULL, 'message' => NULL), $driver->error());
+		$this->assertSame('base_test', $driver->platform());
+
+		$driver->conn_id = TRUE;
+		$driver->close();
+		$this->assertFalse($driver->conn_id);
+		$driver->close();
+		$this->assertFalse($driver->conn_id);
+
+		$charset = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'char_set' => 'latin1',
+			'db_debug' => FALSE
+		));
+		$charset->charset_result = FALSE;
+		$this->assertFalse($charset->initialize());
+		$charset->db_debug = TRUE;
+		$this->assertFalse($charset->db_set_charset('utf8'));
+		$this->assertSame(
+			array(array('db_unable_to_set_charset', 'utf8', FALSE)),
+			$charset->display_errors
+		);
+
+		$version = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$version->version_sql = FALSE;
+		$this->assertFalse($version->version());
+		$version->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_function', $version->version());
+		$version->db_debug = FALSE;
+		$version->version_sql = 'SELECT VERSION() AS ver';
+		$version->test_row_object = (object) array('ver' => '5.7-test');
+		$this->assertSame('5.7-test', $version->version());
+		$this->assertSame('5.7-test', $version->version());
+		$this->assertCount(1, $version->executed);
+
+		$failover = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'primary',
+			'hostname' => 'primary-host',
+			'pconnect' => TRUE,
+			'failover' => array(array(
+				'dbdriver' => 'secondary',
+				'hostname' => 'secondary-host'
+			))
+		));
+		$failover->connect_sequence = array(FALSE, TRUE);
+		$this->assertTrue($failover->initialize());
+		$this->assertSame('secondary-host', $failover->hostname);
+		$this->assertSame('secondary', $failover->dbdriver);
+		$this->assertSame(array(TRUE, TRUE), $failover->connect_calls);
+
+		$failed = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'failover' => array(array('hostname' => 'still-down')),
+			'db_debug' => TRUE
+		));
+		$failed->connect_default = FALSE;
+		$this->assertFalse($failed->initialize());
+		$this->assertSame('db_unable_to_connect', $failed->display_errors[0][0]);
+
+		$silent = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$silent->connect_default = FALSE;
+		$this->assertFalse($silent->initialize());
+		$this->assertSame(array(), $silent->display_errors);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_query_swap_prefix_failure_and_transaction_rollback()
+	{
+		$driver = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'dbprefix' => 'ci_',
+			'swap_pre' => 'old_'
+		));
+		$this->assertTrue($driver->query('UPDATE old_users SET old_name = ?', array('x')));
+		$this->assertSame("UPDATE ci_users SET ci_name = 'x'", $driver->queries[0]);
+		$this->assertSame("UPDATE ci_users SET ci_name = 'x'", $driver->last_query());
+		$this->assertSame(1, $driver->total_queries());
+		$this->assertSame(number_format($driver->benchmark, 2), $driver->elapsed_time(2));
+
+		$driver->db_debug = TRUE;
+		$this->assertSame('display_error:db_invalid_query', $driver->query(''));
+		$this->assertSame('db_invalid_query', $driver->display_errors[0][0]);
+		$driver->db_debug = FALSE;
+		$driver->execute_result = FALSE;
+		$this->assertFalse($driver->query('SELECT 1'));
+		$this->assertSame($driver->query_times[count($driver->query_times) - 1], 0);
+
+		$rollback = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'db_debug' => TRUE
+		));
+		$rollback->execute_result = FALSE;
+		$this->assertTrue($rollback->trans_begin());
+		$this->assertTrue($rollback->trans_active());
+		$this->assertSame('display_error:array', $rollback->query('SELECT * FROM missing_table'));
+		$this->assertFalse($rollback->trans_active());
+		$this->assertTrue(is_array($rollback->display_errors[0][0]));
+		$this->assertSame('SELECT * FROM missing_table', $rollback->display_errors[0][0][2]);
+
+		$stuck = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'db_debug' => TRUE
+		));
+		$stuck->execute_result = FALSE;
+		$stuck->trans_rollback_result = FALSE;
+		$this->assertTrue($stuck->trans_begin());
+		$this->assertSame('display_error:array', $stuck->query('SELECT * FROM still_missing'));
+		$this->assertTrue($stuck->trans_active());
+
+		$simple_fail = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$simple_fail->connect_default = FALSE;
+		$this->assertFalse($simple_fail->simple_query('UPDATE x SET y = 1'));
+
+		$simple_ok = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$this->assertTrue($simple_ok->simple_query('UPDATE x SET y = 1'));
+		$this->assertSame(array('UPDATE x SET y = 1'), $simple_ok->executed);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_nested_transactions_and_failure_return_paths()
+	{
+		$driver = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$this->assertTrue($driver->trans_begin());
+		$this->assertTrue($driver->trans_begin());
+		$this->assertTrue($driver->trans_commit());
+		$this->assertTrue($driver->trans_rollback());
+		$this->assertFalse($driver->trans_active());
+
+		$driver->trans_begin_result = FALSE;
+		$this->assertFalse($driver->trans_begin());
+
+		$driver->trans_begin_result = TRUE;
+		$this->assertTrue($driver->trans_begin());
+		$driver->trans_commit_result = FALSE;
+		$this->assertFalse($driver->trans_commit());
+		$driver->trans_rollback_result = FALSE;
+		$this->assertFalse($driver->trans_rollback());
+		$driver->trans_rollback_result = TRUE;
+		$this->assertTrue($driver->trans_rollback());
+		$this->assertFalse($driver->trans_active());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_compile_binds_and_escape_variants()
+	{
+		$driver = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$driver->bind_marker = '';
+		$this->assertSame('SELECT ?', $driver->compile_binds('SELECT ?', 1));
+		$driver->bind_marker = '?';
+		$this->assertSame('SELECT 5', $driver->compile_binds('SELECT ?', 5));
+		$this->assertSame(
+			'SELECT * FROM t WHERE id IN (1,2)',
+			$driver->compile_binds('SELECT * FROM t WHERE id IN ?', array(array(1, 2)))
+		);
+		$this->assertSame(
+			"SELECT * FROM t WHERE id IN (1,'a')",
+			$driver->compile_binds('SELECT * FROM t WHERE id IN ?', array(array(1, 'a')))
+		);
+
+		$this->assertSame(
+			array("a''b", 'c!_d'),
+			$driver->escape_str(array("a'b", 'c_d'), TRUE)
+		);
+		$this->assertSame('a!!b!%c!_d', $driver->escape_like_str('a!b%c_d'));
+		$this->assertSame("'plain'", $driver->escape('plain'));
+		$this->assertSame('COUNT(*)', $driver->escape_identifiers('COUNT(*)'));
+		$this->assertSame('123', $driver->escape_identifiers('123'));
+		$this->assertSame("'literal'", $driver->escape_identifiers("'literal'"));
+		$this->assertSame('"table".*', $driver->escape_identifiers('table.*'));
+		$this->assertSame(array('"a"', '"b"'), $driver->escape_identifiers(array('a', 'b')));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_metadata_queries_and_protect_identifiers()
+	{
+		$driver = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'dbprefix' => 'ci_',
+			'swap_pre' => 'old_'
+		));
+
+		$driver->list_tables_sql = FALSE;
+		$this->assertFalse($driver->list_tables());
+		$driver->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_function', $driver->list_tables());
+		$driver->db_debug = FALSE;
+		$driver->list_tables_sql = 'SHOW TABLES';
+
+		$driver->test_rows = array(array('table_name' => 'lower_table'));
+		$this->assertSame(array('lower_table'), $driver->list_tables());
+
+		$driver->data_cache = array();
+		$driver->test_rows = array(array('TABLE_NAME' => 'upper_table'));
+		$this->assertSame(array('upper_table'), $driver->list_tables());
+
+		$driver->data_cache = array();
+		$driver->test_rows = array(array('table_col' => 'custom_table'));
+		$this->assertSame(array('custom_table'), $driver->list_tables());
+
+		$driver->data_cache['table_names'] = array('cached_table');
+		$this->assertSame(array('cached_table'), $driver->list_tables());
+
+		$driver->list_columns_sql = FALSE;
+		$this->assertFalse($driver->list_fields('items'));
+		$driver->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_function', $driver->list_fields('items'));
+		$driver->db_debug = FALSE;
+		$driver->list_columns_sql = 'SHOW COLUMNS FROM items';
+
+		$driver->test_rows = array(
+			array('column_name' => 'lower_col'),
+			array('column_name' => 'second_col')
+		);
+		$this->assertSame(array('lower_col', 'second_col'), $driver->list_fields('items'));
+
+		$driver->test_rows = array(array('COLUMN_NAME' => 'upper_col'));
+		$this->assertSame(array('upper_col'), $driver->list_fields('items'));
+
+		$driver->test_rows = array(array('Field' => 'custom_col'));
+		$this->assertSame(array('custom_col'), $driver->list_fields('items'));
+
+		$field = (object) array('name' => 'id');
+		$driver->test_fields = array($field);
+		$this->assertSame(array($field), $driver->field_data('items'));
+		$driver->execute_result = FALSE;
+		$this->assertFalse($driver->field_data('items'));
+		$driver->execute_result = TRUE;
+
+		$driver->test_num_rows = 0;
+		$driver->test_rows = array();
+		$driver->test_row_object = NULL;
+		$this->assertSame(0, $driver->count_all('items'));
+		$this->assertStringContains('COUNT(*)', $driver->last_query());
+
+		$driver->test_num_rows = NULL;
+		$driver->test_rows = array(array('numrows' => 4));
+		$driver->test_row_object = (object) array('numrows' => '4');
+		$this->assertSame(4, $driver->count_all('items'));
+
+		$driver->test_rows = array();
+		$driver->test_row_object = NULL;
+		$this->assertTrue($driver->query('UPDATE old_items SET name = \'x\''));
+		$this->assertStringContains('UPDATE ci_items', $driver->last_query());
+
+		$array_identifiers = $driver->protect_identifiers(array(
+			'id' => 'items.id',
+			'name' => 'items.name AS item_name'
+		));
+		$this->assertSame('"ci_items"."id"', $array_identifiers['"id"']);
+		$this->assertSame('"ci_items"."name" AS "item_name"', $array_identifiers['"name"']);
+
+		$this->assertSame(
+			'"host"."db"."ci_table"."column"',
+			$driver->protect_identifiers('host.db.table.column', FALSE, TRUE, TRUE)
+		);
+		$this->assertSame(
+			'"db"."ci_table"."column"',
+			$driver->protect_identifiers('db.table.column', FALSE, TRUE, TRUE)
+		);
+		$this->assertSame(
+			'"table"."ci_column"',
+			$driver->protect_identifiers('table.column', FALSE, TRUE, FALSE)
+		);
+		$this->assertSame(
+			'"ci_table"',
+			$driver->protect_identifiers('old_table')
+		);
+
+		$plain = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$this->assertSame(
+			'name AS alias',
+			$plain->protect_identifiers('name AS alias', FALSE, FALSE)
+		);
+		$this->assertSame(
+			'name alias',
+			$plain->protect_identifiers('name alias', FALSE, FALSE)
+		);
+		$this->assertSame(
+			'"name" AS "alias"',
+			$plain->protect_identifiers('name AS alias', FALSE, TRUE)
+		);
+		$plain->qb_aliased_tables = array('u');
+		$this->assertSame('"u"."id"', $plain->protect_identifiers('u.id', FALSE, TRUE));
+		$this->assertSame('u.id', $plain->protect_identifiers('u.id', FALSE, FALSE));
+		$this->assertSame('"name" "alias"', $plain->protect_identifiers('name alias', FALSE, TRUE));
+		$this->assertSame('COUNT(*)', $plain->protect_identifiers('COUNT(*)'));
+		$plain->set_escape_char('');
+		$this->assertSame('plain', $plain->escape_identifiers('plain'));
+		$default_version = new DB_driver_test_Plain_Driver(array('dbdriver' => 'plain_test'));
+		$this->assertSame('SELECT VERSION() AS ver', $default_version->default_version_sql());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_array_escape_characters_via_subprocess()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+define('BASEPATH', '/tmp/not-the-project/');
+define('APPPATH', '/tmp/not-the-project/application/');
+function log_message($level, $message) { return TRUE; }
+require __PROJECT_BASE__.'system/database/DB_driver.php';
+class DB_escape_driver extends CI_DB_driver {
+	public function __construct() { parent::__construct(array()); $this->_escape_char = array('[', ']'); }
+	public function escape_it($item) { return $this->escape_identifiers($item); }
+}
+$driver = new DB_escape_driver();
+echo $driver->escape_it('a.b');
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		$result = $this->run_php_cli($script);
+		$this->assertNotFalse($result);
+		$this->assertSame(0, $result['exit_code']);
+		$this->assertSame('[a].[b]', $result['output']);
+	}
+
+	public function test_base_driver_display_error_outputs_and_exits_via_subprocess()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+date_default_timezone_set('UTC');
+define('BASEPATH', '/tmp/not-the-project/');
+define('APPPATH', '/tmp/not-the-project/application/');
+function log_message($level, $message) { return TRUE; }
+class DB_display_test_Lang {
+	public function load($file) { return TRUE; }
+	public function line($key) { return $key === 'db_error_heading' ? 'Database Error' : 'Database message: '.$key; }
+}
+class DB_display_test_Exceptions {
+	public function show_error($heading, $message, $template) { return $heading.'|'.$template.'|'.implode('||', $message); }
+}
+$GLOBALS['db_display_objects'] = array();
+function &load_class($class, $directory = 'libraries', $param = NULL)
+{
+	if ( ! isset($GLOBALS['db_display_objects'][$class]))
+	{
+		$name = 'DB_display_test_'.$class;
+		$GLOBALS['db_display_objects'][$class] = new $name();
+	}
+	return $GLOBALS['db_display_objects'][$class];
+}
+require __PROJECT_BASE__.'system/database/DB_driver.php';
+class DB_display_driver extends CI_DB_driver {
+	public function run_display($error, $swap = '', $native = FALSE) { return $this->display_error($error, $swap, $native); }
+}
+$driver = new DB_display_driver(array());
+if (isset($argv[1]) && $argv[1] === 'native')
+{
+	$driver->run_display(array('native one', 'native two'), '', TRUE);
+}
+else
+{
+	$driver->run_display(array('localized one', 'localized two'));
+}
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		$localized = $this->run_php_cli($script);
+		$this->assertNotFalse($localized);
+		$this->assertSame(8, $localized['exit_code']);
+		$this->assertStringContains('Database Error|error_db|localized one||localized two', $localized['output']);
+		$this->assertStringContains('Filename:', $localized['output']);
+		$this->assertStringContains('Line Number:', $localized['output']);
+
+		$native = $this->run_php_cli($script, array('native'));
+		$this->assertNotFalse($native);
+		$this->assertSame(8, $native['exit_code']);
+		$this->assertStringContains('Database Error|error_db|native one||native two', $native['output']);
 	}
 
 }

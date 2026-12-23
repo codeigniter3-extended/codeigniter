@@ -5,6 +5,18 @@ class DB_result_test_Row {
 	public $name;
 }
 
+class DB_result_test_Base_Result extends CI_DB_result {
+	public function fetch_assoc()
+	{
+		return $this->_fetch_assoc();
+	}
+
+	public function fetch_object($class_name = 'stdClass')
+	{
+		return $this->_fetch_object($class_name);
+	}
+}
+
 class DB_result_test extends CI_TestCase {
 
 	/**
@@ -291,4 +303,58 @@ class DB_result_test extends CI_TestCase {
 		$empty = $this->db->where('id', 999)->get('job');
 		$this->assertSame(array(), $empty->custom_result_object('DB_result_test_Row'));
 	}
+	// ------------------------------------------------------------------------
+
+	public function test_base_result_cached_counts_empty_custom_and_default_hooks()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = 'connection';
+		$driver->result_id = 'resource';
+
+		$base = new DB_result_test_Base_Result($driver);
+		$this->assertSame('connection', $base->conn_id);
+		$this->assertSame('resource', $base->result_id);
+		$this->assertSame(0, $base->num_rows());
+
+		$base->num_rows = 7;
+		$this->assertSame(7, $base->num_rows());
+
+		$arrays = new CI_DB_result($driver);
+		$arrays->result_array = array(array('id' => 1), array('id' => 2));
+		$this->assertSame(2, $arrays->num_rows());
+
+		$objects = new CI_DB_result($driver);
+		$objects->result_object = array((object) array('id' => 1));
+		$this->assertSame(1, $objects->num_rows());
+
+		$cached = new CI_DB_result($driver);
+		$cached->result_object = array((object) array('id' => 3, 'name' => 'Cached'));
+		$custom = $cached->custom_result_object('DB_result_test_Row');
+		$this->assertCount(1, $custom);
+		$this->assertInstanceOf('DB_result_test_Row', $custom[0]);
+		$this->assertSame('Cached', $custom[0]->name);
+
+		$empty_driver = new stdClass();
+		$empty_driver->conn_id = NULL;
+		$empty_driver->result_id = NULL;
+		$empty = new CI_DB_result($empty_driver);
+		$this->assertSame(array(), $empty->custom_result_object('DB_result_test_Row'));
+		$this->assertNull($empty->custom_row_object(0, 'DB_result_test_Row'));
+
+		$zero = new CI_DB_result($driver);
+		$zero->num_rows = 0;
+		$this->assertSame(array(), $zero->custom_result_object('DB_result_test_Row'));
+
+		$this->assertSame(array(), $base->fetch_assoc());
+		$object = $base->fetch_object();
+		$this->assertInstanceOf('stdClass', $object);
+		$custom_object = $base->fetch_object('DB_result_test_Row');
+		$this->assertInstanceOf('DB_result_test_Row', $custom_object);
+		$this->assertInstanceOf('DB_result_test_Row', $base->unbuffered_row('DB_result_test_Row'));
+
+		$this->assertSame(0, $base->num_fields());
+		$this->assertSame(array(), $base->list_fields());
+		$this->assertSame(array(), $base->field_data());
+	}
+
 }

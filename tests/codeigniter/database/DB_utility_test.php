@@ -46,6 +46,68 @@ class DB_utility_test_StubDb {
 	}
 }
 
+class DB_utility_test_Query {
+
+	public $rows = array();
+
+	public function __construct($rows)
+	{
+		$this->rows = $rows;
+	}
+
+	public function result_array()
+	{
+		return $this->rows;
+	}
+}
+
+class DB_utility_test_LiveDb {
+
+	public $data_cache = array();
+	public $db_debug = FALSE;
+	public $database = 'test_db';
+	public $queries = array();
+	public $query_result = FALSE;
+	public $query_results = array();
+	public $tables = array();
+	public $display_errors = array();
+
+	public function query($sql)
+	{
+		$this->queries[] = $sql;
+		if (count($this->query_results) > 0)
+		{
+			return array_shift($this->query_results);
+		}
+
+		return $this->query_result;
+	}
+
+	public function escape_identifiers($item)
+	{
+		return '"'.$item.'"';
+	}
+
+	public function list_tables()
+	{
+		return $this->tables;
+	}
+
+	public function display_error($error = '')
+	{
+		$this->display_errors[] = $error;
+		return 'display_error:'.$error;
+	}
+}
+
+class DB_utility_test_LiveUtility extends DB_utility_test_BackupUtility {
+
+	public function set_property($name, $value)
+	{
+		$this->$name = $value;
+	}
+}
+
 class DB_utility_test extends CI_TestCase {
 
 	/**
@@ -375,4 +437,104 @@ class DB_utility_test extends CI_TestCase {
 			);
 		}
 	}
+	// ------------------------------------------------------------------------
+
+	public function test_live_list_optimize_and_repair_branches_with_stub()
+	{
+		$db = new DB_utility_test_LiveDb();
+		$db->query_result = new DB_utility_test_Query(array(
+			array('Database' => 'test_db'),
+			array('Database' => 'other_db')
+		));
+		$utility = new DB_utility_test_LiveUtility($db);
+		$utility->set_property('_list_databases', 'SHOW DATABASES');
+		$this->assertSame(array('test_db', 'other_db'), $utility->list_databases());
+		$this->assertSame(array('test_db', 'other_db'), $db->data_cache['db_names']);
+		$this->assertTrue($utility->database_exists('other_db'));
+
+		$db = new DB_utility_test_LiveDb();
+		$db->query_result = FALSE;
+		$utility = new DB_utility_test_LiveUtility($db);
+		$utility->set_property('_list_databases', 'SHOW DATABASES');
+		$this->assertSame(array(), $utility->list_databases());
+		$this->assertSame(array(), $db->data_cache['db_names']);
+
+		$db = new DB_utility_test_LiveDb();
+		$utility = new DB_utility_test_LiveUtility($db);
+		$utility->set_property('_optimize_table', 'OPTIMIZE TABLE %s');
+		$table_result = array(array('Table' => 'test_db.job', 'Msg_type' => 'status', 'Msg_text' => 'OK'));
+		$db->query_result = new DB_utility_test_Query($table_result);
+		$this->assertSame($table_result[0], $utility->optimize_table('job'));
+
+		$db->query_result = FALSE;
+		$this->assertFalse($utility->optimize_table('job'));
+
+		$db->query_results = array(
+			new DB_utility_test_Query(array(array('Table' => 'test_db.job', 'Op' => 'optimize', 'Msg_type' => 'status', 'Msg_text' => 'OK'))),
+			new DB_utility_test_Query(array(array('Table' => 'other.job', 'Op' => 'optimize', 'Msg_type' => 'status', 'Msg_text' => 'OK')))
+		);
+		$db->tables = array('job', 'user');
+		$this->assertSame(
+			array(
+				'job' => array('Op' => 'optimize', 'Msg_type' => 'status', 'Msg_text' => 'OK'),
+				'other.job' => array('Op' => 'optimize', 'Msg_type' => 'status', 'Msg_text' => 'OK')
+			),
+			$utility->optimize_database()
+		);
+
+		$db->query_result = FALSE;
+		$this->assertFalse($utility->optimize_database());
+
+		$utility->set_property('_repair_table', 'REPAIR TABLE %s');
+		$repair_result = array(array('Table' => 'test_db.job', 'Msg_type' => 'status', 'Msg_text' => 'OK'));
+		$db->query_result = new DB_utility_test_Query($repair_result);
+		$this->assertSame($repair_result[0], $utility->repair_table('job'));
+
+		$db->query_result = FALSE;
+		$this->assertFalse($utility->repair_table('job'));
+
+		$db->db_debug = TRUE;
+		$disabled = new DB_utility_test_LiveUtility($db);
+		$this->assertSame('display_error:db_unsupported_feature', $disabled->list_databases());
+		$this->assertSame('display_error:db_unsupported_feature', $disabled->optimize_table('job'));
+		$this->assertSame('display_error:db_unsupported_feature', $disabled->optimize_database());
+		$this->assertSame('display_error:db_unsupported_feature', $disabled->repair_table('job'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_backup_unsupported_compression_branches_via_subprocess()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+define('APPPATH', __PROJECT_BASE__.'application/');
+function log_message($level, $message) { return TRUE; }
+require BASEPATH.'database/DB_utility.php';
+class DB_utility_cli_Db {
+	public $db_debug = FALSE;
+	public function __construct($debug) { $this->db_debug = $debug; }
+	public function display_error($error = '') { return 'display_error:'.$error; }
+}
+class DB_utility_cli_Utility extends CI_DB_utility {
+	protected function _backup($params = array()) { return 'backup-body'; }
+}
+$db = new DB_utility_cli_Db($argv[1] === 'debug');
+$utility = new DB_utility_cli_Utility($db);
+echo $utility->backup(array('tables' => array('job'), 'format' => 'gzip'));
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+		$ini = array('disable_functions' => 'gzencode,gzcompress');
+
+		$debug = $this->run_php_cli($script, array('debug'), $ini);
+		$this->assertNotFalse($debug);
+		$this->assertSame(0, $debug['exit_code']);
+		$this->assertSame('display_error:db_unsupported_compression', $debug['output']);
+
+		$fallback = $this->run_php_cli($script, array('plain'), $ini);
+		$this->assertNotFalse($fallback);
+		$this->assertSame(0, $fallback['exit_code']);
+		$this->assertSame('backup-body', $fallback['output']);
+	}
+
 }

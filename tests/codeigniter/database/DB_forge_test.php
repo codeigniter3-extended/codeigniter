@@ -1,5 +1,112 @@
 <?php
 
+class DB_forge_test_Fake_Db {
+
+	public $db_debug = FALSE;
+	public $dbprefix = '';
+	public $char_set = 'utf8';
+	public $dbcollat = 'utf8_general_ci';
+	public $database = 'test_db';
+	public $data_cache = array();
+	public $queries = array();
+	public $query_result = TRUE;
+	public $display_errors = array();
+	public $table_exists_result = FALSE;
+
+	public function query($sql)
+	{
+		$this->queries[] = $sql;
+		return $this->query_result;
+	}
+
+	public function display_error($error = '')
+	{
+		$this->display_errors[] = $error;
+		return 'display_error:'.$error;
+	}
+
+	public function escape_identifiers($item)
+	{
+		if (is_array($item))
+		{
+			foreach ($item as $key => $value)
+			{
+				$item[$key] = $this->escape_identifiers($value);
+			}
+			return $item;
+		}
+
+		return '"'.$item.'"';
+	}
+
+	public function escape($str)
+	{
+		if (is_array($str))
+		{
+			return array_map(array($this, 'escape'), $str);
+		}
+
+		return "'".$str."'";
+	}
+
+	public function table_exists($table)
+	{
+		return $this->table_exists_result;
+	}
+}
+
+class DB_forge_test_Forge extends CI_DB_forge {
+
+	public function set_property($name, $value)
+	{
+		$this->$name = $value;
+	}
+
+	public function process_fields($create_table = FALSE)
+	{
+		return $this->_process_fields($create_table);
+	}
+
+	public function process_column($field)
+	{
+		return $this->_process_column($field);
+	}
+
+	public function create_table_sql($table, $if_not_exists, $attributes)
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+	public function process_indexes($table)
+	{
+		return $this->_process_indexes($table);
+	}
+}
+
+class DB_forge_test_Unsupported_Forge extends DB_forge_test_Forge {
+
+	protected function _alter_table($alter_type, $table, $field)
+	{
+		return FALSE;
+	}
+}
+
+class DB_forge_test_Inline_Forge extends DB_forge_test_Forge {
+
+	protected function _process_indexes($table)
+	{
+		return "\n\tKEY `idx` (`name`)";
+	}
+}
+
+class DB_forge_test_No_Create_Forge extends DB_forge_test_Forge {
+
+	protected function _create_table($table, $if_not_exists, $attributes)
+	{
+		return FALSE;
+	}
+}
+
 class DB_forge_test extends CI_TestCase {
 
 	protected $forge;
@@ -549,4 +656,323 @@ class DB_forge_test extends CI_TestCase {
 		}
 		$this->assertSame(array('id', 'name', 'description'), $names);
 	}
+	// --------------------------------------------------------------------
+
+	protected function _assert_forge_error($message, $callback)
+	{
+		try
+		{
+			$callback();
+			$this->fail('Expected RuntimeException was not thrown.');
+		}
+		catch (RuntimeException $e)
+		{
+			$this->assertSame('CI Error: '.$message, $e->getMessage());
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stub_database_create_drop_and_rename_branches()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$forge = new DB_forge_test_Forge($db);
+
+		$db->query_result = FALSE;
+		$this->assertFalse($forge->create_database('new_db'));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unable_to_drop', $forge->create_database('new_db'));
+
+		$db->db_debug = FALSE;
+		$db->query_result = TRUE;
+		$db->queries = array();
+		$db->data_cache['db_names'] = array('old_db');
+		$this->assertTrue($forge->create_database('new_db'));
+		$this->assertSame(array('old_db', 'new_db'), $db->data_cache['db_names']);
+		$this->assertSame('CREATE DATABASE "new_db"', $db->queries[0]);
+
+		$db->data_cache['db_names'] = array('Old_Db', 'keep');
+		$db->queries = array();
+		$this->assertTrue($forge->drop_database('old_db'));
+		$this->assertSame(array(1 => 'keep'), $db->data_cache['db_names']);
+		$this->assertSame('DROP DATABASE "old_db"', $db->queries[0]);
+
+		$db->query_result = FALSE;
+		$this->assertFalse($forge->drop_database('missing_db'));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unable_to_drop', $forge->drop_database('missing_db'));
+
+		$unsupported = new DB_forge_test_Forge($db);
+		$unsupported->set_property('_create_database', FALSE);
+		$unsupported->set_property('_drop_database', FALSE);
+		$db->db_debug = FALSE;
+		$this->assertFalse($unsupported->create_database('nope'));
+		$this->assertFalse($unsupported->drop_database('nope'));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $unsupported->create_database('nope'));
+		$this->assertSame('display_error:db_unsupported_feature', $unsupported->drop_database('nope'));
+
+		$db->db_debug = FALSE;
+		$db->query_result = TRUE;
+		$db->data_cache['table_names'] = array('items', 'keep');
+		$db->queries = array();
+		$this->assertTrue($forge->rename_table('items', 'jobs'));
+		$this->assertSame('ALTER TABLE "items" RENAME TO "jobs";', $db->queries[0]);
+		$this->assertSame(array('jobs', 'keep'), $db->data_cache['table_names']);
+
+		$forge->set_property('_rename_table', FALSE);
+		$this->assertFalse($forge->rename_table('items', 'jobs'));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $forge->rename_table('items', 'jobs'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stub_database_drop_table_and_guard_errors()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$forge = new DB_forge_test_Forge($db);
+
+		$this->_assert_forge_error(
+			'Field information is required for that operation.',
+			function () use ($forge) { $forge->add_field('missing_definition'); }
+		);
+
+		$this->_assert_forge_error(
+			'A table name is required for that operation.',
+			function () use ($forge) { $forge->create_table(''); }
+		);
+
+		$this->_assert_forge_error(
+			'Field information is required.',
+			function () use ($forge) { $forge->create_table('items'); }
+		);
+
+		$this->_assert_forge_error(
+			'A table name is required for that operation.',
+			function () use ($forge) { $forge->rename_table('', 'new_name'); }
+		);
+
+		$this->_assert_forge_error(
+			'Field information is required.',
+			function () use ($forge) { $forge->modify_column('items', array()); }
+		);
+
+		$db->query_result = FALSE;
+		$this->assertFalse($forge->drop_table('missing'));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_table_name_required', $forge->drop_table(''));
+
+		$db->db_debug = FALSE;
+		$db->query_result = TRUE;
+		$forge->set_property('_drop_table_if', FALSE);
+		$db->table_exists_result = FALSE;
+		$this->assertTrue($forge->drop_table('missing', TRUE));
+
+		$db->queries = array();
+		$db->table_exists_result = TRUE;
+		$this->assertTrue($forge->drop_table('items', TRUE));
+		$this->assertSame('DROP TABLE "items"', $db->queries[0]);
+
+		$db->queries = array();
+		$db->data_cache['table_names'] = array('Items', 'keep');
+		$this->assertTrue($forge->drop_table('items'));
+		$this->assertSame(array(1 => 'keep'), $db->data_cache['table_names']);
+
+		$db->dbprefix = 'ci_';
+		$db->data_cache['table_names'] = array('ci_items', 'keep');
+		$db->queries = array();
+		$forge->set_property('_drop_table_if', 'DROP TABLE IF EXISTS');
+		$this->assertTrue($forge->drop_table('items', TRUE));
+		$this->assertStringContains('DROP TABLE IF EXISTS "ci_items"', $db->queries[0]);
+		$this->assertSame(array(1 => 'keep'), $db->data_cache['table_names']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stub_database_create_table_attributes_indexes_and_fallbacks()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$forge = new DB_forge_test_Forge($db);
+		$forge->add_field(array(
+			'id' => array('type' => 'INT', 'constraint' => 11, 'unsigned' => TRUE, 'auto_increment' => TRUE),
+			'name' => array('type' => 'VARCHAR', 'constraint' => 50, 'default' => 'x')
+		));
+		$forge->add_field('created DATETIME');
+		$forge->add_key('id', TRUE);
+		$forge->add_key('name');
+		$db->data_cache['table_names'] = array('existing');
+
+		$this->assertTrue($forge->create_table('items', TRUE, array('ENGINE' => 'InnoDB', 0 => 'ignored')));
+		$this->assertCount(2, $db->queries);
+		$sql = $db->queries[0];
+		$this->assertStringContains('CREATE TABLE IF NOT EXISTS "items" (', $sql);
+		$this->assertStringContains('"id" INT(11) UNSIGNED NOT NULL AUTO_INCREMENT', $sql);
+		$this->assertStringContains('"name" VARCHAR(50) DEFAULT \'x\' NOT NULL', $sql);
+		$this->assertStringContains("\n\tcreated DATETIME", $sql);
+		$this->assertStringContains('CONSTRAINT "pk_items" PRIMARY KEY("id")', $sql);
+		$this->assertStringContains(') ENGINE InnoDB', $sql);
+		$this->assertSame('CREATE INDEX "items_name" ON "items" ("name");', $db->queries[1]);
+		$this->assertSame(array('existing', 'items'), $db->data_cache['table_names']);
+		$this->assertSame(array(), $forge->fields);
+		$this->assertSame(array(), $forge->keys);
+		$this->assertSame(array(), $forge->primary_keys);
+
+		$fallback = new DB_forge_test_Forge($db);
+		$fallback->set_property('_create_table_if', FALSE);
+		$fallback->add_field(array('id' => array('type' => 'INT')));
+		$db->queries = array();
+		$db->table_exists_result = FALSE;
+		$this->assertTrue($fallback->create_table('items', TRUE));
+		$this->assertStringContains('CREATE TABLE "items"', $db->queries[0]);
+		$this->assertFalse(strpos($db->queries[0], 'IF NOT EXISTS') !== FALSE);
+
+		$existing = new DB_forge_test_Forge($db);
+		$existing->set_property('_create_table_if', FALSE);
+		$existing->add_field(array('id' => array('type' => 'INT')));
+		$db->table_exists_result = TRUE;
+		$this->assertTrue($existing->create_table('items', TRUE));
+
+		$inline = new DB_forge_test_Inline_Forge($db);
+		$inline->set_property('_create_table_keys', TRUE);
+		$inline->add_field(array('id' => array('type' => 'INT'), 'name' => array('type' => 'VARCHAR', 'constraint' => 20)));
+		$inline->add_key('name');
+		$inline_sql = $inline->create_table_sql('items', FALSE, array());
+		$this->assertStringContains('KEY `idx` (`name`)', $inline_sql);
+
+		$no_create = new DB_forge_test_No_Create_Forge($db);
+		$no_create->add_field(array('id' => array('type' => 'INT')));
+		$db->db_debug = FALSE;
+		$this->assertFalse($no_create->create_table('blocked'));
+		$no_create->add_field(array('id' => array('type' => 'INT')));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $no_create->create_table('blocked'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stub_database_field_attributes_and_unsigned_variants()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$forge = new DB_forge_test_Forge($db);
+		$forge->set_property('_null', 'NULL');
+		$forge->set_property('_unsigned', TRUE);
+		$forge->add_field(array(
+			'note' => array(
+				'type' => 'varchar',
+				'constraint' => array(10, 2),
+				'unsigned' => TRUE,
+				'comment' => 'hello',
+				'null' => FALSE
+			),
+			'choice' => array('type' => 'ENUM', 'constraint' => array('a', 'b'), 'default' => NULL),
+			'status' => array('type' => 'SET', 'constraint' => 'one,two', 'null' => TRUE, 'default' => 'one'),
+			'plain' => array('type' => 'TEXT'),
+			'after_col' => array('type' => 'INT', 'after' => 'note'),
+			'first_col' => array('type' => 'INT', 'first' => TRUE),
+			'no_type' => array('null' => TRUE)
+		));
+
+		$fields = $forge->process_fields(FALSE);
+		$this->assertCount(7, $fields);
+		$by_name = array();
+		foreach ($fields as $field)
+		{
+			$by_name[$field['name']] = $field;
+		}
+
+		$this->assertSame('(10,2)', $by_name['note']['length']);
+		$this->assertSame(' UNSIGNED', $by_name['note']['unsigned']);
+		$this->assertSame(' NOT NULL', $by_name['note']['null']);
+		$this->assertSame("'hello'", $by_name['note']['comment']);
+		$this->assertSame("('a','b')", $by_name['choice']['length']);
+		$this->assertSame(' DEFAULT NULL', $by_name['choice']['default']);
+		$this->assertSame(' NULL', $by_name['choice']['null']);
+		$this->assertSame("('one,two')", $by_name['status']['length']);
+		$this->assertSame(" DEFAULT 'one'", $by_name['status']['default']);
+		$this->assertSame(' NULL', $by_name['status']['null']);
+		$this->assertSame('note', $by_name['after_col']['after']);
+		$this->assertTrue($by_name['first_col']['first']);
+		$this->assertSame('"note" varchar(10,2) UNSIGNED NOT NULL', $forge->process_column($by_name['note']));
+
+		$create_fields = $forge->process_fields(TRUE);
+		$this->assertCount(6, $create_fields);
+		foreach ($create_fields as $field)
+		{
+			$this->assertNotSame('no_type', $field['name']);
+		}
+
+		$array_forge = new DB_forge_test_Forge($db);
+		$array_forge->set_property('_unsigned', array('INT', 'BIGINT' => 'BIGINT'));
+		$array_forge->add_field(array(
+			'a' => array('type' => 'int', 'unsigned' => TRUE),
+			'b' => array('type' => 'BIGINT', 'unsigned' => TRUE),
+			'c' => array('type' => 'DECIMAL', 'unsigned' => TRUE)
+		));
+		$array_fields = $array_forge->process_fields(FALSE);
+		$this->assertSame(' UNSIGNED', $array_fields[0]['unsigned']);
+		$this->assertSame('BIGINT', $array_fields[1]['type']);
+		$this->assertSame('', $array_fields[1]['unsigned']);
+		$this->assertSame('', $array_fields[2]['unsigned']);
+
+		$false_forge = new DB_forge_test_Forge($db);
+		$false_forge->set_property('_unsigned', FALSE);
+		$false_forge->add_field(array('id' => array('type' => 'INT', 'unsigned' => TRUE)));
+		$false_fields = $false_forge->process_fields(FALSE);
+		$this->assertSame('', $false_fields[0]['unsigned']);
+
+		$auto_forge = new DB_forge_test_Forge($db);
+		$auto_forge->add_field(array(
+			'id' => array('type' => 'INT', 'auto_increment' => TRUE, 'unique' => TRUE),
+			'label' => array('type' => 'VARCHAR', 'auto_increment' => TRUE)
+		));
+		$auto_fields = $auto_forge->process_fields(FALSE);
+		$this->assertSame(' AUTO_INCREMENT', $auto_fields[0]['auto_increment']);
+		$this->assertSame(' UNIQUE', $auto_fields[0]['unique']);
+		$this->assertSame('', $auto_fields[1]['auto_increment']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stub_database_column_alter_paths_and_failures()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$forge = new DB_forge_test_Forge($db);
+		$db->queries = array();
+		$this->assertTrue($forge->add_column(
+			'items',
+			array('note' => array('type' => 'VARCHAR', 'constraint' => 20)),
+			'id'
+		));
+		$this->assertCount(1, $db->queries);
+		$this->assertStringContains('ALTER TABLE "items" ADD', $db->queries[0]);
+		$this->assertSame(array(), $forge->fields);
+
+		$this->assertTrue($forge->add_column('items', 'legacy TEXT'));
+		$this->assertStringContains('ALTER TABLE "items" ADD legacy TEXT', $db->queries[1]);
+
+		$this->assertTrue($forge->modify_column('items', array(
+			'note' => array('type' => 'VARCHAR', 'constraint' => 50, 'first' => TRUE)
+		)));
+		$this->assertStringContains('ALTER TABLE "items" CHANGE COLUMN', $db->queries[2]);
+
+		$db->query_result = FALSE;
+		$this->assertFalse($forge->add_column('items', array('note' => array('type' => 'TEXT'))));
+		$this->assertFalse($forge->modify_column('items', array('note' => array('type' => 'TEXT'))));
+		$db->query_result = TRUE;
+		$db->queries = array();
+		$this->assertTrue($forge->drop_column('items', 'note'));
+		$this->assertSame('ALTER TABLE "items" DROP COLUMN "note"', $db->queries[0]);
+
+		$unsupported = new DB_forge_test_Unsupported_Forge($db);
+		$db->db_debug = FALSE;
+		$this->assertFalse($unsupported->add_column('items', array('note' => array('type' => 'TEXT'))));
+		$this->assertFalse($unsupported->drop_column('items', 'note'));
+		$this->assertFalse($unsupported->modify_column('items', array('note' => array('type' => 'TEXT'))));
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $unsupported->add_column('items', array('note' => array('type' => 'TEXT'))));
+		$this->assertSame('display_error:db_unsupported_feature', $unsupported->drop_column('items', 'note'));
+		$this->assertSame('display_error:db_unsupported_feature', $unsupported->modify_column('items', array('note' => array('type' => 'TEXT'))));
+	}
+
 }
