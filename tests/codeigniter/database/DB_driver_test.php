@@ -1127,6 +1127,34 @@ PHP;
 		$this->assertSame('[a].[b]', $result['output']);
 	}
 
+	public function test_base_driver_escape_identifiers_switches_escape_char_via_subprocess()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+define('BASEPATH', '/tmp/not-the-project/');
+define('APPPATH', '/tmp/not-the-project/application/');
+function log_message($level, $message) { return TRUE; }
+require __PROJECT_BASE__.'system/database/DB_driver.php';
+class DB_escape_switch_driver extends CI_DB_driver {
+	public function __construct($char) { parent::__construct(array()); $this->_escape_char = $char; }
+	public function escape_it($item) { return $this->escape_identifiers($item); }
+}
+$backtick = new DB_escape_switch_driver('`');
+$double_quote = new DB_escape_switch_driver('"');
+$brackets = new DB_escape_switch_driver(array('[', ']'));
+echo $backtick->escape_it('a.b'), '|';
+echo $double_quote->escape_it('a.b'), '|';
+echo $brackets->escape_it('a.b'), '|';
+echo $backtick->escape_it('a.b');
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		$result = $this->run_php_cli($script);
+		$this->assertNotFalse($result);
+		$this->assertSame(0, $result['exit_code']);
+		$this->assertSame('`a`.`b`|"a"."b"|[a].[b]|`a`.`b`', $result['output']);
+	}
+
 	public function test_base_driver_display_error_outputs_and_exits_via_subprocess()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

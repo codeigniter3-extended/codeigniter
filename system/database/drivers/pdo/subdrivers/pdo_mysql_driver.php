@@ -182,7 +182,7 @@ class CI_DB_pdo_mysql_driver extends CI_DB_pdo_driver {
 		if (
 			($pdo = parent::db_connect($persistent)) !== FALSE
 			&& ! empty($ssl)
-			&& version_compare($pdo->getAttribute(PDO::ATTR_CLIENT_VERSION), '5.7.3', '<=')
+			&& version_compare($pdo->getAttribute(PDO::ATTR_SERVER_VERSION), '5.7.3', '<=')
 			&& empty($pdo->query("SHOW STATUS LIKE 'ssl_cipher'")->fetchObject()->Value)
 		)
 		{

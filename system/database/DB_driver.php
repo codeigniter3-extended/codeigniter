@@ -1415,13 +1415,17 @@ abstract class CI_DB_driver {
 			return $item;
 		}
 
-		static $preg_ec;
+		$escape_char = is_array($this->_escape_char)
+			? 'array:'.implode("\0", $this->_escape_char)
+			: 'string:'.$this->_escape_char;
 
-		if (empty($preg_ec))
+		static $preg_ec = array();
+
+		if ( ! isset($preg_ec[$escape_char]))
 		{
 			if (is_array($this->_escape_char))
 			{
-				$preg_ec = array(
+				$preg_ec[$escape_char] = array(
 					preg_quote($this->_escape_char[0]),
 					preg_quote($this->_escape_char[1]),
 					$this->_escape_char[0],
@@ -1430,10 +1434,16 @@ abstract class CI_DB_driver {
 			}
 			else
 			{
-				$preg_ec[0] = $preg_ec[1] = preg_quote($this->_escape_char);
-				$preg_ec[2] = $preg_ec[3] = $this->_escape_char;
+				$preg_ec[$escape_char] = array(
+					preg_quote($this->_escape_char),
+					preg_quote($this->_escape_char),
+					$this->_escape_char,
+					$this->_escape_char
+				);
 			}
 		}
+
+		$preg_ec = $preg_ec[$escape_char];
 
 		foreach ($this->_reserved_identifiers as $id)
 		{

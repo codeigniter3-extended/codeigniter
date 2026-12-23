@@ -12,6 +12,12 @@ class DB_forge_test_Fake_Db {
 	public $query_result = TRUE;
 	public $display_errors = array();
 	public $table_exists_result = FALSE;
+	public $version = '9.1';
+
+	public function version()
+	{
+		return $this->version;
+	}
 
 	public function query($sql)
 	{
@@ -847,6 +853,32 @@ class DB_forge_test extends CI_TestCase {
 		$no_create->add_field(array('id' => array('type' => 'INT')));
 		$db->db_debug = TRUE;
 		$this->assertSame('display_error:db_unsupported_feature', $no_create->create_table('blocked'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_forge_sets_create_table_if_property()
+	{
+		if ( ! class_exists('CI_DB_pdo_forge', FALSE))
+		{
+			require_once SYSTEM_PATH.'database/drivers/pdo/pdo_forge.php';
+		}
+		require_once SYSTEM_PATH.'database/drivers/postgre/postgre_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_pgsql_forge.php';
+
+		$db = new DB_forge_test_Fake_Db();
+		$postgre = new CI_DB_postgre_forge($db);
+		$pdo_pgsql = new CI_DB_pdo_pgsql_forge($db);
+
+		$postgre_property = new ReflectionProperty($postgre, '_create_table_if');
+		$postgre_property->setAccessible(TRUE);
+		$pdo_property = new ReflectionProperty($pdo_pgsql, '_create_table_if');
+		$pdo_property->setAccessible(TRUE);
+
+		$this->assertSame('CREATE TABLE IF NOT EXISTS', $postgre_property->getValue($postgre));
+		$this->assertSame('CREATE TABLE IF NOT EXISTS', $pdo_property->getValue($pdo_pgsql));
+		$this->assertFalse(property_exists($postgre, 'create_table_if'));
+		$this->assertFalse(property_exists($pdo_pgsql, 'create_table_if'));
 	}
 
 	// --------------------------------------------------------------------
