@@ -21,12 +21,12 @@ Bug fixes for 3.1.15
 -  Fixed a bug (CI3 Extended) - :doc:`Database Utility <database/utilities>` method ``backup()`` triggered a ``count()`` error on PHP 8 when a single table name was passed as a string shortcut.
 -  Fixed a bug (CI3 Extended) - :doc:`Database Utility <database/utilities>` method ``backup()`` used an array instead of the table name when generating the default ZIP backup filename for a single table.
 -  Fixed a bug (CI3 Extended) - :doc:`XML-RPC Library <libraries/xmlrpc>` and its XML-RPC Server class failed on PHP 8 because ``xml_parser_create()`` returns an ``XMLParser`` object that cannot be cast to a string.
--  Fixed a bug (upstream #6337) - :doc:`Form Validation Library <libraries/form_validation>` did not repopulate an empty array-notation field with an empty string.
--  Fixed a bug (upstream #6203) - :doc:`Form Validation Library <libraries/form_validation>` triggered a ``TypeError`` when repopulating an array-notation field whose parent input was a scalar value.
--  Fixed a bug (upstream #6320) - :doc:`Database Driver <database/db_driver_reference>` method ``escape_identifiers()`` reused the escape character of the first database driver instance when multiple drivers with different escape characters were used.
--  Fixed a bug (upstream #6236) - :doc:`Database Library <database/index>` 'mysqli' and 'pdo/mysql' drivers compared the client version instead of the server version when checking SSL support.
+-  Fixed a bug (:issue:`6337`) - :doc:`Form Validation Library <libraries/form_validation>` did not repopulate an empty array-notation field with an empty string.
+-  Fixed a bug (:issue:`6203`) - :doc:`Form Validation Library <libraries/form_validation>` triggered a ``TypeError`` when repopulating an array-notation field whose parent input was a scalar value.
+-  Fixed a bug (:issue:`6320`) - :doc:`Database Driver <database/db_driver_reference>` method ``escape_identifiers()`` reused the escape character of the first database driver instance when multiple drivers with different escape characters were used.
+-  Fixed a bug (:issue:`6236`) - :doc:`Database Library <database/index>` 'mysqli' and 'pdo/mysql' drivers compared the client version instead of the server version when checking SSL support.
 -  Fixed a bug (upstream) - :doc:`Database Forge <database/forge>` 'postgre' and 'pdo/pgsql' drivers assigned the ``create_table_if`` property instead of ``_create_table_if``.
--  Fixed a bug (upstream #6116) - :doc:`Session Library <libraries/sessions>` 'files' driver rejected ``session.save_path`` values with PHP's directory level and mode prefixes.
+-  Fixed a bug (:issue:`6116`) - :doc:`Session Library <libraries/sessions>` 'files' driver rejected ``session.save_path`` values with PHP's directory level and mode prefixes.
 -  Fixed a bug (CI3 Extended) - :doc:`CAPTCHA Helper <helpers/captcha_helper>` function :php:func:`create_captcha()` triggered a ``TypeError`` on PHP 8.1 when cleaning up a non-numeric image filename.
 
 Version 3.1.14
