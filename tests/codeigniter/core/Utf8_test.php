@@ -108,6 +108,49 @@ class Utf8_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_iconv_fallbacks_for_clean_and_convert()
+	{
+		if ( ! extension_loaded('iconv'))
+		{
+			$this->markTestSkipped('The iconv extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+function log_message(\$level, \$message) { return TRUE; }
+function config_item(\$item) { return \$item === 'charset' ? 'UTF-8' : NULL; }
+define('MB_ENABLED', FALSE);
+define('ICONV_ENABLED', TRUE);
+require BASEPATH.'core/Common.php';
+require BASEPATH.'core/Utf8.php';
+\$utf8 = new CI_Utf8();
+\$cleaned = \$utf8->clean_string("ok\\xC0bad");
+\$converted = \$utf8->convert_to_utf8("\xF2\xE5\xF1\xF2", 'WINDOWS-1251');
+echo json_encode(array(
+	'utf8_enabled' => UTF8_ENABLED,
+	'cleaned' => bin2hex(\$cleaned),
+	'converted' => bin2hex(\$converted)
+));
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertTrue($data['utf8_enabled']);
+		$this->assertSame('', $data['cleaned']);
+		$this->assertSame('d182d0b5d181d182', $data['converted']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_constructor_disabled_and_convert_fallback()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

@@ -198,7 +198,7 @@ class Security_test extends CI_TestCase {
 
 		$xss_clean_return = $this->security->xss_clean($harm_string, TRUE);
 
-//		$this->assertTrue($xss_clean_return);
+		$this->assertTrue($xss_clean_return);
 	}
 
 	// --------------------------------------------------------------------
@@ -237,6 +237,14 @@ class Security_test extends CI_TestCase {
 	{
 		$input = '<img src="&#38&#35&#49&#48&#54&#38&#35&#57&#55&#38&#35&#49&#49&#56&#38&#35&#57&#55&#38&#35&#49&#49&#53&#38&#35&#57&#57&#38&#35&#49&#49&#52&#38&#35&#49&#48&#53&#38&#35&#49&#49&#50&#38&#35&#49&#49&#54&#38&#35&#53&#56&#38&#35&#57&#57&#38&#35&#49&#49&#49&#38&#35&#49&#49&#48&#38&#35&#49&#48&#50&#38&#35&#49&#48&#53&#38&#35&#49&#49&#52&#38&#35&#49&#48&#57&#38&#35&#52&#48&#38&#35&#52&#57&#38&#35&#52&#49">Clickhere';
 		$this->assertEquals('<img>', $this->security->xss_clean($input));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_xss_clean_encodes_tag_function_delimiters()
+	{
+		$this->assertSame('alert&#96;test&#96;', $this->security->xss_clean('alert`test`'));
+		$this->assertSame('system&#40;test&#41;', $this->security->xss_clean('system(test)'));
 	}
 
 	// --------------------------------------------------------------------
@@ -369,6 +377,7 @@ class Security_test extends CI_TestCase {
 
 		$length = 10;
 		$this->assertNotEmpty($this->security->get_random_bytes($length));
+		$this->assertFalse($this->security->get_random_bytes(0));
 	}
 
 	// --------------------------------------------------------------------
@@ -391,6 +400,10 @@ class Security_test extends CI_TestCase {
 			'&foo should not include a semicolon',
 			$this->security->entity_decode('&foo should not include a semicolon')
 		);
+
+		$this->assertSame('plain text', $this->security->entity_decode('plain text'));
+		$this->assertSame('A & B', $this->security->entity_decode('A &amp B'));
+		$this->assertSame('< ', $this->security->entity_decode('&lt '));
 	}
 
 	// --------------------------------------------------------------------
@@ -401,6 +414,10 @@ class Security_test extends CI_TestCase {
 		$safe_filename = $this->security->sanitize_filename($filename);
 
 		$this->assertEquals('foo', $safe_filename);
+
+		$this->assertSame('secret/file.txt', $this->security->sanitize_filename('../secret/file.txt', TRUE));
+		$this->assertSame('secretfile.txt', $this->security->sanitize_filename('../secret/file.txt'));
+		$this->assertSame('dirfile.txt', $this->security->sanitize_filename("dir\\file.txt", TRUE));
 	}
 
 	// --------------------------------------------------------------------

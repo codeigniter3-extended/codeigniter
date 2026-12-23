@@ -417,6 +417,108 @@ class Encryption_test extends CI_TestCase {
 	/**
 	 * create_key() test
 	 */
+	public function test_encrypt_and_decrypt_default_key_and_tampering()
+	{
+		$key = str_repeat("\x1", 16);
+		$this->encryption->initialize(array('key' => $key));
+
+		$ciphertext = $this->encryption->encrypt('secret message');
+		$this->assertTrue(is_string($ciphertext));
+		$this->assertSame('secret message', $this->encryption->decrypt($ciphertext));
+		$this->assertFalse($this->encryption->decrypt('short'));
+		$this->assertFalse($this->encryption->decrypt(substr($ciphertext, 0, 20)));
+
+		$tampered_hmac = $ciphertext;
+		$tampered_hmac[0] = $tampered_hmac[0] === 'a' ? 'b' : 'a';
+		$this->assertFalse($this->encryption->decrypt($tampered_hmac));
+
+		$tampered_body = $ciphertext;
+		$last = strlen($tampered_body) - 1;
+		$tampered_body[$last] = $tampered_body[$last] === 'a' ? 'b' : 'a';
+		$this->assertFalse($this->encryption->decrypt($tampered_body));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_encrypt_without_key_and_raw_custom_params()
+	{
+		$this->ci_set_config('encryption_key', '');
+		$unkeyed = new Mock_Libraries_Encryption();
+		$this->assertFalse($unkeyed->encrypt('no key'));
+		$this->assertFalse($unkeyed->decrypt('no key'));
+
+		$params = array(
+			'cipher' => 'aes-128',
+			'mode' => 'cbc',
+			'key' => str_repeat("\x2", 16),
+			'raw_data' => TRUE,
+			'hmac_key' => str_repeat("\x3", 16)
+		);
+
+		$raw = $this->encryption->encrypt('raw secret', $params);
+		$this->assertTrue(is_string($raw));
+		$this->assertSame('raw secret', $this->encryption->decrypt($raw, $params));
+		$this->assertFalse($this->encryption->decrypt(substr($raw, 0, 10), $params));
+
+		$raw_tampered = $raw;
+		$raw_tampered[65] = $raw_tampered[65] === 'a' ? 'b' : 'a';
+		$this->assertFalse($this->encryption->decrypt($raw_tampered, $params));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_driver_fallback_aliases_and_invalid_options()
+	{
+		$enc = new Encryption_test_Subclass();
+		$key = str_repeat("\x4", 16);
+		$expected_driver = extension_loaded('openssl') ? 'openssl' : 'mcrypt';
+
+		$this->assertSame($expected_driver, $enc->driver);
+
+		// Unknown driver falls back to auto-configuration.
+		$enc->force_driver_state(array('mcrypt' => FALSE, 'openssl' => TRUE), NULL);
+		$enc->initialize(array(
+			'driver' => 'unknown-driver',
+			'cipher' => 'aes-128',
+			'mode' => 'cbc',
+			'key' => $key
+		));
+		$this->assertSame('openssl', $enc->driver);
+
+		// Unavailable driver keeps an already configured driver.
+		$enc->force_driver_state(array('mcrypt' => FALSE, 'openssl' => TRUE), 'openssl');
+		$enc->initialize(array('driver' => 'mcrypt'));
+		$this->assertSame('openssl', $enc->driver);
+
+		if (extension_loaded('openssl'))
+		{
+			$enc->initialize(array('driver' => 'openssl', 'cipher' => 'aes-128', 'mode' => 'cbc', 'key' => $key));
+			$enc->initialize(array('mode' => 'not-a-mode'));
+			$this->assertSame('cbc', $enc->mode);
+			$this->assertSame('aes-128-cbc', $enc->get_handle());
+
+			$enc->initialize(array('cipher' => 'not-a-cipher', 'mode' => 'cbc', 'key' => $key));
+			$this->assertSame('not-a-cipher', $enc->cipher);
+			$this->assertNull($enc->get_handle());
+			$this->assertFalse($enc->encrypt_with_handle('data', array('handle' => NULL)));
+
+			$enc->initialize(array('cipher' => 'rijndael-128', 'mode' => 'cbc', 'key' => $key));
+			$this->assertSame('aes-128', $enc->cipher);
+			$this->assertSame('aes-128-cbc', $enc->get_handle());
+			$this->assertSame('alias secret', $enc->decrypt($enc->encrypt('alias secret')));
+
+			$enc->initialize(array('cipher' => 'tripledes', 'mode' => 'cbc', 'key' => str_repeat("\x4", 24)));
+			$this->assertSame('des-ede3', $enc->cipher);
+			if (in_array('des-ede3-cbc', openssl_get_cipher_methods(), TRUE))
+			{
+				$this->assertSame('des-ede3-cbc', $enc->get_handle());
+				$this->assertSame('triple secret', $enc->decrypt($enc->encrypt('triple secret')));
+			}
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_create_key()
 	{
 		$lengths = array(1, 16, 32);
@@ -440,6 +542,30 @@ class Encryption_test extends CI_TestCase {
 		{
 			$this->markTestSkipped('No secure random source is available.');
 		}
+	}
+
+}
+
+class Encryption_test_Subclass extends Mock_Libraries_Encryption {
+
+	public function force_driver_state(array $drivers, $driver = NULL)
+	{
+		$this->_drivers = $drivers;
+		$this->_driver = $driver;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function get_handle()
+	{
+		return $this->_handle;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function encrypt_with_handle($data, array $params)
+	{
+		return $this->_openssl_encrypt($data, $params);
 	}
 
 }

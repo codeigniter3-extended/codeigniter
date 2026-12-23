@@ -690,6 +690,73 @@ PHP;
 
 	// ------------------------------------------------------------------------
 
+	public function test_get_mimes_without_config_files_returns_empty_array()
+	{
+		$body = "echo json_encode(get_mimes());";
+		$response = $this->_run_script($this->_common_script($body));
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('[]', $response['output']);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_status_header_invalid_values_and_custom_text()
+	{
+		$files = array(
+			'config/config.php' => '<?php $config = array("subclass_prefix" => "MY_");'
+		);
+
+		$prepend = <<<'PHP'
+class CI_Exceptions {
+	public function show_error($heading, $message, $template = 'error_general', $status_code = 500)
+	{
+		return 'ERR|'.$heading.'|'.$message.'|'.$template.'|'.$status_code;
+	}
+}
+PHP;
+
+		$body = <<<'PHP'
+$mode = getenv('CI_STATUS_MODE');
+if ($mode === 'numeric')
+{
+	set_status_header('abc');
+}
+elseif ($mode === 'unknown')
+{
+	set_status_header(499);
+}
+else
+{
+	set_status_header(599, 'Custom Text');
+	echo 'ok';
+}
+PHP;
+
+		$script = $this->_common_script($body, $files, $prepend);
+
+		$response = $this->_run_cgi_script($script, array('CI_STATUS_MODE' => 'numeric'));
+		$this->assertSame(1, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(
+			'ERR|An Error Was Encountered|Status codes must be numeric|error_general|500',
+			$response['body']
+		);
+
+		$response = $this->_run_cgi_script($script, array('CI_STATUS_MODE' => 'unknown'));
+		$this->assertSame(1, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(
+			'ERR|An Error Was Encountered|No status text available. Please check your status code number or supply your own message text.|error_general|500',
+			$response['body']
+		);
+
+		$response = $this->_run_cgi_script($script, array('CI_STATUS_MODE' => 'custom'));
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('ok', $response['body']);
+		$this->assertArrayHasKey('status', $response['headers']);
+		$this->assertSame('599 Custom Text', $response['headers']['status'][0]);
+	}
+
+	// ------------------------------------------------------------------------
+
 	protected function _common_script($body, $files = array(), $prepend = '', $environment = 'development')
 	{
 		$create_files = '';
