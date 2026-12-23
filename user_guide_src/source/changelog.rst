@@ -7,6 +7,10 @@ Version 3.1.15
 
 Release Date: Not Released
 
+-  General Changes
+
+   -  Updated the default welcome view title to ``CodeIgniter 3 Extended``.
+
 Bug fixes for 3.1.15
 --------------------
 

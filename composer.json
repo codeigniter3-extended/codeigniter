@@ -1,14 +1,12 @@
 {
-	"description": "The CodeIgniter framework",
+	"description": "The CodeIgniter 3 framework with extended support",
 	"name": "codeigniter/framework",
 	"type": "project",
-	"homepage": "https://codeigniter.com",
+	"homepage": "https://codeigniter3-extended.github.io/",
 	"license": "MIT",
 	"support": {
-		"forum": "http://forum.codeigniter.com/",
-		"wiki": "https://github.com/bcit-ci/CodeIgniter/wiki",
-		"slack": "https://codeigniterchat.slack.com",
-		"source": "https://github.com/bcit-ci/CodeIgniter"
+		"issues": "https://github.com/codeigniter3-extended/codeigniter/issues",
+		"source": "https://github.com/codeigniter3-extended/codeigniter"
 	},
 	"require": {
 		"php": ">=5.3.7"
