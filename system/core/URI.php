@@ -228,13 +228,48 @@ class CI_URI {
 
 		if (isset($_SERVER['SCRIPT_NAME'][0]))
 		{
-			if (strpos($uri, $_SERVER['SCRIPT_NAME']) === 0)
+			$script_name = $_SERVER['SCRIPT_NAME'];
+			if (strpos($uri, $script_name) === 0)
 			{
-				$uri = (string) substr($uri, strlen($_SERVER['SCRIPT_NAME']));
+				$uri = (string) substr($uri, strlen($script_name));
 			}
-			elseif (strpos($uri, dirname($_SERVER['SCRIPT_NAME'])) === 0)
+			elseif (strpos($uri, dirname($script_name)) === 0)
 			{
-				$uri = (string) substr($uri, strlen(dirname($_SERVER['SCRIPT_NAME'])));
+				$uri = (string) substr($uri, strlen(dirname($script_name)));
+			}
+			else
+			{
+				// The path may be percent-encoded differently in REQUEST_URI and
+				// SCRIPT_NAME (e.g. directory names containing spaces), so compare
+				// decoded path segments before giving up.
+				$uri_segments = explode('/', trim($uri, '/'));
+
+				foreach (array($script_name, dirname($script_name)) as $prefix)
+				{
+					$prefix_segments = explode('/', trim($prefix, '/'));
+					$prefix_count = count($prefix_segments);
+
+					if ($prefix_count > count($uri_segments))
+					{
+						continue;
+					}
+
+					$match = TRUE;
+					for ($i = 0; $i < $prefix_count; $i++)
+					{
+						if (rawurldecode($prefix_segments[$i]) !== rawurldecode($uri_segments[$i]))
+						{
+							$match = FALSE;
+							break;
+						}
+					}
+
+					if ($match)
+					{
+						$uri = implode('/', array_slice($uri_segments, $prefix_count));
+						break;
+					}
+				}
 			}
 		}
 

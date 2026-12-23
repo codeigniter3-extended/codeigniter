@@ -523,6 +523,30 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_parse_request_uri_strips_encoded_script_directory()
+	{
+		$_SERVER['SCRIPT_NAME'] = '/Folder 1/Folder2/Folder3/index.php';
+		$_SERVER['REQUEST_URI'] = '/Folder%201/Folder2/Folder3/index.php/controller/method?foo=bar';
+
+		$result = $this->uri->parse_request_uri();
+
+		$this->assertSame('controller/method', $result);
+		$this->assertSame('foo=bar', $_SERVER['QUERY_STRING']);
+		$this->assertSame(array('foo' => 'bar'), $_GET);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_parse_request_uri_strips_encoded_script_directory_preserving_segment_encoding()
+	{
+		$_SERVER['SCRIPT_NAME'] = '/Folder 1/Folder2/Folder3/index.php';
+		$_SERVER['REQUEST_URI'] = '/Folder%201/Folder2/Folder3/controller/foo%20bar';
+
+		$this->assertSame('controller/foo%20bar', $this->uri->parse_request_uri());
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_parse_request_uri_returns_root_for_empty_or_slash_path()
 	{
 		$_SERVER['SCRIPT_NAME'] = '/index.php';
