@@ -565,6 +565,10 @@ EOH;
 			'<form action="http://example.com/index.php/news/create" method="get" accept-charset="utf-8">'."\n",
 			form_open('news/create', 'method="get"')
 		);
+
+		$this->ci_instance_var('security', new Form_helper_test_Fallback_Security());
+		$form = form_open('news/create');
+		$this->assertStringContains('<input type="hidden" name="csrf_test_name" value="csrf_test_value" />', $form);
 	}
 
 	// ------------------------------------------------------------------------
@@ -681,6 +685,10 @@ EOH;
 		$_POST['other'] = 'yes';
 		$this->assertSame(' checked="checked"', set_checkbox('other', 'yes'));
 		$this->assertSame(' checked="checked"', set_radio('other', 'yes'));
+
+		$_POST['multi'] = array('one', 'two');
+		$this->assertSame('', set_checkbox('multi', 'three'));
+		$this->assertSame('', set_radio('multi', 'three'));
 	}
 
 	// ------------------------------------------------------------------------
@@ -781,6 +789,24 @@ class Form_helper_test_Security {
 	public function get_random_bytes($length)
 	{
 		return "\0";
+	}
+
+	public function get_csrf_token_name()
+	{
+		return 'csrf_test_name';
+	}
+
+	public function get_csrf_hash()
+	{
+		return 'csrf_test_value';
+	}
+}
+
+class Form_helper_test_Fallback_Security {
+
+	public function get_random_bytes($length)
+	{
+		return FALSE;
 	}
 
 	public function get_csrf_token_name()

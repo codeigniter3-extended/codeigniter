@@ -10,6 +10,8 @@ class Xml_helper_test extends CI_TestCase {
 	public function test_xml_convert()
 	{
 		$this->assertEquals('&lt;tag&gt;my &amp; test &#45; &lt;/tag&gt;', xml_convert('<tag>my & test - </tag>'));
+		$this->assertSame('&nbsp; &lt;tag&gt; &copy;', xml_convert('&nbsp; <tag> &copy;', TRUE));
+		$this->assertSame('&#38; &#60;', xml_convert('&#38; &#60;', TRUE));
 	}
 
 }

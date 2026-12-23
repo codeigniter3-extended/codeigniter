@@ -57,6 +57,7 @@ class Html_helper_test extends CI_TestCase {
 		$this->assertEquals('<img src="http://foo.bar/baz" alt="" />', img("http://foo.bar/baz"));
 		$this->assertEquals('<img src="https://foo.bar/baz" alt="" />', img("https://foo.bar/baz"));
 		$this->assertEquals('<img src="ftp://foo.bar/baz" alt="" />', img("ftp://foo.bar/baz"));
+		$this->assertEquals('<img src="http://localhost/index.php/images/logo.png" alt="" />', img('images/logo.png', TRUE));
 	}
 
 	// ------------------------------------------------------------------------
@@ -159,6 +160,60 @@ EOH;
 			'<link href="http://localhost/css/print.css" media="print" />'."\n",
 			link_tag(array('href' => 'css/print.css', 'media' => 'print'))
 		);
+
+		$this->assertSame(
+			'<link href="http://localhost/index.php/css/style.css" rel="stylesheet" type="text/css" />'."\n",
+			link_tag(array('href' => 'css/style.css', 'rel' => 'stylesheet', 'type' => 'text/css'), 'stylesheet', 'text/css', '', '', TRUE)
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_doctype_environment_and_missing_config()
+	{
+		$app = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_html_doctype_'.uniqid('', TRUE);
+		$config = $app.DIRECTORY_SEPARATOR.'config';
+		$development = $config.DIRECTORY_SEPARATOR.'development';
+		$empty = $app.DIRECTORY_SEPARATOR.'empty';
+		mkdir($development, 0777, TRUE);
+		mkdir($empty, 0777, TRUE);
+		file_put_contents($config.DIRECTORY_SEPARATOR.'doctypes.php', '<?php $_doctypes = array(\'env\' => \'BASE\');');
+		file_put_contents($development.DIRECTORY_SEPARATOR.'doctypes.php', '<?php $_doctypes = array(\'env\' => \'ENV\');');
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$app_export = var_export($app, TRUE);
+		$empty_export = var_export($empty, TRUE);
+		$script = <<<PHP
+function &get_instance() { static \$ci; \$ci OR \$ci = new stdClass(); return \$ci; }
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$app_export}.'/');
+define('ENVIRONMENT', 'development');
+require BASEPATH.'helpers/html_helper.php';
+echo doctype('env');
+PHP;
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			foreach (array($config.DIRECTORY_SEPARATOR.'doctypes.php', $development.DIRECTORY_SEPARATOR.'doctypes.php') as $f) { @unlink($f); }
+			@rmdir($development); @rmdir($config); @rmdir($empty); @rmdir($app);
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('ENV', $response['output']);
+
+		$empty_script = <<<PHP
+function &get_instance() { static \$ci; \$ci OR \$ci = new stdClass(); return \$ci; }
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$empty_export}.'/');
+define('ENVIRONMENT', 'production');
+require BASEPATH.'helpers/html_helper.php';
+var_export(doctype('html5'));
+PHP;
+		$response = $this->run_php_cli($empty_script);
+		foreach (array($config.DIRECTORY_SEPARATOR.'doctypes.php', $development.DIRECTORY_SEPARATOR.'doctypes.php') as $f) { @unlink($f); }
+		@rmdir($development); @rmdir($config); @rmdir($empty); @rmdir($app);
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('false', $response['output']);
 	}
 
 	// ------------------------------------------------------------------------

@@ -54,6 +54,8 @@ class Directory_helper_test extends CI_TestCase {
 
 		// test recursion depth behavior
 		$this->assertEquals(array('libraries'.$ds), directory_map(vfsStream::url('testDir'), 1));
+
+		$this->assertFalse(directory_map('/path/that/does/not/exist'));
 	}
 
 }

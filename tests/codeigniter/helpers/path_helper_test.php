@@ -27,4 +27,15 @@ class Path_helper_test extends CI_TestCase {
 		set_realpath('/path/to/nowhere', TRUE);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_set_realpath_rejects_urls()
+	{
+		$this->setExpectedException(
+			'RuntimeException', 'CI Error: The path you submitted must be a local server path, not a URL'
+		);
+
+		set_realpath('http://example.com/path');
+	}
+
 }

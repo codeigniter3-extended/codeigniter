@@ -210,6 +210,11 @@ class Date_helper_test extends CI_TestCase {
 	public function test_gmt_to_local()
 	{
 		$this->assertEquals(1140128493, gmt_to_local('1140153693', 'UM8', TRUE));
+		$this->ci_set_config('time_reference', 'local');
+		$before = time();
+		$result = gmt_to_local();
+		$after = time();
+		$this->assertTrue($result >= $before && $result <= $after);
 	}
 
 	// ------------------------------------------------------------------------

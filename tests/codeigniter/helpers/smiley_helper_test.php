@@ -70,6 +70,11 @@ class Smiley_helper_test extends CI_TestCase {
 
 		$trailing_slash_links = get_clickable_smileys('http://example.com/images/', 'message');
 		$this->assertSame($links, $trailing_slash_links);
+
+		$custom = array(':-)' => array('happy.png', '10', '20', 'happy'));
+		$custom_links = @get_clickable_smileys('http://example.com/images', $custom);
+		$this->assertCount(1, $custom_links);
+		$this->assertStringContains('src="http://example.com/images/happy.png"', $custom_links[0]);
 	}
 
 	// --------------------------------------------------------------------
@@ -135,6 +140,38 @@ class Smiley_helper_test extends CI_TestCase {
 
 		$this->assertSame(0, $response['exit_code'], $response['stderr']);
 		$this->assertSame('false', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_smiley_array_environment_override()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_smiley_env_'.uniqid('', TRUE);
+		mkdir($dir.'/config/development', 0777, TRUE);
+		file_put_contents($dir.'/config/smileys.php', '<?php $smileys = array(\':-)\' => array(\'base.gif\', \'1\', \'1\', \'base\'));');
+		file_put_contents($dir.'/config/development/smileys.php', '<?php $smileys = array(\':-)\' => array(\'env.gif\', \'2\', \'2\', \'env\'));');
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$app_path = var_export($dir.'/', TRUE);
+		$script = "define('BASEPATH', {$project_base}.'system/');"
+			."define('APPPATH', {$app_path});"
+			."define('ENVIRONMENT', 'development');"
+			."require BASEPATH.'helpers/smiley_helper.php';"
+			."\$s = _get_smiley_array(); echo \$s[':-)'][0];";
+		$response = $this->run_php_cli($script);
+		@unlink($dir.'/config/development/smileys.php');
+		@unlink($dir.'/config/smileys.php');
+		@rmdir($dir.'/config/development');
+		@rmdir($dir.'/config');
+		@rmdir($dir);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('env.gif', $response['output']);
 	}
 
 }
