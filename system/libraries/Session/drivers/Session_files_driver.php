@@ -105,13 +105,13 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 
 		if (isset($this->_config['save_path']))
 		{
-			$this->_config['save_path'] = rtrim($this->_config['save_path'], '/\\');
+			$this->_config['save_path'] = rtrim($this->_normalize_save_path($this->_config['save_path']), '/\\');
 			ini_set('session.save_path', $this->_config['save_path']);
 		}
 		else
 		{
 			log_message('debug', 'Session: "sess_save_path" is empty; using "session.save_path" value from php.ini.');
-			$this->_config['save_path'] = rtrim(ini_get('session.save_path'), '/\\');
+			$this->_config['save_path'] = rtrim($this->_normalize_save_path(ini_get('session.save_path')), '/\\');
 		}
 
 		$this->_sid_regexp = $this->_config['_sid_regexp'];
@@ -132,6 +132,8 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 	 */
 	public function open($save_path, $name)
 	{
+		$save_path = $this->_normalize_save_path(rtrim($save_path, '/\\'));
+
 		if ( ! is_dir($save_path))
 		{
 			if ( ! mkdir($save_path, 0700, TRUE))
@@ -154,6 +156,22 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 		$this->php5_validate_id();
 
 		return $this->_success;
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * Normalize save path
+	 *
+	 * Strips the optional directory level and mode prefix used by PHP's
+	 * session.save_path setting, such as "3;600;/path" or "3;/path".
+	 *
+	 * @param	string	$save_path
+	 * @return	string
+	 */
+	protected function _normalize_save_path($save_path)
+	{
+		return preg_replace('/^[0-9]+;(?:[0-9]+;)?/', '', $save_path, 1);
 	}
 
 	// ------------------------------------------------------------------------

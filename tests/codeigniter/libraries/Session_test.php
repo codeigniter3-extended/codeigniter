@@ -634,6 +634,81 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_files_driver_accepts_prefixed_save_path()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+function log_message($level, $message) { return TRUE; }
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_files_driver.php';
+$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_session_'.uniqid('', TRUE);
+$output = array();
+foreach (array('3;600;'.$base.'/', '2;'.$base.'/', $base.'/') as $save_path)
+{
+	$params = array(
+		'save_path' => $save_path,
+		'match_ip' => FALSE,
+		'cookie_name' => 'ci_session',
+		'_sid_regexp' => '/^[a-zA-Z0-9,-]{22,256}$/'
+	);
+	$driver = new CI_Session_files_driver($params);
+	$reflection = new ReflectionClass($driver);
+	$config_property = $reflection->getProperty('_config');
+	$config_property->setAccessible(TRUE);
+	$config = $config_property->getValue($driver);
+	$open = $driver->open('3;600;'.$base.'/', 'ci_session');
+	$file_path_property = $reflection->getProperty('_file_path');
+	$file_path_property->setAccessible(TRUE);
+	$output[] = implode('|', array(
+		$config['save_path'],
+		ini_get('session.save_path'),
+		($open === TRUE OR $open === 0) ? 'ok' : 'fail',
+		$file_path_property->getValue($driver)
+	));
+}
+ini_set('session.save_path', '3;600;'.$base.'/');
+$params = array('match_ip' => FALSE, 'cookie_name' => 'ci_session', '_sid_regexp' => '/^[a-zA-Z0-9,-]{22,256}$/');
+$driver = new CI_Session_files_driver($params);
+$reflection = new ReflectionClass($driver);
+$config_property = $reflection->getProperty('_config');
+$config_property->setAccessible(TRUE);
+$config = $config_property->getValue($driver);
+$output[] = $config['save_path'];
+if (is_dir($base)) { rmdir($base); }
+echo json_encode($output);
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$base = '';
+		$lines = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($lines), $response['output'].$response['stderr']);
+		$this->assertCount(4, $lines);
+		foreach (array_slice($lines, 0, 3) as $line)
+		{
+			$parts = explode('|', $line);
+			$this->assertCount(4, $parts);
+			$base = $parts[0];
+			$this->assertSame($base, $parts[1]);
+			$this->assertSame('ok', $parts[2]);
+			$this->assertSame($base.DIRECTORY_SEPARATOR.'ci_session', $parts[3]);
+		}
+		$this->assertSame($base, $lines[3]);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_timeout_defaults_to_float()
 	{
 		$config = $this->_redis_driver_config('tcp://127.0.0.1:6379?database=1&prefix=ci:');

@@ -122,10 +122,13 @@ if ( ! function_exists('create_captcha'))
 		$current_dir = @opendir($img_path);
 		while ($filename = @readdir($current_dir))
 		{
-			if (in_array(substr($filename, -4), array('.jpg', '.png'))
-				&& (str_replace(array('.jpg', '.png'), '', $filename) + $expiration) < $now)
+			if (in_array(substr($filename, -4), array('.jpg', '.png')))
 			{
-				@unlink($img_path.$filename);
+				$timestamp = str_replace(array('.jpg', '.png'), '', $filename);
+				if (is_numeric($timestamp) && ($timestamp + $expiration) < $now)
+				{
+					@unlink($img_path.$filename);
+				}
 			}
 		}
 

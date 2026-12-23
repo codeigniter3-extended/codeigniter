@@ -189,9 +189,11 @@ class Captcha_helper_test extends CI_TestCase {
 		$expired = $this->_captcha_dir.DIRECTORY_SEPARATOR.(time() - 10000).'.jpg';
 		$fresh = $this->_captcha_dir.DIRECTORY_SEPARATOR.(time() - 10).'.jpg';
 		$other = $this->_captcha_dir.DIRECTORY_SEPARATOR.'keep.txt';
+		$invalid = $this->_captcha_dir.DIRECTORY_SEPARATOR.'not-a-timestamp.jpg';
 		file_put_contents($expired, 'old');
 		file_put_contents($fresh, 'fresh');
 		file_put_contents($other, 'keep');
+		file_put_contents($invalid, 'invalid');
 
 		$result = create_captcha(array(
 			'img_path' => $img_path,
@@ -217,6 +219,7 @@ class Captcha_helper_test extends CI_TestCase {
 		$this->assertFalse(file_exists($expired));
 		$this->assertTrue(file_exists($fresh));
 		$this->assertTrue(file_exists($other));
+		$this->assertTrue(file_exists($invalid));
 		$this->assertStringContains(' src="http://example.com/captcha/'.$result['filename'].'"', $result['image']);
 		$this->assertFalse(strpos($result['image'], 'id="'));
 		@unlink($img_path.$result['filename']);
