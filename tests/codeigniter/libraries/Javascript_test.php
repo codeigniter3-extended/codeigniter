@@ -62,6 +62,14 @@ class Javascript_test_Result {
 	}
 }
 
+class Javascript_test_Invalid_Result {
+
+	public function result_array()
+	{
+		return NULL;
+	}
+}
+
 class Javascript_test extends CI_TestCase {
 
 	protected $loader;
@@ -365,6 +373,13 @@ class Javascript_test extends CI_TestCase {
 			'{"a":1,"2":"two"}',
 			$js->generate_json(array('a' => 1, 2 => 'two'))
 		);
+
+		$invalid = new Javascript_test_Invalid_Result();
+		$this->setExpectedException(
+			'RuntimeException',
+			'CI Error: Generate JSON Failed - Illegal key, value pair.'
+		);
+		$js->generate_json($invalid);
 	}
 
 	// --------------------------------------------------------------------

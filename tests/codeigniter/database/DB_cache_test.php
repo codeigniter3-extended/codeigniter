@@ -188,6 +188,19 @@ class DB_cache_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_write_returns_false_when_cache_file_target_is_directory()
+	{
+		list($cache, $db) = $this->_new_cache($this->_base);
+		$sql = 'SELECT blocked';
+		$file = $db->cachedir.'default+index/'.md5($sql);
+		mkdir(dirname($file), 0777, TRUE);
+		mkdir($file);
+
+		$this->assertFalse($cache->write($sql, array('result' => 'blocked')));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_delete_all_preserves_protected_htdocs_files()
 	{
 		list($cache, $db) = $this->_new_cache($this->_base);

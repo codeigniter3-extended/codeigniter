@@ -654,4 +654,400 @@ PHP;
 		$this->assertSame(1.5, $config['save_path']['timeout']);
 		$this->assertTrue(is_float($config['save_path']['timeout']));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_fake_client_lifecycle()
+	{
+		if (extension_loaded('redis'))
+		{
+			$this->markTestSkipped('Redis extension is loaded; cannot stub the Redis class.');
+		}
+
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+ini_set('display_errors', '1');
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+$GLOBALS['logs'] = array();
+function log_message($level, $message)
+{
+	$GLOBALS['logs'][] = $level.':'.$message;
+	return TRUE;
+}
+class RedisException extends Exception {}
+class Redis {
+
+	public static $instance;
+	public static $calls = array();
+	public $data = array();
+
+	public function __construct()
+	{
+		self::$instance = $this;
+	}
+
+	protected function behavior($name, $default)
+	{
+		return isset($GLOBALS['redis_behavior'][$name]) ? $GLOBALS['redis_behavior'][$name] : $default;
+	}
+
+	public function connect($host, $port, $timeout)
+	{
+		self::$calls[] = array('connect', $host, $port, $timeout);
+		return $this->behavior('connect', TRUE);
+	}
+
+	public function auth($password)
+	{
+		self::$calls[] = array('auth', $password);
+		return $this->behavior('auth', TRUE);
+	}
+
+	public function select($database)
+	{
+		self::$calls[] = array('select', $database);
+		return $this->behavior('select', TRUE);
+	}
+
+	public function get($key)
+	{
+		self::$calls[] = array('get', $key);
+		return array_key_exists($key, $this->data) ? $this->data[$key] : FALSE;
+	}
+
+	public function set($key, $value, $ttl = NULL)
+	{
+		self::$calls[] = array('set', $key, is_array($ttl) ? 'options' : $ttl);
+		if (is_array($ttl))
+		{
+			return $this->behavior('set_nx', TRUE);
+		}
+
+		if ( ! $this->behavior('set', TRUE))
+		{
+			return FALSE;
+		}
+
+		$this->data[$key] = $value;
+		return TRUE;
+	}
+
+	public function setex($key, $ttl, $value)
+	{
+		self::$calls[] = array('setex', $key, $ttl);
+		if ( ! $this->behavior('setex', TRUE))
+		{
+			return FALSE;
+		}
+
+		$this->data[$key] = $value;
+		return TRUE;
+	}
+
+	public function setTimeout($key, $ttl)
+	{
+		self::$calls[] = array('expire', $key, $ttl);
+		return $this->behavior('expire', TRUE);
+	}
+
+	public function expire($key, $ttl)
+	{
+		return $this->setTimeout($key, $ttl);
+	}
+
+	public function delete($key)
+	{
+		self::$calls[] = array('delete', $key);
+		return $this->behavior('delete', 1);
+	}
+
+	public function del($key)
+	{
+		return $this->delete($key);
+	}
+
+	public function ttl($key)
+	{
+		self::$calls[] = array('ttl', $key);
+		return $this->behavior('ttl', -2);
+	}
+
+	public function exists($key)
+	{
+		self::$calls[] = array('exists', $key);
+		return isset($this->data[$key]) ? 1 : 0;
+	}
+
+	public function ping()
+	{
+		self::$calls[] = array('ping');
+		if ($this->behavior('ping_throw', FALSE))
+		{
+			throw new RedisException('connection lost');
+		}
+
+		return $this->behavior('ping', '+PONG');
+	}
+
+	public function close()
+	{
+		self::$calls[] = array('close');
+		return $this->behavior('close', TRUE);
+	}
+}
+require BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require BASEPATH.'libraries/Session/Session_driver.php';
+require BASEPATH.'libraries/Session/drivers/Session_redis_driver.php';
+function make_driver($overrides = array())
+{
+	$params = array(
+		'save_path' => 'tcp://127.0.0.1:6379?auth=secret&database=2&timeout=1.5&prefix=ci:',
+		'match_ip' => FALSE,
+		'expiration' => 7200,
+		'cookie_name' => 'ci_session',
+		'cookie_path' => '/',
+		'cookie_domain' => '',
+		'cookie_secure' => FALSE,
+		'cookie_samesite' => 'Lax'
+	);
+	foreach ($overrides as $key => $value)
+	{
+		$params[$key] = $value;
+	}
+	return new CI_Session_redis_driver($params);
+}
+function prop_value($object, $name)
+{
+	$reflection = new ReflectionClass($object);
+	$property = $reflection->getProperty($name);
+	$property->setAccessible(TRUE);
+	return $property->getValue($object);
+}
+function norm($value)
+{
+	if ($value === TRUE || $value === 0)
+	{
+		return 'success';
+	}
+	if ($value === FALSE || $value === -1)
+	{
+		return 'failure';
+	}
+	return 'other';
+}
+function has_log($needle)
+{
+	foreach ($GLOBALS['logs'] as $line)
+	{
+		if (strpos($line, $needle) !== FALSE)
+		{
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+$GLOBALS['redis_behavior'] = array();
+$results = array();
+
+$GLOBALS['logs'] = array();
+$empty = make_driver(array('save_path' => ''));
+$results['empty_construct_log'] = has_log('No Redis save path configured');
+$results['open_empty'] = norm($empty->open('', 'name'));
+
+$GLOBALS['logs'] = array();
+$invalid = make_driver(array('save_path' => ':::'));
+$results['invalid_construct_log'] = has_log('Invalid Redis save path format');
+
+$_SERVER['REMOTE_ADDR'] = '10.1.2.3';
+$ip_driver = make_driver(array('save_path' => '127.0.0.1:6379', 'match_ip' => TRUE));
+$results['match_ip_prefix'] = prop_value($ip_driver, '_key_prefix');
+
+$parsed = make_driver();
+$config = prop_value($parsed, '_config');
+$results['parsed'] = $config['save_path'];
+$results['prefix'] = prop_value($parsed, '_key_prefix');
+
+$GLOBALS['redis_behavior'] = array('connect' => FALSE);
+$GLOBALS['logs'] = array();
+$connect_fail = make_driver();
+$results['open_connect_fail'] = norm($connect_fail->open('', 'name'));
+$results['connect_fail_log'] = has_log('Unable to connect to Redis');
+
+$GLOBALS['redis_behavior'] = array('auth' => FALSE);
+$GLOBALS['logs'] = array();
+$auth_fail = make_driver();
+$results['open_auth_fail'] = norm($auth_fail->open('', 'name'));
+$results['auth_fail_log'] = has_log('Unable to authenticate');
+
+$GLOBALS['redis_behavior'] = array('select' => FALSE);
+$GLOBALS['logs'] = array();
+$select_fail = make_driver();
+$results['open_select_fail'] = norm($select_fail->open('', 'name'));
+$results['select_fail_log'] = has_log('Unable to select Redis database with index 2');
+
+$GLOBALS['redis_behavior'] = array();
+Redis::$calls = array();
+$driver = make_driver();
+$results['open_success'] = norm($driver->open('', 'name'));
+$results['open_calls'] = Redis::$calls;
+$redis = Redis::$instance;
+
+$redis->data['ci:abc'] = 'foo|s:3:"bar";';
+$results['read_existing'] = $driver->read('abc');
+$results['read_existing_again'] = $driver->read('abc');
+$results['read_missing'] = $driver->read('missing');
+$driver->read('abc');
+$results['write_same'] = norm($driver->write('abc', 'foo|s:3:"bar";'));
+$results['write_changed'] = norm($driver->write('abc', 'changed'));
+$results['written_data'] = $redis->data['ci:abc'];
+$GLOBALS['redis_behavior']['set'] = FALSE;
+$results['write_set_fail'] = norm($driver->write('abc', 'changed-again'));
+$GLOBALS['redis_behavior']['set'] = TRUE;
+$GLOBALS['logs'] = array();
+$GLOBALS['redis_behavior']['delete'] = 0;
+$results['write_regenerate_release_fail'] = norm($driver->write('newid', 'changed'));
+$results['release_fail_log'] = has_log('Error while trying to free lock');
+$GLOBALS['redis_behavior']['delete'] = 1;
+$results['write_regenerate_success'] = norm($driver->write('newid', 'changed'));
+$results['newid_data'] = $redis->data['ci:newid'];
+
+$results['update_timestamp'] = $driver->updateTimestamp('abc', 'unused');
+$GLOBALS['redis_behavior']['expire'] = FALSE;
+$results['update_timestamp_fail'] = $driver->updateTimestamp('abc', 'unused');
+$GLOBALS['redis_behavior']['expire'] = TRUE;
+$results['validate_existing'] = $driver->validateId('abc');
+$results['validate_missing'] = $driver->validateId('does-not-exist');
+
+$no_redis = make_driver();
+$results['write_no_redis'] = norm($no_redis->write('abc', 'data'));
+$results['destroy_no_redis'] = norm($no_redis->destroy('abc'));
+$results['close_no_redis'] = norm($no_redis->close());
+$results['gc'] = norm($driver->gc(60));
+$GLOBALS['logs'] = array();
+$results['destroy_existing'] = norm($driver->destroy('newid'));
+$GLOBALS['redis_behavior']['delete'] = 0;
+$GLOBALS['logs'] = array();
+$results['destroy_missing_result'] = norm($driver->destroy('newid'));
+$results['destroy_missing_log'] = has_log('expected to return 1');
+$GLOBALS['redis_behavior']['delete'] = 1;
+
+$GLOBALS['redis_behavior'] = array('setex' => FALSE);
+$GLOBALS['logs'] = array();
+$lock_driver = make_driver();
+$lock_driver->open('', 'name');
+$results['lock_fail'] = norm($lock_driver->read('locked'));
+$results['lock_fail_log'] = has_log('Error while trying to obtain lock');
+$GLOBALS['redis_behavior']['setex'] = TRUE;
+$GLOBALS['redis_behavior']['ttl'] = -1;
+$GLOBALS['logs'] = array();
+$results['lock_override'] = $lock_driver->read('overridden');
+$results['lock_override_log'] = has_log('had no TTL, overriding');
+$GLOBALS['redis_behavior']['ttl'] = -2;
+
+$GLOBALS['redis_behavior'] = array('close' => FALSE);
+$close_fail = make_driver();
+$close_fail->open('', 'name');
+$results['close_fail'] = norm($close_fail->close());
+$GLOBALS['redis_behavior'] = array('ping' => '-ERR');
+$close_ping = make_driver();
+$close_ping->open('', 'name');
+$results['close_bad_ping'] = norm($close_ping->close());
+$GLOBALS['redis_behavior'] = array('ping_throw' => TRUE);
+$GLOBALS['logs'] = array();
+$close_throw = make_driver();
+$close_throw->open('', 'name');
+$results['close_exception'] = norm($close_throw->close());
+$results['close_exception_log'] = has_log('Got RedisException on close()');
+
+$GLOBALS['redis_behavior'] = array();
+$GLOBALS['logs'] = array();
+$close_lock = make_driver();
+$close_lock->open('', 'name');
+$close_lock->read('close-session');
+$GLOBALS['redis_behavior']['delete'] = 0;
+$results['close_release_fail'] = norm($close_lock->close());
+$results['close_release_fail_log'] = has_log('Error while trying to free lock');
+
+$GLOBALS['redis_behavior'] = array();
+$GLOBALS['logs'] = array();
+$results['close_success'] = norm($lock_driver->close());
+$results['ping_log_after_close'] = has_log('Got RedisException');
+
+echo json_encode($results);
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+
+		$this->assertTrue($data['empty_construct_log']);
+		$this->assertSame('failure', $data['open_empty']);
+		$this->assertTrue($data['invalid_construct_log']);
+		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
+		$this->assertSame(array(
+			'host' => '127.0.0.1',
+			'port' => '6379',
+			'password' => 'secret',
+			'database' => 2,
+			'timeout' => 1.5
+		), $data['parsed']);
+		$this->assertSame('ci:', $data['prefix']);
+		$this->assertSame('failure', $data['open_connect_fail']);
+		$this->assertTrue($data['connect_fail_log']);
+		$this->assertSame('failure', $data['open_auth_fail']);
+		$this->assertTrue($data['auth_fail_log']);
+		$this->assertSame('failure', $data['open_select_fail']);
+		$this->assertTrue($data['select_fail_log']);
+		$this->assertSame('success', $data['open_success']);
+		$this->assertSame(
+			array(
+				array('connect', '127.0.0.1', '6379', 1.5),
+				array('auth', 'secret'),
+				array('select', 2)
+			),
+			$data['open_calls']
+		);
+		$this->assertSame('foo|s:3:"bar";', $data['read_existing']);
+		$this->assertSame('foo|s:3:"bar";', $data['read_existing_again']);
+		$this->assertSame('', $data['read_missing']);
+		$this->assertSame('success', $data['write_same']);
+		$this->assertSame('success', $data['write_changed']);
+		$this->assertSame('changed', $data['written_data']);
+		$this->assertSame('failure', $data['write_set_fail']);
+		$this->assertSame('failure', $data['write_regenerate_release_fail']);
+		$this->assertTrue($data['release_fail_log']);
+		$this->assertSame('success', $data['write_regenerate_success']);
+		$this->assertSame('changed', $data['newid_data']);
+		$this->assertTrue($data['update_timestamp']);
+		$this->assertFalse($data['update_timestamp_fail']);
+		$this->assertTrue($data['validate_existing']);
+		$this->assertFalse($data['validate_missing']);
+		$this->assertSame('failure', $data['write_no_redis']);
+		$this->assertSame('failure', $data['destroy_no_redis']);
+		$this->assertSame('success', $data['close_no_redis']);
+		$this->assertSame('success', $data['gc']);
+		$this->assertSame('success', $data['destroy_existing']);
+		$this->assertSame('success', $data['destroy_missing_result']);
+		$this->assertTrue($data['destroy_missing_log']);
+		$this->assertSame('failure', $data['lock_fail']);
+		$this->assertTrue($data['lock_fail_log']);
+		$this->assertSame('', $data['lock_override']);
+		$this->assertTrue($data['lock_override_log']);
+		$this->assertSame('failure', $data['close_fail']);
+		$this->assertSame('success', $data['close_bad_ping']);
+		$this->assertSame('success', $data['close_exception']);
+		$this->assertTrue($data['close_exception_log']);
+		$this->assertSame('success', $data['close_release_fail']);
+		$this->assertTrue($data['close_release_fail_log']);
+		$this->assertSame('success', $data['close_success']);
+		$this->assertFalse($data['ping_log_after_close']);
+	}
 }
