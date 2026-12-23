@@ -1176,8 +1176,15 @@ class CI_Email {
 				}
 
 				// Trim the word down
-				$temp .= self::substr($line, 0, $charlim - 1);
-				$line = self::substr($line, $charlim - 1);
+				$cut_length = $charlim - 1;
+
+				if (strtoupper($this->charset) === 'UTF-8' OR strtoupper($this->charset) === 'UTF8')
+				{
+					$cut_length = self::_utf8_safe_cut_length($line, $cut_length);
+				}
+
+				$temp .= self::substr($line, 0, $cut_length);
+				$line = self::substr($line, $cut_length);
 			}
 			while (self::strlen($line) > $charlim);
 
@@ -2487,5 +2494,68 @@ class CI_Email {
 		return isset($length)
 			? substr($str, $start, $length)
 			: substr($str, $start);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Determine a byte cut position that does not split a UTF-8 character
+	 *
+	 * @param	string	$str
+	 * @param	int	$length
+	 * @return	int
+	 */
+	protected static function _utf8_safe_cut_length($str, $length)
+	{
+		$strlen = self::strlen($str);
+
+		if ($length >= $strlen)
+		{
+			return $strlen;
+		}
+
+		$cut = $length;
+
+		while ($cut > 0 && (ord($str[$cut]) & 0xC0) === 0x80)
+		{
+			$cut--;
+		}
+
+		if ($cut > 0)
+		{
+			return $cut;
+		}
+
+		// No complete character fits within the limit; include the first one
+		// so that wrapping still makes progress.
+		if ($strlen === 0)
+		{
+			return 0;
+		}
+
+		$byte = ord($str[0]);
+
+		if ($byte < 0x80)
+		{
+			$need = 1;
+		}
+		elseif (($byte & 0xE0) === 0xC0)
+		{
+			$need = 2;
+		}
+		elseif (($byte & 0xF0) === 0xE0)
+		{
+			$need = 3;
+		}
+		elseif (($byte & 0xF8) === 0xF0)
+		{
+			$need = 4;
+		}
+		else
+		{
+			$need = 1;
+		}
+
+		return $need < $strlen ? $need : $strlen;
 	}
 }

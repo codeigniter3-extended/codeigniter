@@ -1329,6 +1329,24 @@ class Email_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_word_wrap_does_not_split_multibyte_characters()
+	{
+		$email = $this->email;
+		$email->newline = "\n";
+		$email->wrapchars = 11;
+
+		$text = str_repeat('你', 20);
+		$wrapped = $email->word_wrap($text);
+
+		$this->assertTrue(preg_match('//u', $wrapped) === 1);
+		$this->assertSame(
+			str_repeat('你', 18)."\n".str_repeat('你', 2)."\n",
+			$wrapped
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_attach_unreadable_socket_reports_error()
 	{
 		if ( ! function_exists('stream_socket_server') OR DIRECTORY_SEPARATOR !== '/')
