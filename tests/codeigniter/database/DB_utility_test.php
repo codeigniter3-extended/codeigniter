@@ -347,6 +347,35 @@ class DB_utility_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_backup_with_string_table_shortcut()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+
+		$result = $utility->backup('job');
+
+		$this->assertSame(array('job'), $utility->last_params['tables']);
+		if (function_exists('gzencode'))
+		{
+			$this->assertSame('gzip', $utility->last_params['format']);
+			$this->assertSame(gzencode('backup-body'), $result);
+		}
+		else
+		{
+			$this->assertSame('txt', $utility->last_params['format']);
+			$this->assertSame('backup-body', $result);
+		}
+
+		$result = $utility->backup(array('tables' => 'job', 'format' => 'txt'));
+		$this->assertSame(array('job'), $utility->last_params['tables']);
+		$this->assertSame('backup-body', $result);
+
+		$result = $utility->backup(array('tables' => '', 'format' => 'txt'));
+		$this->assertTrue(in_array('job', $utility->last_params['tables'], TRUE));
+		$this->assertSame('backup-body', $result);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_backup_uses_list_tables_when_no_tables_given()
 	{
 		$utility = new DB_utility_test_BackupUtility($this->db);

@@ -356,6 +356,11 @@ abstract class CI_DB_utility {
 
 		// Are we backing up a complete database or individual tables?
 		// If no table names were submitted we'll fetch the entire table list
+		if (is_string($prefs['tables']))
+		{
+			$prefs['tables'] = $prefs['tables'] === '' ? array() : array($prefs['tables']);
+		}
+
 		if (count($prefs['tables']) === 0)
 		{
 			$prefs['tables'] = $this->db->list_tables();
