@@ -151,6 +151,29 @@ HTML;
 
 	// --------------------------------------------------------------------
 
+	public function test_display_null_final_output_without_deprecation()
+	{
+		$this->output->final_output = NULL;
+		$errors = array();
+
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		ob_start();
+		$this->output->_display();
+		$displayed = ob_get_clean();
+
+		restore_error_handler();
+
+		$this->assertSame('', $displayed);
+		$this->assertSame(array(), $errors);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_get_header()
 	{
 		$this->assertNull($this->output->get_header('Non-Existent-Header'));
