@@ -894,6 +894,83 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_array_field_empty_and_callable_transform()
+	{
+		$rules = array(
+			array('field' => 'items[]', 'label' => 'Items', 'rules' => 'required')
+		);
+		$this->assertTrue($this->run_rules($rules, array('items' => array())));
+
+		$validator = $this->form_validation;
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'items[]', 'label' => 'Items', 'rules' => array(function ($value) {
+				return strtoupper($value);
+			}))
+		));
+		$_POST = array('items' => array('one', 'two'));
+		$this->assertTrue($validator->run());
+		$this->assertSame('ONE', $validator->set_value('items[]'));
+		$this->assertSame('TWO', $validator->set_value('items[]'));
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_prepare_rules_isset_alias_and_run_skips_empty_rule_rows()
+	{
+		$prepare = new ReflectionMethod($this->form_validation, '_prepare_rules');
+		$prepare->setAccessible(TRUE);
+		$this->assertSame(array('isset'), $prepare->invoke($this->form_validation, array('isset')));
+		$this->assertSame(array('required', 'isset'), $prepare->invoke($this->form_validation, array('isset', 'required')));
+
+		$field_data = new ReflectionProperty($this->form_validation, '_field_data');
+		$field_data->setAccessible(TRUE);
+		$field_data->setValue($this->form_validation, array(
+			'empty' => array(
+				'field' => 'empty',
+				'label' => 'Empty',
+				'rules' => array(),
+				'errors' => array(),
+				'is_array' => FALSE,
+				'keys' => array(),
+				'postdata' => NULL,
+				'error' => ''
+			)
+		));
+		$_POST = array();
+		$this->assertTrue($this->form_validation->run());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_valid_url_ipv6_legacy_branch()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function is_php(\$version) { return FALSE; }
+define('BASEPATH', {$project_base}.'system/');
+require BASEPATH.'libraries/Form_validation.php';
+class Form_validation_test_legacy_url extends CI_Form_validation {
+	public function __construct() {}
+}
+\$validator = new Form_validation_test_legacy_url();
+echo \$validator->valid_url('http://[::1]/ipv6') ? 'true' : 'false';
+PHP;
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('true', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_callbacks_and_callable_rules()
 	{
 		$current = $this->ci_instance();

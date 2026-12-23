@@ -177,4 +177,25 @@ class Driver_test extends CI_TestCase {
 		$this->assertEquals($return, $child->$method());
 	}
 
+	/**
+	 * Test loading a driver class without any prefix.
+	 */
+	public function test_load_driver_raw_class_name_and_missing_method()
+	{
+		$driver = 'rawcase';
+		$file = $this->name.'_'.$driver;
+		$class = $file;
+		$this->ci_vfs_create(
+			$file,
+			'<?php class '.$class.' extends CI_Driver { }',
+			$this->ci_app_root,
+			array('libraries', $this->name, 'drivers')
+		);
+
+		$this->lib->driver_list($driver);
+		$this->assertNotNull($this->lib->load_driver($driver));
+		$this->assertInstanceOf($class, $this->lib->$driver);
+		$this->ci_assert_object_has_attribute($driver, $this->lib);
+			}
+
 }

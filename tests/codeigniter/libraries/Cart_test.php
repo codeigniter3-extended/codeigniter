@@ -136,6 +136,10 @@ class Cart_test extends CI_TestCase {
 		$this->assertFalse($this->cart->insert(array()));
 		$this->assertFalse($this->cart->insert('invalid'));
 
+		$method = new ReflectionMethod($this->cart, '_insert');
+		$method->setAccessible(TRUE);
+		$this->assertFalse($method->invoke($this->cart, array()));
+
 		foreach (array('id', 'qty', 'price', 'name') as $required)
 		{
 			$item = $this->_item();

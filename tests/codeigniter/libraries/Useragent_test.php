@@ -208,4 +208,45 @@ class UserAgent_test extends CI_TestCase {
 		unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
 	}
 
+
+	// --------------------------------------------------------------------
+
+	public function test_environment_user_agents_config_is_loaded()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_ua_env_'.uniqid('', TRUE);
+		mkdir($dir.'/config/development', 0777, TRUE);
+		$config = <<<'PHP'
+<?php
+$platforms = array('EnvAgent' => 'EnvPlatform');
+$browsers = array('EnvAgent' => 'EnvBrowser');
+$mobiles = array();
+$robots = array();
+PHP;
+		file_put_contents($dir.'/config/development/user_agents.php', $config);
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$app_path = var_export($dir.'/', TRUE);
+		$script = "define('BASEPATH', {$project_base}.'system/');"
+			."define('APPPATH', {$app_path});"
+			."define('ENVIRONMENT', 'development');"
+			."function log_message(\$level, \$message) { return TRUE; }"
+			."\$_SERVER['HTTP_USER_AGENT'] = 'EnvAgent/1.0';"
+			."require BASEPATH.'libraries/User_agent.php';"
+			."\$agent = new CI_User_agent();"
+			."echo \$agent->platform().'|'.\$agent->browser().'|'.\$agent->version();";
+		$response = $this->run_php_cli($script);
+		@unlink($dir.'/config/development/user_agents.php');
+		@rmdir($dir.'/config/development');
+		@rmdir($dir.'/config');
+		@rmdir($dir);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('EnvPlatform|EnvBrowser|1.0', $response['output']);
+	}
+
 }

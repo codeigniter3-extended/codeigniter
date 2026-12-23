@@ -417,6 +417,17 @@ class Calendar_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_generate_start_day_with_positive_offset()
+	{
+		$this->calendar->template = $this->_simple_template();
+		$this->calendar->initialize(array('start_day' => 'saturday'));
+		$output = $this->calendar->generate(2011, 5);
+		$this->assertStringContains('<td>Sa</td><td>Su</td><td>Mo</td><td>Tu</td><td>We</td><td>Th</td><td>Fr</td>', $output);
+		$this->assertStringContains('<td>&nbsp;</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_generate_year_month_aliases_and_adjustments()
 	{
 		$this->calendar->template = $this->_simple_template();

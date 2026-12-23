@@ -403,6 +403,21 @@ class Migration_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_version_up_skips_migrations_at_or_below_current_version()
+	{
+		$this->_write_migration('001_create_'.$this->token.'.php');
+		list(, $class_two) = $this->_write_migration('002_add_'.$this->token.'.php');
+		list(, $class_three) = $this->_write_migration('003_finish_'.$this->token.'.php');
+		$this->db->version = '001';
+
+		$migration = new CI_Migration($this->_config());
+
+		$this->assertSame('003', $migration->version('003'));
+		$this->assertSame(array($class_two.':up', $class_three.':up'), Migration_test_Recorder::$calls);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_version_reports_missing_target()
 	{
 		$this->_write_migration('001_create_'.$this->token.'.php');

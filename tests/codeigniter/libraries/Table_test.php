@@ -11,6 +11,14 @@ class Table_test extends CI_TestCase {
 	// Setter Methods
 	// --------------------------------------------------------------------
 
+	public function test_constructor_config_overrides_template()
+	{
+		$table = new CI_Table(array('table_open' => '<table class="custom">'));
+		$this->assertSame(array('table_open' => '<table class="custom">'), $table->template);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_template()
 	{
 		$this->assertFalse($this->table->set_template('not an array'));

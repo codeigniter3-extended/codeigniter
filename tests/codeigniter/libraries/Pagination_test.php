@@ -425,4 +425,22 @@ class Pagination_test extends CI_TestCase {
 		$links = $pagination->create_links();
 		$this->assertStringContains('/10.html', $links);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_links_rejects_negative_num_links()
+	{
+		$pagination = $this->_new_pagination(array(
+			'base_url' => 'http://example.com/index.php/controller/method',
+			'total_rows' => 30,
+			'per_page' => 10,
+			'num_links' => -1
+		));
+
+		$this->setExpectedException(
+			'RuntimeException',
+			'CI Error: Your number of links must be a non-negative number.'
+		);
+		$pagination->create_links();
+	}
 }
