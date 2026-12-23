@@ -408,13 +408,22 @@ PHP
 		$headers->setAccessible(TRUE);
 		$headers->setValue($this->input, array(
 			'Content-Type' => 'application/json',
-			'X-Custom-Header' => 'custom-value'
+			'X-Custom-Header' => 'custom-value',
+			'X-Untrusted' => "Hello <script>alert('Hack');</script>"
 		));
 
 		$this->assertSame('application/json', $this->input->get_request_header('Content-Type'));
 		$this->assertSame('custom-value', $this->input->get_request_header('X-Custom-Header'));
 		$this->assertSame('custom-value', $this->input->get_request_header('x-custom-header'));
 		$this->assertNull($this->input->get_request_header('X-Missing'));
+		$this->assertSame(
+			"Hello <script>alert('Hack');</script>",
+			$this->input->get_request_header('X-Untrusted')
+		);
+		$cleaned = $this->input->get_request_header('X-Untrusted', TRUE);
+		$this->assertTrue(is_string($cleaned));
+		$this->assertFalse(strpos($cleaned, '<script>') !== FALSE);
+		$this->assertTrue(strpos($cleaned, '[removed]') !== FALSE);
 	}
 
 	// --------------------------------------------------------------------

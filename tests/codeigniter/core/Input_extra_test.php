@@ -105,10 +105,6 @@ class Input_extra_test extends CI_TestCase {
 		$filtered = $this->input->request_headers(TRUE);
 		$this->assertFalse(strpos($filtered['Content-Type'], '<script>') !== FALSE);
 		$this->assertTrue(strpos($filtered['Content-Type'], '[removed]') !== FALSE);
-
-		$header = $this->input->get_request_header('Content-Type', TRUE);
-		$this->assertTrue(is_string($header));
-		$this->assertFalse(strpos($header, '<script>') !== FALSE);
 	}
 
 	// --------------------------------------------------------------------
