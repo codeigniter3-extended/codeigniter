@@ -26,6 +26,7 @@ Bug fixes for 3.1.15
 -  Fixed a bug (:issue:`6320`) - :doc:`Database Driver <database/db_driver_reference>` method ``escape_identifiers()`` reused the escape character of the first database driver instance when multiple drivers with different escape characters were used.
 -  Fixed a bug (:issue:`6236`) - :doc:`Database Library <database/index>` 'mysqli' and 'pdo/mysql' drivers compared the client version instead of the server version when checking SSL support.
 -  Fixed a bug (upstream) - :doc:`Database Forge <database/forge>` 'postgre' and 'pdo/pgsql' drivers assigned the ``create_table_if`` property instead of ``_create_table_if``.
+-  Fixed a bug (:issue:`6106`) - :doc:`Pagination Library <libraries/pagination>` method ``create_links()`` produced different output on successive calls because it reinterpreted its already converted current page as an offset and consumed its ``rel`` attributes and reused query string suffix.
 -  Fixed a bug (:issue:`6116`) - :doc:`Session Library <libraries/sessions>` 'files' driver rejected ``session.save_path`` values with PHP's directory level and mode prefixes.
 -  Fixed a bug (CI3 Extended) - :doc:`CAPTCHA Helper <helpers/captcha_helper>` function :php:func:`create_captcha()` triggered a ``TypeError`` on PHP 8.1 when cleaning up a non-numeric image filename.
 -  Fixed a bug (:issue:`6122`) - :doc:`File Helper <helpers/file_helper>` function :php:func:`get_dir_file_info()` triggered a deprecation warning on PHP 8.1 and included incomplete entries when a file disappeared during the scan or was a broken symbolic link.

@@ -428,6 +428,69 @@ class Pagination_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_create_links_is_idempotent_for_offset_pages()
+	{
+		$uri = $this->ci_instance_var('uri');
+		$uri->segments = array(1 => 'controller', 2 => 'method', 3 => '10');
+
+		$pagination = $this->_new_pagination(array(
+			'base_url' => 'http://example.com/list',
+			'total_rows' => 40,
+			'per_page' => 10,
+			'uri_segment' => 3
+		));
+
+		$first = $pagination->create_links();
+		$second = $pagination->create_links();
+
+		$this->assertSame(2, $pagination->cur_page);
+		$this->assertSame($first, $second);
+		$this->assertStringContains('<strong>2</strong>', $second);
+		$this->assertStringContains('rel="start"', $second);
+		$this->assertStringContains('rel="prev"', $second);
+		$this->assertFalse(strpos($second, '<strong>1</strong>') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_links_is_idempotent_with_reused_query_string()
+	{
+		$this->ci_set_config(array(
+			'enable_query_strings' => FALSE,
+			'url_suffix' => ''
+		));
+
+		$input = new Pagination_Test_Input_Array(array(
+			'filter' => 'active'
+		));
+		$this->ci_instance_var('input', $input);
+
+		$uri = $this->ci_instance_var('uri');
+		$uri->segments = array(1 => 'controller', 2 => 'method', 3 => '10');
+
+		$pagination = $this->_new_pagination(array(
+			'base_url' => 'http://example.com/list',
+			'total_rows' => 30,
+			'per_page' => 10,
+			'uri_segment' => 3,
+			'reuse_query_string' => TRUE,
+			'suffix' => '.html'
+		));
+
+		$first = $pagination->create_links();
+		$second = $pagination->create_links();
+
+		$this->assertSame(2, $pagination->cur_page);
+		$this->assertSame($first, $second);
+		$this->assertStringContains('.html?filter=active', $second);
+		$this->assertFalse(strpos($second, 'filter=active?filter=active') !== FALSE);
+		$suffix = new ReflectionProperty('CI_Pagination', 'suffix');
+		$suffix->setAccessible(TRUE);
+		$this->assertSame('.html', $suffix->getValue($pagination));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_create_links_rejects_negative_num_links()
 	{
 		$pagination = $this->_new_pagination(array(

@@ -293,6 +293,29 @@ class CI_Pagination {
 	protected $_link_types = array();
 
 	/**
+	 * Default link types
+	 *
+	 * Kept so successive create_links() calls can reset the rel state.
+	 *
+	 * @var	array
+	 */
+	protected $_link_types_default = array();
+
+	/**
+	 * Current page input before conversion to a page number
+	 *
+	 * @var	mixed
+	 */
+	protected $_cur_page_input = NULL;
+
+	/**
+	 * Current page number produced by the last create_links() call
+	 *
+	 * @var	mixed
+	 */
+	protected $_cur_page_result = NULL;
+
+	/**
 	 * Reuse query string flag
 	 *
 	 * @var	bool
@@ -418,6 +441,9 @@ class CI_Pagination {
 			return '';
 		}
 
+		// Reset per-call rel attribute state so successive calls are identical.
+		$this->_link_types = $this->_link_types_default;
+
 		// Check the user defined number of links.
 		$this->num_links = (int) $this->num_links;
 
@@ -447,6 +473,7 @@ class CI_Pagination {
 
 		$query_string = '';
 		$query_string_sep = (strpos($base_url, '?') === FALSE) ? '?' : '&amp;';
+		$suffix = $this->suffix;
 
 		// Are we using query strings?
 		if ($this->page_query_string === TRUE)
@@ -475,7 +502,7 @@ class CI_Pagination {
 			if ( ! empty($get))
 			{
 				$query_string = $query_string_sep.http_build_query($get);
-				$this->suffix .= $query_string;
+				$suffix .= $query_string;
 			}
 
 			// Does the base_url have the query string in it?
@@ -501,25 +528,33 @@ class CI_Pagination {
 		{
 			$this->cur_page = $this->CI->input->get($this->query_string_segment);
 		}
-		elseif (empty($this->cur_page))
-		{
-			// Default to the last segment number if one hasn't been defined.
-			if ($this->uri_segment === 0)
-			{
-				$this->uri_segment = count($this->CI->uri->segment_array());
-			}
-
-			$this->cur_page = $this->CI->uri->segment($this->uri_segment);
-
-			// Remove any specified prefix/suffix from the segment.
-			if ($this->prefix !== '' OR $this->suffix !== '')
-			{
-				$this->cur_page = str_replace(array($this->prefix, $this->suffix), '', $this->cur_page);
-			}
-		}
 		else
 		{
-			$this->cur_page = (string) $this->cur_page;
+			if ($this->_cur_page_input !== NULL && $this->cur_page === $this->_cur_page_result)
+			{
+				$this->cur_page = $this->_cur_page_input;
+			}
+
+			if (empty($this->cur_page))
+			{
+				// Default to the last segment number if one hasn't been defined.
+				if ($this->uri_segment === 0)
+				{
+					$this->uri_segment = count($this->CI->uri->segment_array());
+				}
+
+				$this->cur_page = $this->CI->uri->segment($this->uri_segment);
+
+				// Remove any specified prefix/suffix from the segment.
+				if ($this->prefix !== '' OR $this->suffix !== '')
+				{
+					$this->cur_page = str_replace(array($this->prefix, $this->suffix), '', $this->cur_page);
+				}
+			}
+			else
+			{
+				$this->cur_page = (string) $this->cur_page;
+			}
 		}
 
 		// If something isn't quite right, back to the default base page.
@@ -532,6 +567,8 @@ class CI_Pagination {
 			// Make sure we're using integers for comparisons later.
 			$this->cur_page = (int) $this->cur_page;
 		}
+
+		$cur_page_input = $this->cur_page;
 
 		// Is the page number beyond the result range?
 		// If so, we show the last page.
@@ -555,6 +592,9 @@ class CI_Pagination {
 		{
 			$this->cur_page = (int) floor(($this->cur_page/$this->per_page) + 1);
 		}
+
+		$this->_cur_page_input = $cur_page_input;
+		$this->_cur_page_result = $this->cur_page;
 
 		// Calculate the start and end numbers. These determine
 		// which number to start and end the digit links with.
@@ -589,7 +629,7 @@ class CI_Pagination {
 			}
 			else
 			{
-				$append = $this->prefix.$i.$this->suffix;
+				$append = $this->prefix.$i.$suffix;
 				$output .= $this->prev_tag_open.'<a href="'.$base_url.$append.'"'.$attributes.$this->_attr_rel('prev').'>'
 					.$this->prev_link.'</a>'.$this->prev_tag_close;
 			}
@@ -621,7 +661,7 @@ class CI_Pagination {
 					}
 					else
 					{
-						$append = $this->prefix.$i.$this->suffix;
+						$append = $this->prefix.$i.$suffix;
 						$output .= $this->num_tag_open.'<a href="'.$base_url.$append.'"'.$attributes.'>'
 							.$loop.'</a>'.$this->num_tag_close;
 					}
@@ -636,7 +676,7 @@ class CI_Pagination {
 
 			$attributes = sprintf('%s %s="%d"', $this->_attributes, $this->data_page_attr, $this->cur_page + 1);
 
-			$output .= $this->next_tag_open.'<a href="'.$base_url.$this->prefix.$i.$this->suffix.'"'.$attributes
+			$output .= $this->next_tag_open.'<a href="'.$base_url.$this->prefix.$i.$suffix.'"'.$attributes
 				.$this->_attr_rel('next').'>'.$this->next_link.'</a>'.$this->next_tag_close;
 		}
 
@@ -647,7 +687,7 @@ class CI_Pagination {
 
 			$attributes = sprintf('%s %s="%d"', $this->_attributes, $this->data_page_attr, $num_pages);
 
-			$output .= $this->last_tag_open.'<a href="'.$base_url.$this->prefix.$i.$this->suffix.'"'.$attributes.'>'
+			$output .= $this->last_tag_open.'<a href="'.$base_url.$this->prefix.$i.$suffix.'"'.$attributes.'>'
 				.$this->last_link.'</a>'.$this->last_tag_close;
 		}
 
@@ -673,6 +713,7 @@ class CI_Pagination {
 		$this->_link_types = ($attributes['rel'])
 			? array('start' => 'start', 'prev' => 'prev', 'next' => 'next')
 			: array();
+		$this->_link_types_default = $this->_link_types;
 		unset($attributes['rel']);
 
 		$this->_attributes = '';
