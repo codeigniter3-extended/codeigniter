@@ -566,8 +566,7 @@ class CI_Form_validation {
 			return isset($array[$keys[$i]]) ? $this->_reduce_array($array[$keys[$i]], $keys, ($i+1)) : NULL;
 		}
 
-		// NULL must be returned for empty fields
-		return ($array === '') ? NULL : $array;
+		return $array;
 	}
 
 	// --------------------------------------------------------------------
@@ -601,6 +600,11 @@ class CI_Form_validation {
 					{
 						foreach ($row['keys'] as $val)
 						{
+							if ( ! is_array($post_ref))
+							{
+								continue 2;
+							}
+
 							$post_ref =& $post_ref[$val];
 						}
 					}

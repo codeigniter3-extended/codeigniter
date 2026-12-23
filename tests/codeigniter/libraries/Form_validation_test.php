@@ -917,6 +917,44 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_array_field_blank_value_repopulates_empty_string()
+	{
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules('address[city]', 'City', 'required');
+		$_POST = array('address' => array('city' => ''));
+		$this->assertFalse($this->form_validation->run());
+		$this->assertSame('', $this->form_validation->set_value('address[city]', 'default value'));
+		$this->assertSame('', $_POST['address']['city']);
+
+		// Missing array keys still fall back to the default value.
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules('address[city]', 'City', 'required');
+		$_POST = array('address' => array('other' => 'value'));
+		$this->assertFalse($this->form_validation->run());
+		$this->assertSame('default value', $this->form_validation->set_value('address[city]', 'default value'));
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_array_field_scalar_parent_does_not_crash_repopulation()
+	{
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules('address[country]', 'Country', 'trim');
+		$_POST = array('address' => '  scalar parent  ');
+		$this->assertTrue($this->form_validation->run());
+		$this->assertSame('  scalar parent  ', $_POST['address']);
+
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_rules('address[country]', 'Country', 'is_numeric');
+		$_POST = array('address' => 'scalar parent');
+		$this->assertFalse($this->form_validation->run());
+		$this->assertSame('scalar parent', $_POST['address']);
+		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_prepare_rules_isset_alias_and_run_skips_empty_rule_rows()
 	{
 		$prepare = new ReflectionMethod($this->form_validation, '_prepare_rules');
