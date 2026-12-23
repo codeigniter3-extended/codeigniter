@@ -496,6 +496,28 @@ class Security_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_xss_clean_preserves_percent_before_words()
+	{
+		$this->assertSame('60% acqua', $this->security->xss_clean('60% acqua'));
+		$this->assertSame('90% cars', $this->security->xss_clean('90% cars'));
+		$this->assertSame('50% a day', $this->security->xss_clean('50% a day'));
+		$this->assertSame('100% discount', $this->security->xss_clean('100% discount'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_xss_clean_decodes_space_obfuscated_percent_encoding()
+	{
+		$payload = '<map name="x"><area shape="rect" coords="0,0,1000,1000" href="data:x,% 3 c script % 3 ealert(1)% 3 c /script % 3 e"></map><img src="x" usemap="#x">';
+		$cleaned = $this->security->xss_clean($payload);
+		$this->assertFalse(strpos($cleaned, '<script') !== FALSE);
+		$this->assertTrue(strpos($cleaned, 'alert&#40;1&#41;') !== FALSE);
+
+		$this->assertSame('hello world', $this->security->xss_clean('hello% 2 5 % 3 2 % 2 0 % 3 0world'));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_hash_fallbacks_when_random_bytes_unavailable()
 	{
 		unset($_COOKIE['ci_csrf_cookie']);

@@ -826,9 +826,20 @@ class CI_Security {
 	{
 		$input    = $matches[0];
 		$nospaces = preg_replace('#\s+#', '', $input);
-		return ($nospaces === $input)
+
+		if ($nospaces === $input)
+		{
+			return $input;
+		}
+
+		$decoded = rawurldecode($nospaces);
+
+		// Preserve literal percent text followed by words whose first two
+		// characters look like hex digits (e.g. "60% acqua"). Percent-encoded
+		// XSS syntax is ASCII, so only accept single-byte ASCII results here.
+		return preg_match('/[^\x00-\x7F]/', $decoded)
 			? $input
-			: rawurldecode($nospaces);
+			: $decoded;
 	}
 
 	// ----------------------------------------------------------------
