@@ -21,6 +21,7 @@ Bug fixes for 3.1.15
 -  Fixed a bug (CI3 Extended) - :doc:`Database Utility <database/utilities>` method ``backup()`` triggered a ``count()`` error on PHP 8 when a single table name was passed as a string shortcut.
 -  Fixed a bug (CI3 Extended) - :doc:`Database Utility <database/utilities>` method ``backup()`` used an array instead of the table name when generating the default ZIP backup filename for a single table.
 -  Fixed a bug (CI3 Extended) - :doc:`XML-RPC Library <libraries/xmlrpc>` and its XML-RPC Server class failed on PHP 8 because ``xml_parser_create()`` returns an ``XMLParser`` object that cannot be cast to a string.
+-  Fixed a bug (:issue:`634`) - :doc:`Query Builder <database/query_builder>` method ``select()`` split commas inside SQL functions, quoted strings and quoted identifiers when passed a comma-separated string.
 -  Fixed a bug (:issue:`6113`) - :doc:`Error Handling <general/errors>` HTML error pages did not escape headings or messages, allowing HTML or JavaScript included in an error message to be rendered as markup.
 -  Fixed a bug (:issue:`1280`) - :doc:`Email Class <libraries/email>` method ``word_wrap()`` could split multibyte UTF-8 characters across lines.
 -  Fixed a bug (:issue:`1212`) - :doc:`Typography Class <libraries/typography>` method ``format_characters()`` converted quotes inside HTML tags into curly quote entities.

@@ -108,4 +108,17 @@ class Select_test extends CI_TestCase {
 		$this->assertEquals('Developer', $job->job_name);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_select_preserves_commas_inside_expressions_and_strings()
+	{
+		$sql = $this->db->select("name, CONCAT(name, ',', id) AS label, COALESCE(NULLIF(note, 'x,y'), 'a,b') AS note")
+			->get_compiled_select('job');
+
+		$this->assertSame(
+			'SELECT "name", CONCAT(name, \',\', id) AS label, COALESCE(NULLIF(note, \'x,y\'), \'a,b\') AS note'."\n".'FROM "job"',
+			$sql
+		);
+	}
+
 }

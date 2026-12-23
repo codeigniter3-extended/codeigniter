@@ -286,7 +286,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	{
 		if (is_string($select))
 		{
-			$select = explode(',', $select);
+			$select = $this->_split_select($select);
 		}
 
 		// If the escape value was not set, we will base it on the global setting
@@ -311,6 +311,84 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		}
 
 		return $this;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Split a comma-separated SELECT string without splitting commas
+	 * inside SQL functions, quoted strings or quoted identifiers.
+	 *
+	 * @param	string	$select
+	 * @return	array
+	 */
+	protected function _split_select($select)
+	{
+		$fields = array();
+		$field = '';
+		$depth = 0;
+		$quote = NULL;
+
+		for ($i = 0, $length = strlen($select); $i < $length; $i++)
+		{
+			$char = $select[$i];
+
+			if ($quote !== NULL)
+			{
+				$field .= $char;
+
+				if ($char === '\\' && $i + 1 < $length)
+				{
+					$field .= $select[++$i];
+				}
+				elseif ($char === $quote)
+				{
+					if ($i + 1 < $length && $select[$i + 1] === $quote)
+					{
+						$field .= $select[++$i];
+					}
+					else
+					{
+						$quote = NULL;
+					}
+				}
+
+				continue;
+			}
+
+			if ($char === "'" OR $char === '"' OR $char === '`')
+			{
+				$quote = $char;
+				$field .= $char;
+			}
+			elseif ($char === '[')
+			{
+				$quote = ']';
+				$field .= $char;
+			}
+			elseif ($char === '(')
+			{
+				$depth++;
+				$field .= $char;
+			}
+			elseif ($char === ')')
+			{
+				$depth > 0 && $depth--;
+				$field .= $char;
+			}
+			elseif ($char === ',' && $depth === 0)
+			{
+				$fields[] = $field;
+				$field = '';
+			}
+			else
+			{
+				$field .= $char;
+			}
+		}
+
+		$fields[] = $field;
+		return $fields;
 	}
 
 	// --------------------------------------------------------------------
