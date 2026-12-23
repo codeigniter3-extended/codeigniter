@@ -2,6 +2,18 @@
 Change Log
 ##########
 
+Version 3.1.15
+==============
+
+Release Date: Not Released
+
+Bug fixes for 3.1.15
+--------------------
+
+-  Fixed a bug - :doc:`Database Utility <database/utilities>` method ``backup()`` triggered a ``count()`` error on PHP 8 when a single table name was passed as a string shortcut.
+-  Fixed a bug - :doc:`Database Utility <database/utilities>` method ``backup()`` used an array instead of the table name when generating the default ZIP backup filename for a single table.
+-  Fixed a bug - :doc:`XML-RPC Library <libraries/xmlrpc>` and its XML-RPC Server class failed on PHP 8 because ``xml_parser_create()`` returns an ``XMLParser`` object that cannot be cast to a string.
+
 Version 3.1.14
 ==============
 
