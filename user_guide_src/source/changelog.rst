@@ -28,6 +28,11 @@ Bug fixes for 3.1.15
 -  Fixed a bug (upstream) - :doc:`Database Forge <database/forge>` 'postgre' and 'pdo/pgsql' drivers assigned the ``create_table_if`` property instead of ``_create_table_if``.
 -  Fixed a bug (:issue:`6116`) - :doc:`Session Library <libraries/sessions>` 'files' driver rejected ``session.save_path`` values with PHP's directory level and mode prefixes.
 -  Fixed a bug (CI3 Extended) - :doc:`CAPTCHA Helper <helpers/captcha_helper>` function :php:func:`create_captcha()` triggered a ``TypeError`` on PHP 8.1 when cleaning up a non-numeric image filename.
+-  Fixed a bug (:issue:`6122`) - :doc:`File Helper <helpers/file_helper>` function :php:func:`get_dir_file_info()` triggered a deprecation warning on PHP 8.1 and included incomplete entries when a file disappeared during the scan or was a broken symbolic link.
+-  Fixed a bug (:issue:`6211`) - :doc:`Query Builder <database/query_builder>` methods ``insert_batch()`` and ``update_batch()`` used missing language keys when called with no data, causing an incorrect database error message.
+-  Fixed a bug (:issue:`6213`) - :doc:`Session Library <libraries/sessions>` 'database' driver triggered warnings or fatal errors when MySQL lock queries did not return the expected column.
+-  Fixed a bug (:issue:`6253`) - :doc:`Query Builder <database/query_builder>` method ``get()`` ignored an explicit ``$limit`` value of ``0`` and returned all records instead of no records.
+-  Fixed a bug (:issue:`6267`) - :doc:`common function <general/common_functions>` :php:func:`set_status_header()` did not update the response status code under the ``cgi-fcgi`` SAPI.
 
 Version 3.1.14
 ==============

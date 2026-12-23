@@ -15,3 +15,11 @@ Replace all files and directories in your *system/* directory.
 
 No configuration files require updates in this release.
 The bug fixes affect only files inside *system/*.
+
+Query Builder ``get()`` limit behavior
+======================================
+
+:doc:`Query Builder <../database/query_builder>` method ``get()`` now applies
+an explicitly passed limit of ``0`` in the same way as ``limit(0)``, so
+``$this->db->get('table', 0)`` returns no rows instead of all rows. Omit the
+limit or pass ``NULL`` to retrieve all rows.
