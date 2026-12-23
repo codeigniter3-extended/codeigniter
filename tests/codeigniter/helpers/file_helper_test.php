@@ -336,6 +336,38 @@ class File_helper_Test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_get_dir_file_info_skips_broken_symlinks()
+	{
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_file_helper_links_'.uniqid('', TRUE);
+		if ( ! mkdir($base, 0777, TRUE))
+		{
+			$this->markTestSkipped('Unable to create temporary directory for symlink test.');
+			return;
+		}
+
+		file_put_contents($base.DIRECTORY_SEPARATOR.'good.txt', 'root');
+		$link = $base.DIRECTORY_SEPARATOR.'broken.txt';
+		if ( ! @symlink($base.DIRECTORY_SEPARATOR.'missing-target', $link))
+		{
+			@unlink($base.DIRECTORY_SEPARATOR.'good.txt');
+			@rmdir($base);
+			$this->markTestSkipped('symlink() is not available.');
+			return;
+		}
+
+		$info = get_dir_file_info($base, TRUE);
+		$this->assertCount(1, $info);
+		$this->assertArrayHasKey('server_path', $info[0]);
+		$this->assertSame('good.txt', $info[0]['name']);
+		$this->assertSame($base, $info[0]['relative_path']);
+
+		@unlink($link);
+		@unlink($base.DIRECTORY_SEPARATOR.'good.txt');
+		@rmdir($base);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_get_filenames()
 	{
 		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_get_filenames_'.uniqid('', TRUE);

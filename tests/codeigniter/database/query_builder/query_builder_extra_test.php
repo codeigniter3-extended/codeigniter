@@ -1,5 +1,21 @@
 <?php
 
+class Query_builder_extra_error_driver extends CI_DB_query_builder {
+
+	public $errors = array();
+
+	public function __construct()
+	{
+		parent::__construct(array('db_debug' => TRUE));
+	}
+
+	public function display_error($error = '', $swap = '', $native = FALSE)
+	{
+		$this->errors[] = array($error, $swap);
+		return 'display_error:'.$error;
+	}
+}
+
 class Query_builder_extra_test extends CI_TestCase {
 
 	/**
@@ -227,6 +243,32 @@ class Query_builder_extra_test extends CI_TestCase {
 
 		$rows = $this->db->get_where('job', array('id >' => 0), 2)->result_array();
 		$this->assertCount(2, $rows);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_get_with_zero_limit_returns_no_rows()
+	{
+		$this->assertCount(0, $this->db->get('job', 0)->result_array());
+		$this->assertCount(4, $this->db->get('job', NULL)->result_array());
+		$this->assertCount(0, $this->db->limit(0)->get('job')->result_array());
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_batch_missing_data_uses_language_key()
+	{
+		$driver = new Query_builder_extra_error_driver();
+
+		$this->assertSame('display_error:db_data_required', $driver->insert_batch('job', array()));
+		$this->assertSame('display_error:db_data_required', $driver->update_batch('job', array(), 'id'));
+		$this->assertSame(array(
+			array('db_data_required', 'insert_batch()'),
+			array('db_data_required', 'update_batch()')
+		), $driver->errors);
+
+		$lang = $this->lang('db');
+		$this->assertSame('%s called with no data', $lang['db_data_required']);
 	}
 
 	// ------------------------------------------------------------------------

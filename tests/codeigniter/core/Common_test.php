@@ -757,6 +757,27 @@ PHP;
 
 	// ------------------------------------------------------------------------
 
+	public function test_set_status_header_under_cgi_fcgi_updates_response_code()
+	{
+		$body = "set_status_header(599, 'Custom Text');"
+			."echo function_exists('http_response_code') ? 'code='.http_response_code() : 'code=unavailable';";
+
+		$response = $this->_run_cgi_script($this->_common_script($body));
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertArrayHasKey('status', $response['headers']);
+		$this->assertSame('599 Custom Text', $response['headers']['status'][0]);
+		if (function_exists('http_response_code'))
+		{
+			$this->assertSame('code=599', $response['body'], $response['raw'].$response['stderr']);
+		}
+		else
+		{
+			$this->assertSame('code=unavailable', $response['body']);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
 	protected function _common_script($body, $files = array(), $prepend = '', $environment = 'development')
 	{
 		$create_files = '';

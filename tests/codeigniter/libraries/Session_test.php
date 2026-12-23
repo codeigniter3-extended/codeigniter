@@ -1125,4 +1125,87 @@ PHP
 		$this->assertSame('success', $data['close_success']);
 		$this->assertFalse($data['ping_log_after_close']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_database_driver_mysql_lock_queries_handle_missing_results()
+	{
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', __PROJECT_BASE__.'system/');
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_database_driver.php';
+class Session_database_test_Result {
+	public $row;
+	public function __construct($row) { $this->row = $row; }
+	public function row() { return $this->row; }
+}
+class Session_database_test_DB {
+	public $result;
+	public function query($sql) { return $this->result; }
+}
+class Session_database_test_Driver extends CI_Session_database_driver {
+	public function __construct($db)
+	{
+		$this->_platform = 'mysql';
+		$this->_db = $db;
+		$this->_config = array('match_ip' => FALSE, 'save_path' => 'ci_sessions');
+		$this->_lock = FALSE;
+		$this->_success = TRUE;
+		$this->_failure = FALSE;
+	}
+	public function get_lock($id) { return $this->_get_lock($id); }
+	public function release_lock() { return $this->_release_lock(); }
+	public function set_lock_value($lock) { $this->_lock = $lock; }
+	public function lock_value() { return $this->_lock; }
+}
+$db = new Session_database_test_DB();
+$cases = array(
+	'false' => FALSE,
+	'null_row' => new Session_database_test_Result(NULL),
+	'missing_property' => new Session_database_test_Result(new stdClass()),
+	'zero' => new Session_database_test_Result((object) array('ci_session_lock' => '0')),
+	'one' => new Session_database_test_Result((object) array('ci_session_lock' => '1'))
+);
+foreach ($cases as $name => $result)
+{
+	$db->result = $result;
+	$driver = new Session_database_test_Driver($db);
+	$data['get_'.$name] = $driver->get_lock('session-id');
+	$data['get_lock_'.$name] = $driver->lock_value();
+
+	$driver = new Session_database_test_Driver($db);
+	$driver->set_lock_value('lock-id');
+	$data['release_'.$name] = $driver->release_lock();
+	$data['release_lock_'.$name] = $driver->lock_value();
+}
+echo json_encode($data);
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+
+		foreach (array('false', 'null_row', 'missing_property', 'zero') as $name)
+		{
+			$this->assertFalse($data['get_'.$name]);
+			$this->assertFalse($data['get_lock_'.$name]);
+			$this->assertFalse($data['release_'.$name]);
+			$this->assertSame('lock-id', $data['release_lock_'.$name]);
+		}
+
+		$this->assertTrue($data['get_one']);
+		$this->assertSame(md5('session-id'), $data['get_lock_one']);
+		$this->assertTrue($data['release_one']);
+		$this->assertFalse($data['release_lock_one']);
+	}
 }
