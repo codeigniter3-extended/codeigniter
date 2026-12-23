@@ -26,6 +26,7 @@ class Input_test extends CI_TestCase {
 	{
 		$_POST = array();
 		$_GET = array();
+		$_COOKIE = array();
 	}
 
 	// --------------------------------------------------------------------

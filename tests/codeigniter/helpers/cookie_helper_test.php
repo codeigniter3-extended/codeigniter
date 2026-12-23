@@ -4,7 +4,16 @@ class Cookie_helper_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		$_COOKIE = array();
 		$this->helper('cookie');
+		$this->ci_set_config('charset', 'UTF-8');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function tear_down()
+	{
+		$_COOKIE = array();
 	}
 
 	// ------------------------------------------------------------------------

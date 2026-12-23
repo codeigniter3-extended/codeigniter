@@ -14,12 +14,14 @@ class Query_builder_extra_test extends CI_TestCase {
 		Mock_Database_Schema_Skeleton::create_tables();
 		Mock_Database_Schema_Skeleton::create_data();
 
+		$this->db->stop_cache();
 		$this->db->reset_query();
 		$this->db->flush_cache();
 	}
 
 	public function tear_down()
 	{
+		$this->db->stop_cache();
 		$this->db->reset_query();
 		$this->db->flush_cache();
 	}

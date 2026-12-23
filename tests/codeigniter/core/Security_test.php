@@ -17,6 +17,15 @@ class Security_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function tear_down()
+	{
+		$_POST = array();
+		$_GET = array();
+		$_COOKIE = array();
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_csrf_verify()
 	{
 		$_SERVER['REQUEST_METHOD'] = 'GET';

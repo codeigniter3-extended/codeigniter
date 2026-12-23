@@ -6,7 +6,8 @@ class Text_helper_test extends CI_TestCase {
 
 	public function set_up()
 	{
-		defined('UTF8_ENABLED') OR define('UTF8_ENABLED', FALSE);
+		$this->ci_set_config('charset', 'UTF-8');
+		new Mock_Core_Utf8();
 		$this->helper('text');
 
 		$this->_long_string = 'Once upon a time, a framework had no tests.  It sad.  So some nice people began to write tests.  The more time that went on, the happier it became.  Everyone was happy.';

@@ -46,6 +46,7 @@ class Mock_Database_Schema_Skeleton {
 			self::$driver = $driver;
 		}
 
+		Mock_Database_DB::prepare_vfs(self::$db->dbdriver, isset(self::$db->subdriver) ? self::$db->subdriver : '');
 		return self::$db;
 	}
 

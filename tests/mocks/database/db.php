@@ -90,19 +90,17 @@ class Mock_Database_DB {
 	}
 
 	/**
-	 * Main DB method wrapper
+	 * Create dummy VFS files for the current test.
 	 *
-	 * @param 	string	Group or DSN string
-	 * @param 	bool
-	 * @return 	object
+	 * @param	string	Database driver name
+	 * @param	string	Database subdriver name
+	 * @return	void
 	 */
-	public static function DB($group, $query_builder = FALSE)
+	public static function prepare_vfs($driver, $subdriver = '')
 	{
 		// Create dummy driver and builder files to "load" - the mocks have
 		// already triggered autoloading of the real files
 		$case = CI_TestCase::instance();
-		$driver = self::$dbdriver;
-		$subdriver = self::$subdriver;
 		$case->ci_vfs_create(array(
 			'DB_driver.php' => '',
 			'DB_result.php' => '',
@@ -124,6 +122,20 @@ class Mock_Database_DB {
 				$driver.'_'.$subdriver.'_forge.php' => ''
 			), '', $case->ci_base_root, 'database/drivers/'.$driver.'/subdrivers');
 		}
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Main DB method wrapper
+	 *
+	 * @param	string	Group or DSN string
+	 * @param	bool
+	 * @return	object
+	 */
+	public static function DB($group, $query_builder = FALSE)
+	{
+		self::prepare_vfs(self::$dbdriver, self::$subdriver);
 
 		include_once(SYSTEM_PATH.'database/DB.php');
 
