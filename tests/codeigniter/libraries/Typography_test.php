@@ -29,6 +29,8 @@ class Typography_test extends CI_TestCase {
 			'foo..'							=> 'foo..',
 			'foo...bar.'					=> 'foo&#8230;bar.',
 			'test.  new'					=> 'test.&nbsp; new',
+			'<figure class="floatRight">Here\'s "quoted"</figure>' => '<figure class="floatRight">Here&#8217;s &#8220;quoted&#8221;</figure>',
+			'<a href=\'/foo\' title=\'bar\'>Link</a>' => '<a href=\'/foo\' title=\'bar\'>Link</a>',
 		);
 
 		foreach ($strs as $str => $expected)

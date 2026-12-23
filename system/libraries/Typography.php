@@ -341,7 +341,17 @@ class CI_Typography {
 						);
 		}
 
-		return preg_replace(array_keys($table), $table, $str);
+		$chunks = preg_split('/(<[^>]*>)/s', $str, -1, PREG_SPLIT_DELIM_CAPTURE);
+		foreach ($chunks as $key => $chunk)
+		{
+			// Leave markup unchanged and only format text outside tags.
+			if ($key % 2 === 0)
+			{
+				$chunks[$key] = preg_replace(array_keys($table), $table, $chunk);
+			}
+		}
+
+		return implode('', $chunks);
 	}
 
 	// --------------------------------------------------------------------
