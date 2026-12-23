@@ -398,6 +398,11 @@ if ( ! function_exists('convert_accented_characters'))
 	 */
 	function convert_accented_characters($str)
 	{
+		if ($str === NULL)
+		{
+			return '';
+		}
+
 		static $array_from, $array_to;
 
 		if ( ! is_array($array_from))

@@ -71,6 +71,27 @@ class Text_helper_test extends CI_TestCase {
 		$this->assertEquals('a e i o u n ue', convert_accented_characters('á é í ó ú ñ ü'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_convert_accented_characters_handles_null()
+	{
+		$this->ci_vfs_clone('application/config/foreign_chars.php');
+		$errors = array();
+
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		$result = convert_accented_characters(NULL);
+
+		restore_error_handler();
+
+		$this->assertSame('', $result);
+		$this->assertSame(array(), $errors);
+	}
+
 	// ------------------------------------------------------------------------
 
 	public function test_censored_words()
