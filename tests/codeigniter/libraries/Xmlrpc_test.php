@@ -1116,6 +1116,213 @@ class Xmlrpc_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_message_parser_callbacks_cover_remaining_elements()
+	{
+		$key = 'parser';
+		$message = new XML_RPC_Message('demo');
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('VALUE')
+		));
+		$message->open_tag($key, 'STRUCT');
+		$this->assertSame('STRUCT', $message->xh[$key]['valuestack'][0]['type']);
+		$this->assertSame('STRUCT', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('VALUE')
+		));
+		$message->open_tag($key, 'ARRAY');
+		$this->assertSame('ARRAY', $message->xh[$key]['valuestack'][0]['type']);
+		$this->assertSame('ARRAY', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('METHODCALL'),
+			'ac' => 'old'
+		));
+		$message->open_tag($key, 'METHODNAME');
+		$this->assertSame('', $message->xh[$key]['ac']);
+		$this->assertSame('METHODNAME', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('MEMBER'),
+			'ac' => 'old'
+		));
+		$message->open_tag($key, 'NAME');
+		$this->assertSame('', $message->xh[$key]['ac']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('METHODRESPONSE')
+		));
+		$message->open_tag($key, 'FAULT');
+		$this->assertSame(1, $message->xh[$key]['isf']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('PARAMS'),
+			'value' => 'old'
+		));
+		$message->open_tag($key, 'PARAM');
+		$this->assertNull($message->xh[$key]['value']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('PARAM'),
+			'vt' => 'value',
+			'ac' => 'old',
+			'lv' => 0
+		));
+		$message->open_tag($key, 'VALUE');
+		$this->assertSame('value', $message->xh[$key]['vt']);
+		$this->assertSame('', $message->xh[$key]['ac']);
+		$this->assertSame(1, $message->xh[$key]['lv']);
+
+		foreach (array('I4', 'INT', 'STRING', 'BOOLEAN', 'DOUBLE', 'DATETIME.ISO8601', 'BASE64') as $name)
+		{
+			$message->xh[$key] = $this->_message_parser_state(array(
+				'stack' => array('VALUE'),
+				'vt' => 'value',
+				'ac' => 'old',
+				'lv' => 0
+			));
+			$message->open_tag($key, $name);
+			$this->assertSame('', $message->xh[$key]['ac'], $name);
+			$this->assertSame(0, $message->xh[$key]['lv'], $name);
+			$this->assertSame($name, $message->xh[$key]['stack'][0], $name);
+		}
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('STRUCT'),
+			'value' => 'old',
+			'valuestack' => array(array('name' => 'old', 'values' => array()))
+		));
+		$message->open_tag($key, 'MEMBER');
+		$this->assertSame('', $message->xh[$key]['valuestack'][0]['name']);
+		$this->assertNull($message->xh[$key]['value']);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('ARRAY')
+		));
+		$message->open_tag($key, 'DATA');
+		$this->assertSame('DATA', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('METHODCALL')
+		));
+		$message->open_tag($key, 'PARAMS');
+		$this->assertSame('PARAMS', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array());
+		$message->open_tag($key, 'METHODCALL');
+		$this->assertSame('METHODCALL', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array());
+		$message->open_tag($key, 'METHODRESPONSE');
+		$this->assertSame('METHODRESPONSE', $message->xh[$key]['stack'][0]);
+
+		$message->xh[$key] = $this->_message_parser_state(array(
+			'stack' => array('DATA', 'ARRAY'),
+			'ac' => 'old'
+		));
+		$message->closing_tag($key, 'DATA');
+		$this->assertSame('', $message->xh[$key]['ac']);
+
+		$closing_tags = array('PARAMS', 'FAULT', 'METHODCALL', 'METHORESPONSE');
+		foreach ($closing_tags as $name)
+		{
+			$message->xh[$key] = $this->_message_parser_state(array(
+				'stack' => array('METHODRESPONSE')
+			));
+			$message->closing_tag($key, $name);
+			$this->assertSame(array(), $message->xh[$key]['stack'], $name);
+		}
+
+		$message->xh[$key] = $this->_message_parser_state(array('lv' => 1));
+		unset($message->xh[$key]['ac']);
+		$message->character_data($key, 'value');
+		$this->assertSame('value', $message->xh[$key]['ac']);
+		$this->assertSame(2, $message->xh[$key]['lv']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_payload_success_through_local_server()
+	{
+		if ( ! function_exists('proc_open') OR ! function_exists('stream_socket_server') OR ! function_exists('stream_socket_accept'))
+		{
+			$this->markTestSkipped('Local socket server helpers are not available.');
+		}
+
+		$body = '<?xml version="1.0"?>'."\r\n"
+			.'<methodResponse><params><param><value><string>pong</string></value></param></params></methodResponse>';
+		$response = "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: ".strlen($body)."\r\n\r\n".$body;
+
+		$state = array();
+		$port = $this->_start_rpc_server($response, $state);
+		if ($port === FALSE)
+		{
+			$this->markTestSkipped('Unable to start local XML-RPC test server.');
+		}
+
+		$client = new XML_RPC_Client('/rpc', 'user:pass@127.0.0.1', $port);
+		$client->timeout = 5;
+		$message = new XML_RPC_Message('demo.echo');
+		$result = $client->send($message);
+		$server = $this->_stop_rpc_server($state);
+
+		$this->assertSame(0, $result->faultCode(), $server['stderr'].$server['stdout']);
+		$this->assertSame('pong', $result->value()->scalarval());
+		$this->assertTrue(is_string($message->payload));
+		$this->assertStringContains('<methodName>demo.echo</methodName>', $message->payload);
+		$this->assertSame(0, strpos($server['log'], "POST /rpc HTTP/1.0\r\n"));
+		$this->assertStringContains('Host: 127.0.0.1', $server['log']);
+		$this->assertStringContains('Content-Type: text/xml', $server['log']);
+		$this->assertStringContains('Authorization: Basic '.base64_encode('user:pass'), $server['log']);
+		$this->assertStringContains('User-Agent: XML-RPC for CodeIgniter', $server['log']);
+		$this->assertStringContains('Content-Length: '.strlen($message->payload), $server['log']);
+		$this->assertStringContains($message->payload, $server['log']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_xmlrpc_requires_xml_extension()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered')
+{
+	fwrite(STDERR, \$message."\\n");
+	exit(8);
+}
+require BASEPATH.'libraries/Xmlrpc.php';
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array('disable_functions' => 'xml_parser_create'));
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(8, $response['exit_code'], $response['stderr']);
+		$this->assertStringContains('Your PHP installation does not support XML', $response['stderr']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_parse_response_missing_value_is_invalid_return()
+	{
+		$response = @$this->_parse_response(
+			"HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\n\r\n"
+			.'<methodResponse><params></params></methodResponse>'
+		);
+
+		$this->assertEquals(2, $response->faultCode());
+		$this->assertStringContains(
+			'The XML data received was either invalid or not in the correct form for XML-RPC.',
+			$response->faultString()
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _message_parser_state($overrides)
 	{
 		return array_merge(array(
@@ -1144,6 +1351,173 @@ class Xmlrpc_test extends CI_TestCase {
 		$response = $message->parseResponse($fp);
 		fclose($fp);
 		return $response;
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _start_rpc_server($response, &$state)
+	{
+		$php = $this->_find_php_binary('php');
+		if ($php === FALSE)
+		{
+			return FALSE;
+		}
+
+		$probe = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+		if ( ! $probe)
+		{
+			return FALSE;
+		}
+
+		$name = stream_socket_get_name($probe, FALSE);
+		fclose($probe);
+		$port = (int) substr($name, strrpos($name, ':') + 1);
+
+		$unique = uniqid('', TRUE);
+		$base = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_xmlrpc_server_'.$unique;
+		$ready = $base.'_ready';
+		$log = $base.'_log';
+		$script_file = $base.'.php';
+		$response_file = $base.'_response';
+		file_put_contents($response_file, $response);
+
+		$script = <<<'PHP'
+<?php
+$port = (int) $argv[1];
+$ready = $argv[2];
+$log = $argv[3];
+$response_file = $argv[4];
+$server = @stream_socket_server("tcp://127.0.0.1:".$port, $errno, $errstr);
+if ( ! $server)
+{
+	file_put_contents($ready, "ERR");
+	exit(1);
+}
+file_put_contents($ready, "OK");
+$client = @stream_socket_accept($server, 10);
+if ($client)
+{
+	stream_set_timeout($client, 5);
+	$request = "";
+	while (strpos($request, "\r\n\r\n") === FALSE && ! feof($client))
+	{
+		$chunk = fread($client, 4096);
+		if ($chunk === FALSE OR $chunk === "")
+		{
+			if (feof($client)) break;
+			continue;
+		}
+		$request .= $chunk;
+	}
+	$header_end = strpos($request, "\r\n\r\n");
+	if ($header_end !== FALSE)
+	{
+		$headers = substr($request, 0, $header_end);
+		$length = 0;
+		if (preg_match('/Content-Length:\s*(\d+)/i', $headers, $matches))
+		{
+			$length = (int) $matches[1];
+		}
+		$body = substr($request, $header_end + 4);
+		while (strlen($body) < $length && ! feof($client))
+		{
+			$chunk = fread($client, $length - strlen($body));
+			if ($chunk === FALSE OR $chunk === "")
+			{
+				if (feof($client)) break;
+				continue;
+			}
+			$body .= $chunk;
+		}
+		$request = $headers."\r\n\r\n".$body;
+	}
+	file_put_contents($log, $request);
+	$payload = file_get_contents($response_file);
+	$written = 0;
+	$payload_length = strlen($payload);
+	while ($written < $payload_length)
+	{
+		$written_now = fwrite($client, substr($payload, $written));
+		if ($written_now === FALSE OR $written_now === 0) break;
+		$written += $written_now;
+	}
+}
+@fclose($client);
+@fclose($server);
+PHP;
+		file_put_contents($script_file, $script);
+
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+		$command = escapeshellarg($php).' '.escapeshellarg($script_file).' '.$port
+			.' '.escapeshellarg($ready).' '.escapeshellarg($log).' '.escapeshellarg($response_file);
+		$process = proc_open($command, $descriptors, $pipes);
+		if ( ! is_resource($process))
+		{
+			@unlink($script_file);
+			@unlink($response_file);
+			return FALSE;
+		}
+		fclose($pipes[0]);
+		$pipes[0] = NULL;
+
+		for ($i = 0; $i < 150; $i++)
+		{
+			if (file_exists($ready))
+			{
+				break;
+			}
+			usleep(20000);
+		}
+
+		if ( ! file_exists($ready) OR trim(file_get_contents($ready)) !== 'OK')
+		{
+			$this->_stop_rpc_server(array(
+				'process' => $process,
+				'pipes' => $pipes,
+				'ready' => $ready,
+				'log' => $log,
+				'script' => $script_file,
+				'response' => $response_file
+			));
+			return FALSE;
+		}
+
+		$state = array(
+			'process' => $process,
+			'pipes' => $pipes,
+			'ready' => $ready,
+			'log' => $log,
+			'script' => $script_file,
+			'response' => $response_file
+		);
+		return $port;
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _stop_rpc_server($state)
+	{
+		$stdout = isset($state['pipes'][1]) ? stream_get_contents($state['pipes'][1]) : '';
+		isset($state['pipes'][1]) && fclose($state['pipes'][1]);
+		$stderr = isset($state['pipes'][2]) ? stream_get_contents($state['pipes'][2]) : '';
+		isset($state['pipes'][2]) && fclose($state['pipes'][2]);
+		$code = proc_close($state['process']);
+		$log = file_exists($state['log']) ? file_get_contents($state['log']) : '';
+		@unlink($state['log']);
+		@unlink($state['ready']);
+		@unlink($state['script']);
+		@unlink($state['response']);
+
+		return array(
+			'stdout' => $stdout,
+			'stderr' => $stderr,
+			'exit_code' => $code,
+			'log' => $log
+		);
 	}
 
 	// --------------------------------------------------------------------

@@ -607,6 +607,31 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_xmlrpcs_requires_xml_extension()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered')
+{
+	fwrite(STDERR, \$message."\\n");
+	exit(8);
+}
+require BASEPATH.'libraries/Xmlrpcs.php';
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array('disable_functions' => 'xml_parser_create'));
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(8, $response['exit_code'], $response['stderr']);
+		$this->assertStringContains('Your PHP installation does not support XML', $response['stderr']);
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _execute($server, $message)
 	{
 		$method = new ReflectionMethod('CI_Xmlrpcs', '_execute');

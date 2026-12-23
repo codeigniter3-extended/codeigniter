@@ -240,4 +240,120 @@ class Text_helper_test extends CI_TestCase {
 		$this->assertSame("One two three\n", word_wrap('One two three', 'invalid'));
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_convert_accented_characters_environment_and_empty_config()
+	{
+		$app = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_text_helper_'.uniqid('', TRUE);
+		$config = $app.DIRECTORY_SEPARATOR.'config';
+		$development = $config.DIRECTORY_SEPARATOR.'development';
+		$empty_app = $app.DIRECTORY_SEPARATOR.'empty';
+		mkdir($development, 0777, TRUE);
+		mkdir($empty_app, 0777, TRUE);
+
+		$base_config = <<<'PHP'
+<?php
+$foreign_characters = array('/a/' => 'A', '/b/' => 'B');
+PHP;
+		$env_config = <<<'PHP'
+<?php
+$foreign_characters = array('/a/' => 'E');
+PHP;
+		file_put_contents($config.DIRECTORY_SEPARATOR.'foreign_chars.php', $base_config);
+		file_put_contents($development.DIRECTORY_SEPARATOR.'foreign_chars.php', $env_config);
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$app_export = var_export($app, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$app_export}.'/');
+define('ENVIRONMENT', 'development');
+require BASEPATH.'helpers/text_helper.php';
+echo convert_accented_characters('a');
+PHP;
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->_remove_directory($app);
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('E', $response['output']);
+
+		$empty_export = var_export($empty_app, TRUE);
+		$empty_script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$empty_export}.'/');
+define('ENVIRONMENT', 'production');
+require BASEPATH.'helpers/text_helper.php';
+echo convert_accented_characters('a');
+PHP;
+		$response = $this->run_php_cli($empty_script);
+		$this->_remove_directory($app);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('a', $response['output']);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_ascii_to_entities_with_mb_overload_constant()
+	{
+		if ( ! extension_loaded('mbstring') OR ! function_exists('mb_strlen'))
+		{
+			$this->markTestSkipped('The mbstring extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+defined('MB_OVERLOAD_STRING') OR define('MB_OVERLOAD_STRING', 1);
+require BASEPATH.'helpers/text_helper.php';
+echo ascii_to_entities("\\xC3A");
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('&#195;A', $response['output']);
+	}
+
+	// ------------------------------------------------------------------------
+
+	private function _remove_directory($dir)
+	{
+		if ( ! is_dir($dir))
+		{
+			return;
+		}
+
+		foreach (scandir($dir) as $file)
+		{
+			if ($file === '.' OR $file === '..')
+			{
+				continue;
+			}
+
+			$path = $dir.DIRECTORY_SEPARATOR.$file;
+			if (is_dir($path))
+			{
+				$this->_remove_directory($path);
+			}
+			else
+			{
+				@unlink($path);
+			}
+		}
+
+		@rmdir($dir);
+	}
 }

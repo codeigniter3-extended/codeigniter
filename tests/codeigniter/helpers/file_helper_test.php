@@ -394,4 +394,79 @@ class File_helper_Test extends CI_TestCase {
 		@rmdir($dir);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_write_file_returns_false_on_write_failure()
+	{
+		if (version_compare(PHP_VERSION, '7.4', '<'))
+		{
+			$this->markTestSkipped('PHP < 7.4 converts failing user stream writes to 0 instead of FALSE.');
+		}
+
+		if ( ! in_array('file-test-fail', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('file-test-fail', 'File_helper_test_Failing_Stream');
+		}
+
+		$this->assertFalse(write_file('file-test-fail://test.txt', 'data'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_mime_by_extension_with_empty_mimes()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function get_mimes()
+{
+	return array();
+}
+require BASEPATH.'helpers/file_helper.php';
+echo get_mime_by_extension('example.txt') === FALSE ? 'false' : 'other';
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('false', $response['output']);
+	}
+}
+
+class File_helper_test_Failing_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return FALSE;
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_lock($operation)
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
 }

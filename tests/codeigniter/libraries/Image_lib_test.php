@@ -1280,4 +1280,444 @@ PHP;
 			$index++;
 		}
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_with_props_initializes_library()
+	{
+		$img = new CI_Image_lib(array('source_image' => $this->gif));
+
+		$this->assertSame('sample.gif', $img->source_image);
+		$this->assertSame($this->gif, $img->full_src_path);
+		$this->assertSame(1, $img->orig_width);
+		$this->assertSame(1, $img->orig_height);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_create_and_save_supported_types()
+	{
+		if ( ! function_exists('imagecreatetruecolor'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$img = new CI_Image_lib();
+
+		if (function_exists('imagecreatefromgif'))
+		{
+			$resource = $img->image_create_gd($this->gif, 1);
+			$this->assertTrue(is_resource($resource) OR is_object($resource));
+			imagedestroy($resource);
+		}
+
+		if (function_exists('imagecreatefrompng') && function_exists('imagepng'))
+		{
+			$png = $this->dir.'/create_source.png';
+			$this->_make_png($png, 2, 2);
+
+			$resource = $img->image_create_gd($png, 3);
+			$this->assertTrue(is_resource($resource) OR is_object($resource));
+			imagedestroy($resource);
+		}
+
+		if (function_exists('imagecreatefromjpeg') && function_exists('imagejpeg'))
+		{
+			$jpeg = $this->dir.'/create_source.jpg';
+			$source = imagecreatetruecolor(2, 2);
+			imagejpeg($source, $jpeg);
+			imagedestroy($source);
+
+			$resource = $img->image_create_gd($jpeg, 2);
+			$this->assertTrue(is_resource($resource) OR is_object($resource));
+			imagedestroy($resource);
+		}
+
+		$resource = imagecreatetruecolor(2, 2);
+		$save_cases = array(
+			1 => array('function' => 'imagegif', 'file' => 'save.gif'),
+			2 => array('function' => 'imagejpeg', 'file' => 'save.jpg'),
+			3 => array('function' => 'imagepng', 'file' => 'save.png')
+		);
+
+		foreach ($save_cases as $type => $case)
+		{
+			if ( ! function_exists($case['function']))
+			{
+				continue;
+			}
+
+			$img = new CI_Image_lib();
+			$img->image_type = $type;
+			$img->quality = 90;
+			$img->full_dst_path = $this->dir.'/'.$case['file'];
+			$this->assertTrue($img->image_save_gd($resource));
+			$this->assertTrue(file_exists($img->full_dst_path));
+			$this->assertTrue(filesize($img->full_dst_path) > 0);
+
+			$img->error_msg = array();
+			$img->full_dst_path = $this->dir.'/missing/'.$case['file'];
+			$this->assertFalse($img->image_save_gd($resource));
+			$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+		}
+
+		imagedestroy($resource);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_image_display_gd_outputs_supported_types_and_default()
+	{
+		if ( ! function_exists('imagecreatetruecolor'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$resource = imagecreatetruecolor(2, 2);
+		$img = new CI_Image_lib();
+		$img->source_image = 'sample.gif';
+
+		$cases = array(
+			array(1, 'imagegif', 'image/gif', 'GIF8'),
+			array(2, 'imagejpeg', 'image/jpeg', "\xFF\xD8"),
+			array(3, 'imagepng', 'image/png', "\x89PNG\r\n\x1a\n")
+		);
+
+		foreach ($cases as $case)
+		{
+			if ( ! function_exists($case[1]))
+			{
+				continue;
+			}
+
+			$img->image_type = $case[0];
+			$img->mime_type = $case[2];
+
+			ob_start();
+			@$img->image_display_gd($resource);
+			$output = ob_get_clean();
+
+			$this->assertSame(0, strncmp($output, $case[3], strlen($case[3])));
+		}
+
+		$img->image_type = 99;
+		ob_start();
+		@$img->image_display_gd($resource);
+		$output = ob_get_clean();
+		imagedestroy($resource);
+
+		$this->assertSame('Unable to display the image', $output);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_processing_failure_paths()
+	{
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/fail-resize.gif',
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$img->image_type = 99;
+		$img->error_msg = array();
+		$this->assertFalse($img->image_process_gd('resize'));
+		$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/fail-rotate.gif',
+			'maintain_ratio' => FALSE
+		)));
+		$img->image_type = 99;
+		$img->rotation_angle = 90;
+		$img->error_msg = array();
+		$this->assertFalse($img->image_rotate_gd());
+		$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/fail-mirror.gif',
+			'maintain_ratio' => FALSE
+		)));
+		$img->image_type = 99;
+		$img->rotation_angle = 'hor';
+		$img->error_msg = array();
+		$this->assertFalse($img->image_mirror_gd());
+		$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $this->gif,
+			'new_image' => $this->dir.'/fail-text-watermark.gif',
+			'maintain_ratio' => FALSE
+		)));
+		$img->image_type = 99;
+		$img->error_msg = array();
+		$this->assertFalse($img->text_watermark());
+		$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagepng'))
+		{
+			return;
+		}
+
+		$source = $this->dir.'/failure_source.png';
+		$this->_make_png($source, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/unwritable-resize.png',
+			'width' => 2,
+			'height' => 2,
+			'maintain_ratio' => FALSE
+		)));
+		$img->full_dst_path = $this->dir.'/missing/unwritable-resize.png';
+		$img->error_msg = array();
+		$this->assertFalse($img->image_process_gd('resize'));
+		$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+
+		if (function_exists('imagerotate'))
+		{
+			$img = new CI_Image_lib();
+			$this->assertTrue($img->initialize(array(
+				'source_image' => $source,
+				'new_image' => $this->dir.'/unwritable-rotate.png',
+				'maintain_ratio' => FALSE
+			)));
+			$img->rotation_angle = 90;
+			$img->full_dst_path = $this->dir.'/missing/unwritable-rotate.png';
+			$img->error_msg = array();
+			$this->assertFalse($img->image_rotate_gd());
+			$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+		}
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/unwritable-mirror.png',
+			'maintain_ratio' => FALSE
+		)));
+		$img->rotation_angle = 'hor';
+		$img->full_dst_path = $this->dir.'/missing/unwritable-mirror.png';
+		$img->error_msg = array();
+		$this->assertFalse($img->image_mirror_gd());
+		$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_dynamic_output_for_processing_actions()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagecolortransparent'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/dynamic_actions_source.png';
+		$this->_make_png($source, 20, 20);
+		$overlay = $this->dir.'/dynamic_actions_overlay.png';
+		$this->_make_png($overlay, 4, 4);
+
+		$cases = array(
+			array('resize', array('width' => 2, 'height' => 2, 'maintain_ratio' => FALSE)),
+			array('rotate', array('rotation_angle' => 90, 'maintain_ratio' => FALSE)),
+			array('mirror', array('rotation_angle' => 'hor', 'maintain_ratio' => FALSE)),
+			array('watermark', array('wm_text' => 'Hi', 'wm_font_size' => 1, 'wm_type' => 'text', 'maintain_ratio' => FALSE)),
+			array('overlay', array(
+				'wm_type' => 'overlay',
+				'wm_overlay_path' => $overlay,
+				'wm_x_transp' => 0,
+				'wm_y_transp' => 0,
+				'wm_vrt_alignment' => 'T',
+				'wm_hor_alignment' => 'L',
+				'maintain_ratio' => FALSE
+			))
+		);
+
+		foreach ($cases as $case)
+		{
+			if ($case[0] === 'rotate' && ! function_exists('imagerotate'))
+			{
+				continue;
+			}
+			if ($case[0] === 'watermark' && ! function_exists('imagestring'))
+			{
+				continue;
+			}
+
+			$props = $case[1];
+			$props['source_image'] = $source;
+			$props['new_image'] = $this->dir.'/dynamic-'.$case[0].'.png';
+			$props['dynamic_output'] = TRUE;
+
+			$img = new CI_Image_lib();
+			$this->assertTrue($img->initialize($props));
+
+			ob_start();
+			if ($case[0] === 'resize')
+			{
+				$result = @$img->resize();
+			}
+			elseif ($case[0] === 'watermark' OR $case[0] === 'overlay')
+			{
+				$result = @$img->watermark();
+			}
+			else
+			{
+				$result = @$img->rotate();
+			}
+			$output = ob_get_clean();
+
+			$this->assertTrue($result, $case[0]);
+			$this->assertSame(0, strncmp($output, "\x89PNG\r\n\x1a\n", 8), $case[0]);
+			$this->assertFalse(file_exists($props['new_image']), $case[0]);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_overlay_watermark_bottom_right_and_save_failure()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagecolortransparent'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/overlay_alignment_source.png';
+		$this->_make_png($source, 10, 10);
+		$overlay = $this->dir.'/overlay_alignment_mark.png';
+		$this->_make_png($overlay, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/overlay_bottom_right.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $overlay,
+			'wm_x_transp' => 0,
+			'wm_y_transp' => 0,
+			'wm_vrt_alignment' => 'B',
+			'wm_hor_alignment' => 'R',
+			'wm_vrt_offset' => 1,
+			'wm_hor_offset' => 1,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($img->overlay_watermark());
+		$this->assertTrue(file_exists($this->dir.'/overlay_bottom_right.png'));
+
+		$img->full_dst_path = $this->dir.'/missing/overlay_bottom_right.png';
+		$img->error_msg = array();
+		$this->assertFalse($img->overlay_watermark());
+		$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_gd_text_watermark_alignment_variants()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng') OR ! function_exists('imagestring'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/wm_align_source.png';
+		$this->_make_png($source, 20, 20);
+
+		$alignments = array(
+			array('M', 'C'),
+			array('B', 'R')
+		);
+
+		foreach ($alignments as $index => $alignment)
+		{
+			$img = new CI_Image_lib();
+			$this->assertTrue($img->initialize(array(
+				'source_image' => $source,
+				'new_image' => $this->dir.'/wm_align_'.$index.'.png',
+				'wm_text' => 'Hi',
+				'wm_font_size' => 1,
+				'wm_type' => 'text',
+				'wm_vrt_alignment' => $alignment[0],
+				'wm_hor_alignment' => $alignment[1],
+				'wm_shadow_color' => '#000000',
+				'maintain_ratio' => FALSE
+			)));
+			$this->assertTrue($img->watermark());
+			$this->assertTrue(file_exists($this->dir.'/wm_align_'.$index.'.png'));
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_image_properties_invalid_image()
+	{
+		$path = $this->dir.'/not-an-image.png';
+		file_put_contents($path, 'not an image');
+
+		$img = new CI_Image_lib();
+		$result = @$img->get_image_properties($path);
+
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_invalid_image'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_initialize_requires_getimagesize()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function log_message(\$level, \$message)
+{
+	return TRUE;
+}
+class Image_lib_test_lang
+{
+	public function load(\$file)
+	{
+		return \$this;
+	}
+
+	public function line(\$line)
+	{
+		return FALSE;
+	}
+}
+function &get_instance()
+{
+	static \$ci;
+	if ( ! is_object(\$ci))
+	{
+		\$ci = new stdClass();
+		\$ci->lang = new Image_lib_test_lang();
+	}
+	return \$ci;
+}
+require BASEPATH.'libraries/Image_lib.php';
+\$img = new CI_Image_lib();
+\$result = \$img->initialize(array('source_image' => 'sample.gif'));
+echo json_encode(array('result' => \$result, 'errors' => \$img->error_msg));
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array('disable_functions' => 'getimagesize'));
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertFalse($data['result']);
+		$this->assertSame(array('imglib_gd_required_for_props'), $data['errors']);
+	}
 }

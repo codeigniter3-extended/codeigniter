@@ -184,4 +184,180 @@ class Zip_test extends CI_TestCase {
 		$this->assertSame(0, $this->zip->offset);
 		$this->assertFalse($this->zip->get_zip());
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_read_dir_without_preserving_filepath()
+	{
+		file_put_contents($this->_dir.DIRECTORY_SEPARATOR.'visible.txt', 'visible');
+		file_put_contents($this->_dir.DIRECTORY_SEPARATOR.'sub'.DIRECTORY_SEPARATOR.'file.txt', 'nested');
+
+		$root = $this->_dir.DIRECTORY_SEPARATOR;
+		$this->assertTrue($this->zip->read_dir($this->_dir, FALSE, $root));
+		$this->assertSame(2, $this->zip->entries);
+		$this->assertStringContains('visible.txt', $this->zip->directory);
+		$this->assertStringContains('sub'.DIRECTORY_SEPARATOR.'file.txt', $this->zip->directory);
+		$this->assertFalse(strpos($this->zip->directory, $this->_dir) !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_archive_write_failure()
+	{
+		if (version_compare(PHP_VERSION, '7.4', '<'))
+		{
+			$this->markTestSkipped('PHP < 7.4 converts failing user stream writes to 0 instead of FALSE.');
+		}
+
+		if ( ! in_array('zip-test-fail', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('zip-test-fail', 'Zip_test_Failing_Stream');
+		}
+
+		$this->zip->add_data('hello.txt', 'Hello');
+		$this->assertFalse($this->zip->archive('zip-test-fail://archive.zip'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_download_uses_download_helper_and_appends_extension()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+date_default_timezone_set('UTC');
+function log_message(\$level, \$message)
+{
+	return TRUE;
+}
+function is_php(\$version)
+{
+	return version_compare(PHP_VERSION, \$version, '>=');
+}
+class Zip_test_Loader
+{
+	public \$helpers = array();
+
+	public function helper(\$helper)
+	{
+		\$this->helpers[] = \$helper;
+		return \$this;
+	}
+}
+function &get_instance()
+{
+	static \$ci;
+	if ( ! is_object(\$ci))
+	{
+		\$ci = new stdClass();
+		\$ci->load = new Zip_test_Loader();
+	}
+	return \$ci;
+}
+\$GLOBALS['downloads'] = array();
+function force_download(\$filename, \$data)
+{
+	\$GLOBALS['downloads'][] = array(
+		'filename' => \$filename,
+		'size' => strlen(\$data),
+		'head' => bin2hex(substr(\$data, 0, 4))
+	);
+}
+require BASEPATH.'libraries/Zip.php';
+\$zip = new CI_Zip();
+\$zip->add_data('hello.txt', 'Hello');
+\$zip->download();
+\$zip->download('custom.zip');
+\$ci =& get_instance();
+echo json_encode(array(
+	'downloads' => \$GLOBALS['downloads'],
+	'helpers' => \$ci->load->helpers
+));
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertSame(array('download', 'download'), $data['helpers']);
+		$this->assertCount(2, $data['downloads']);
+		$this->assertSame('backup.zip', $data['downloads'][0]['filename']);
+		$this->assertSame('custom.zip', $data['downloads'][1]['filename']);
+		$this->assertSame('504b0304', $data['downloads'][0]['head']);
+		$this->assertTrue($data['downloads'][0]['size'] > 0);
+		$this->assertSame($data['downloads'][0]['size'], $data['downloads'][1]['size']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_byte_safe_helpers_with_func_overload()
+	{
+		if ( ! extension_loaded('mbstring') OR ! function_exists('mb_strlen') OR ! function_exists('mb_substr'))
+		{
+			$this->markTestSkipped('The mbstring extension is not available.');
+		}
+
+		$property = new ReflectionProperty('CI_Zip', 'func_overload');
+		$property->setAccessible(TRUE);
+		$previous = $property->getValue();
+		$strlen = new ReflectionMethod('CI_Zip', 'strlen');
+		$strlen->setAccessible(TRUE);
+		$substr = new ReflectionMethod('CI_Zip', 'substr');
+		$substr->setAccessible(TRUE);
+
+		$property->setValue(NULL, TRUE);
+		$byte_length = $strlen->invoke(NULL, "Caf\xC3\xA9");
+		$full_substr = $substr->invoke(NULL, 'abcdef', 2);
+		$partial_substr = $substr->invoke(NULL, 'abcdef', 1, 3);
+		$negative_substr = $substr->invoke(NULL, 'abcdef', -2);
+		$this->zip->add_data('hello.txt', 'Hello');
+		$zip = $this->zip->get_zip();
+		$property->setValue(NULL, $previous);
+
+		$this->assertSame(5, $byte_length);
+		$this->assertSame('cdef', $full_substr);
+		$this->assertSame('bcd', $partial_substr);
+		$this->assertSame('ef', $negative_substr);
+		$this->assertTrue(is_string($zip));
+		$this->assertSame(0, strncmp($zip, "PK\x03\x04", 4));
+	}
+}
+
+class Zip_test_Failing_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return FALSE;
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_lock($operation)
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
 }
