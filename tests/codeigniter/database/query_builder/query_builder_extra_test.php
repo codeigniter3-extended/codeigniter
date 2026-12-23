@@ -16,6 +16,20 @@ class Query_builder_extra_error_driver extends CI_DB_query_builder {
 	}
 }
 
+class Query_builder_extra_literal_driver extends CI_DB_query_builder {
+
+	public function __construct($escape_char)
+	{
+		parent::__construct(array());
+		$this->_escape_char = $escape_char;
+	}
+
+	public function is_literal($str)
+	{
+		return $this->_is_literal($str);
+	}
+}
+
 class Query_builder_extra_test extends CI_TestCase {
 
 	/**
@@ -40,6 +54,22 @@ class Query_builder_extra_test extends CI_TestCase {
 		$this->db->stop_cache();
 		$this->db->reset_query();
 		$this->db->flush_cache();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_is_literal_cache_isolated_between_instances()
+	{
+		$double_quote = new Query_builder_extra_literal_driver('"');
+		$backtick = new Query_builder_extra_literal_driver('`');
+		$brackets = new Query_builder_extra_literal_driver(array('[', ']'));
+
+		$this->assertFalse($double_quote->is_literal('"quoted"'));
+		$this->assertTrue($double_quote->is_literal("'quoted'"));
+		$this->assertTrue($backtick->is_literal('"quoted"'));
+		$this->assertTrue($backtick->is_literal("'quoted'"));
+		$this->assertTrue($brackets->is_literal('"quoted"'));
+		$this->assertTrue($brackets->is_literal("'quoted'"));
 	}
 
 	// ------------------------------------------------------------------------

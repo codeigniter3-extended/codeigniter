@@ -339,6 +339,20 @@ abstract class CI_DB_driver {
 	protected $_like_escape_chr = '!';
 
 	/**
+	 * Cached identifier escape regular expressions
+	 *
+	 * @var	array
+	 */
+	protected $_preg_escape_char = array();
+
+	/**
+	 * Cached SQL operator regular expressions
+	 *
+	 * @var	array
+	 */
+	protected $_preg_operators = array();
+
+	/**
 	 * ORDER BY random keyword
 	 *
 	 * @var	array
@@ -1419,13 +1433,11 @@ abstract class CI_DB_driver {
 			? 'array:'.implode("\0", $this->_escape_char)
 			: 'string:'.$this->_escape_char;
 
-		static $preg_ec = array();
-
-		if ( ! isset($preg_ec[$escape_char]))
+		if ( ! isset($this->_preg_escape_char[$escape_char]))
 		{
 			if (is_array($this->_escape_char))
 			{
-				$preg_ec[$escape_char] = array(
+				$this->_preg_escape_char[$escape_char] = array(
 					preg_quote($this->_escape_char[0]),
 					preg_quote($this->_escape_char[1]),
 					$this->_escape_char[0],
@@ -1434,7 +1446,7 @@ abstract class CI_DB_driver {
 			}
 			else
 			{
-				$preg_ec[$escape_char] = array(
+				$this->_preg_escape_char[$escape_char] = array(
 					preg_quote($this->_escape_char),
 					preg_quote($this->_escape_char),
 					$this->_escape_char,
@@ -1443,7 +1455,7 @@ abstract class CI_DB_driver {
 			}
 		}
 
-		$preg_ec = $preg_ec[$escape_char];
+		$preg_ec = $this->_preg_escape_char[$escape_char];
 
 		foreach ($this->_reserved_identifiers as $id)
 		{
@@ -1574,14 +1586,14 @@ abstract class CI_DB_driver {
 	 */
 	protected function _get_operator($str)
 	{
-		static $_operators;
+		$operator_key = $this->_like_escape_str."\0".$this->_like_escape_chr;
 
-		if (empty($_operators))
+		if (empty($this->_preg_operators[$operator_key]))
 		{
 			$_les = ($this->_like_escape_str !== '')
 				? '\s+'.preg_quote(trim(sprintf($this->_like_escape_str, $this->_like_escape_chr)), '/')
 				: '';
-			$_operators = array(
+			$this->_preg_operators[$operator_key] = array(
 				'\s*(?:<|>|!)?=\s*',             // =, <=, >=, !=
 				'\s*<>?\s*',                     // <, <>
 				'\s*>\s*',                       // >
@@ -1599,7 +1611,7 @@ abstract class CI_DB_driver {
 
 		}
 
-		return preg_match('/'.implode('|', $_operators).'/i', $str, $match)
+		return preg_match('/'.implode('|', $this->_preg_operators[$operator_key]).'/i', $str, $match)
 			? $match[0] : FALSE;
 	}
 

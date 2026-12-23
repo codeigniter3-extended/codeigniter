@@ -187,6 +187,21 @@ class DB_driver_test_Plain_Driver extends CI_DB_driver {
 	}
 }
 
+class DB_driver_test_Operator_Driver extends CI_DB_driver {
+
+	public function __construct($like_escape_str = " ESCAPE '%s' ", $like_escape_chr = '!')
+	{
+		parent::__construct(array());
+		$this->_like_escape_str = $like_escape_str;
+		$this->_like_escape_chr = $like_escape_chr;
+	}
+
+	public function get_operator($str)
+	{
+		return $this->_get_operator($str);
+	}
+}
+
 class DB_driver_test extends CI_TestCase {
 
 	protected $_cache_dirs = array();
@@ -1153,6 +1168,21 @@ PHP;
 		$this->assertNotFalse($result);
 		$this->assertSame(0, $result['exit_code']);
 		$this->assertSame('`a`.`b`|"a"."b"|[a].[b]|`a`.`b`', $result['output']);
+	}
+
+	public function test_base_driver_operator_cache_is_isolated_between_instances()
+	{
+		$default = new DB_driver_test_Operator_Driver();
+		$odbc = new DB_driver_test_Operator_Driver(" {escape '%s'} ");
+
+		$this->assertSame(
+			" LIKE 'foo'\nESCAPE '!'",
+			$default->get_operator("name LIKE 'foo'\nESCAPE '!'")
+		);
+		$this->assertSame(
+			" LIKE 'foo'\n{escape '!'}",
+			$odbc->get_operator("name LIKE 'foo'\n{escape '!'}")
+		);
 	}
 
 	public function test_base_driver_display_error_outputs_and_exits_via_subprocess()
