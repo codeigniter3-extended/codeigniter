@@ -516,11 +516,12 @@ implementation, but in case this is an important detail for you, have it
 mind that it is in fact not the same code and it has some limitations
 (and advantages).
 
-To be more specific, it doesn't support PHP's `directory level and mode
-formats used in session.save_path
-<http://php.net/manual/en/session.configuration.php#ini.session.save-path>`_,
-and it has most of the options hard-coded for safety. Instead, only
-absolute paths are supported for ``$config['sess_save_path']``.
+PHP's `directory level and mode formats used in session.save_path
+<http://php.net/manual/en/session.configuration.php#ini.session.save-path>`_
+(for example ``3;600;/path`` or ``3;/path``) are accepted, but the prefixes
+are ignored and session files are stored directly in the configured
+directory. The driver has most of the other options hard-coded for safety,
+and absolute paths are recommended for ``$config['sess_save_path']``.
 
 Another important thing that you should know, is to make sure that you
 don't use a publicly-readable or shared directory for storing your session

@@ -14,5 +14,4 @@ Replace all files and directories in your *system/* directory.
 	please make copies of them first.
 
 No configuration files require updates in this release.
-The bug fixes affect only the :doc:`Database Utility <../database/utilities>`
-and :doc:`XML-RPC Library <../libraries/xmlrpc>` files inside *system/*.
+The bug fixes affect only files inside *system/*.
