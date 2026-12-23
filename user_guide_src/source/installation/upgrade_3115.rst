@@ -27,8 +27,9 @@ limit or pass ``NULL`` to retrieve all rows.
 SQLSRV decimal and money values
 ===============================
 
-The :doc:`Database Driver <../database/db_driver_reference>` ``sqlsrv`` driver
-now enables the SQLSRV ``FormatDecimals`` connection option when Microsoft
+The :doc:`Database Driver <../database/db_driver_reference>` ``sqlsrv`` and
+``pdo/sqlsrv`` drivers now enable the SQLSRV ``FormatDecimals`` connection
+option and the ``PDO::SQLSRV_ATTR_FORMAT_DECIMALS`` attribute when Microsoft
 Drivers for PHP for SQL Server 5.6.0 or newer is installed. Fetched ``DECIMAL``
 and ``MONEY`` values smaller than 1 are now returned with a leading zero (for
 example, ``0.50`` instead of ``.50``). Older SQLSRV versions are unaffected.

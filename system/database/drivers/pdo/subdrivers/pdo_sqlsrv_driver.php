@@ -156,6 +156,12 @@ class CI_DB_pdo_sqlsrv_driver extends CI_DB_pdo_driver {
 			$this->options[PDO::SQLSRV_ENCODING_UTF8] = 1;
 		}
 
+		$format_decimals = $this->_format_decimals_attribute();
+		if ($format_decimals !== NULL)
+		{
+			$this->options[$format_decimals] = TRUE;
+		}
+
 		$this->conn_id = parent::db_connect($persistent);
 
 		if ( ! is_object($this->conn_id) OR is_bool($this->_quoted_identifier))
@@ -170,6 +176,22 @@ class CI_DB_pdo_sqlsrv_driver extends CI_DB_pdo_driver {
 		$this->_escape_char = ($this->_quoted_identifier) ? '"' : array('[', ']');
 
 		return $this->conn_id;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get the SQLSRV FormatDecimals attribute
+	 *
+	 * The attribute was added in pdo_sqlsrv 5.6.0.
+	 *
+	 * @return	int|null
+	 */
+	protected function _format_decimals_attribute()
+	{
+		return defined('PDO::SQLSRV_ATTR_FORMAT_DECIMALS')
+			? constant('PDO::SQLSRV_ATTR_FORMAT_DECIMALS')
+			: NULL;
 	}
 
 	// --------------------------------------------------------------------
