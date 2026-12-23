@@ -8,6 +8,72 @@ class Output_test_Output extends CI_Output {
 	{
 		$this->cache_header_calls[] = array($last_modified, $expiration);
 	}
+
+	public static function byte_strlen($str)
+	{
+		return self::strlen($str);
+	}
+
+	public static function byte_substr($str, $start, $length = NULL)
+	{
+		return self::substr($str, $start, $length);
+	}
+}
+
+class Output_test_Profiler_Stub {
+
+	public $sections;
+	public $runs = 0;
+
+	public function set_sections($sections)
+	{
+		$this->sections = $sections;
+	}
+
+	public function run()
+	{
+		$this->runs++;
+		return '<div id="profiler">profile</div>';
+	}
+}
+
+class Output_test_Load_Stub {
+
+	public $libraries = array();
+	public $owner;
+
+	public function __construct($owner = NULL)
+	{
+		$this->owner = $owner;
+	}
+
+	public function library($name)
+	{
+		$this->libraries[] = $name;
+		if ($this->owner !== NULL)
+		{
+			$this->owner->profiler = new Output_test_Profiler_Stub();
+		}
+	}
+}
+
+class Output_test_Controller_Stub {
+
+	public $load;
+	public $profiler;
+	public $received;
+	public $calls = 0;
+
+	public function __construct()
+	{
+		$this->load = new Output_test_Load_Stub($this);
+	}
+
+	public function _output($output)
+	{
+		$this->received = $output;
+		$this->calls++;
+	}
 }
 
 class Output_test extends CI_TestCase {
@@ -701,6 +767,306 @@ PHP;
 		$this->assertSame('', (string) $response['body']);
 		$this->assertFalse(isset($response['headers']['cache-control']));
 		$this->assertFalse(isset($response['headers']['pragma']));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_with_controller_runs_profiler_and_output_callback()
+	{
+		if ( ! class_exists('CI_Controller', FALSE))
+		{
+			require_once SYSTEM_PATH.'core/Controller.php';
+		}
+
+		$original = $this->ci_instance();
+		$ci = new Output_test_Controller_Stub();
+		$this->ci_instance($ci);
+
+		$this->output->enable_profiler(TRUE);
+		$this->output->set_profiler_sections(array(
+			'queries' => TRUE,
+			'query_toggle_count' => 12
+		));
+		$this->output->final_output = '<html><body>Hello</body></html>';
+
+		$this->output->_display();
+
+		$received = $ci->received;
+		$calls = $ci->calls;
+		$libraries = $ci->load->libraries;
+		$sections = $ci->profiler->sections;
+		$runs = $ci->profiler->runs;
+
+		$this->ci_instance($original);
+
+		$this->assertSame(1, $calls);
+		$this->assertSame(array('profiler'), $libraries);
+		$this->assertSame(TRUE, $sections['queries']);
+		$this->assertSame(12, $sections['query_toggle_count']);
+		$this->assertSame(1, $runs);
+		$this->assertSame(
+			'<html><body>Hello<div id="profiler">profile</div></body></html>',
+			$received
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_with_controller_writes_cache_and_echoes_without_output_method()
+	{
+		if ( ! class_exists('CI_Controller', FALSE))
+		{
+			require_once SYSTEM_PATH.'core/Controller.php';
+		}
+
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_display_ci_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'controller/page';
+		$config = new CI_TestConfig();
+		$config->config = array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		);
+
+		$original = $this->ci_instance();
+		$ci = new stdClass();
+		$ci->config = $config;
+		$ci->uri = $uri;
+		$ci->load = new Output_test_Load_Stub();
+		$this->ci_instance($ci);
+
+		$this->output->cache(10);
+		$this->output->set_header('X-Display: cached');
+		$this->output->final_output = 'Controller output';
+
+		ob_start();
+		$this->output->_display();
+		$displayed = ob_get_clean();
+
+		$this->ci_instance($original);
+
+		$file = $dir.md5($prefix.'controller/page');
+		$exists = file_exists($file);
+		$content = $exists ? file_get_contents($file) : '';
+		$separator = strpos($content, 'ENDCI--->');
+		$payload = $separator === FALSE ? '' : substr($content, $separator + strlen('ENDCI--->'));
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertSame('Controller output', $displayed);
+		$this->assertTrue($exists);
+		$this->assertSame('Controller output', $payload);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_cache_reports_unwritable_target_path()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_blocked_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+		$target = $dir.md5($prefix.'blocked/page');
+		mkdir($target, 0777, TRUE);
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'blocked/page';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+		$this->output->cache(5);
+		$this->output->cache_header_calls = array();
+
+		$this->output->_write_cache('Ignored body');
+
+		$calls = $this->output->cache_header_calls;
+		$is_dir = is_dir($target);
+
+		@rmdir($target);
+		@rmdir($dir);
+
+		$this->assertSame(array(), $calls);
+		$this->assertTrue($is_dir);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_delete_cache_uses_default_application_cache_path()
+	{
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'default/path';
+		$this->ci_set_config(array(
+			'cache_path' => '',
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$filename = md5('http://example.com/index.phpdefault/path');
+		$cache_dir = $this->ci_app_root->getChild('cache');
+		if ( ! $cache_dir)
+		{
+			$cache_dir = $this->ci_vfs_mkdir('cache', $this->ci_app_root);
+		}
+		vfsStream::newFile($filename)->withContent('cached')->at($cache_dir);
+		$file = APPPATH.'cache/'.$filename;
+
+		$before = file_exists($file);
+		$result = $this->output->delete_cache();
+		$after = file_exists($file);
+
+		$this->assertTrue($before);
+		$this->assertTrue($result);
+		$this->assertFalse($after);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_byte_safe_helpers_with_func_overload()
+	{
+		if ( ! extension_loaded('mbstring'))
+		{
+			$this->markTestSkipped('mbstring extension is not available.');
+		}
+
+		$property = new ReflectionProperty('CI_Output', 'func_overload');
+		$property->setAccessible(TRUE);
+		$previous = $property->getValue();
+		$property->setValue(NULL, TRUE);
+
+		$strlen = Output_test_Output::byte_strlen("\xC3\xA9");
+		$substr_full = Output_test_Output::byte_substr('abc', 1);
+		$substr_part = Output_test_Output::byte_substr('abc', 1, 1);
+
+		$property->setValue(NULL, FALSE);
+		$plain_strlen = Output_test_Output::byte_strlen("\xC3\xA9");
+		$plain_substr = Output_test_Output::byte_substr('abc', 1, 1);
+
+		$property->setValue(NULL, $previous);
+
+		$this->assertSame(2, $strlen);
+		$this->assertSame('bc', $substr_full);
+		$this->assertSame('b', $substr_part);
+		$this->assertSame(2, $plain_strlen);
+		$this->assertSame('b', $plain_substr);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_serves_compressed_cache_with_gzip_headers()
+	{
+		if ( ! extension_loaded('zlib'))
+		{
+			$this->markTestSkipped('zlib extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) { return TRUE; }
+function &get_mimes() { static \$mimes = array(); return \$mimes; }
+function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }
+function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }
+class Output_test_Benchmark { public function elapsed_time(\$a, \$b) { return '0.001'; } }
+function &load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	static \$objects = array();
+	if ( ! isset(\$objects[\$class]))
+	{
+		\$objects[\$class] = (\$class === 'Benchmark') ? new Output_test_Benchmark() : new stdClass();
+	}
+	return \$objects[\$class];
+}
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Output.php';
+\$compressed = gzencode('Compressed body');
+\$output = new CI_Output();
+\$output->parse_exec_vars = FALSE;
+\$output->_display(\$compressed);
+PHP;
+
+		$response = $this->run_php_cgi($script, array('HTTP_ACCEPT_ENCODING' => 'gzip'));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(array('gzip'), $response['headers']['content-encoding']);
+		$this->assertSame(
+			array((string) strlen(gzencode('Compressed body'))),
+			$response['headers']['content-length']
+		);
+		$this->assertSame('Compressed body', gzinflate(substr($response['body'], 10, -8)));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_display_with_controller_uses_output_compression_handler()
+	{
+		if ( ! extension_loaded('zlib'))
+		{
+			$this->markTestSkipped('zlib extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+function log_message(\$level, \$message) { return TRUE; }
+function &get_mimes() { static \$mimes = array(); return \$mimes; }
+function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }
+function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }
+class Output_test_Benchmark { public function elapsed_time(\$a, \$b) { return '0.001'; } }
+function &load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	static \$objects = array();
+	if ( ! isset(\$objects[\$class]))
+	{
+		\$objects[\$class] = (\$class === 'Benchmark') ? new Output_test_Benchmark() : new stdClass();
+	}
+	return \$objects[\$class];
+}
+class CI_Controller {}
+function &get_instance() { return \$GLOBALS['ci']; }
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('ENVIRONMENT', 'testing');
+require BASEPATH.'core/Output.php';
+\$GLOBALS['ci'] = new stdClass();
+\$output = new CI_Output();
+\$output->parse_exec_vars = FALSE;
+\$output->final_output = 'Controller compressed body';
+\$output->_display();
+PHP;
+
+		$response = $this->run_php_cgi($script, array('HTTP_ACCEPT_ENCODING' => 'gzip'));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(array('gzip'), $response['headers']['content-encoding']);
+		$this->assertSame('Controller compressed body', gzinflate(substr($response['body'], 10, -8)));
 	}
 
 }

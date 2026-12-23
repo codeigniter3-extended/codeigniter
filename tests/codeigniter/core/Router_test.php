@@ -11,6 +11,12 @@ class Router_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		if ( ! defined('UTF8_ENABLED'))
+		{
+			$this->ci_set_config('charset', 'UTF-8');
+			new Mock_Core_Utf8();
+		}
+
 		$this->request_method_set = array_key_exists('REQUEST_METHOD', $_SERVER);
 		if ($this->request_method_set)
 		{
@@ -505,6 +511,117 @@ class Router_test extends CI_TestCase {
 		$this->assertSame('home', $router->class);
 		$this->assertSame('index', $router->method);
 		$this->assertSame(array(1 => 'home', 2 => 'index'), $router->uri->rsegments);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_routing_empty_uri_uses_default_controller()
+	{
+		$this->ci_vfs_create('Home', '<?php', NULL, 'application/controllers');
+
+		$router = $this->_routing_router(array());
+		$router->uri->uri_string = '';
+		$router->default_controller = 'home';
+		$config = new CI_TestConfig();
+		$config->config = array(
+			'enable_query_strings' => FALSE,
+			'subclass_prefix' => 'MY_'
+		);
+		$router->config = $config;
+		$router->enable_query_strings = FALSE;
+
+		$this->_invoke($router, '_set_routing');
+
+		$this->assertSame('home', $router->class);
+		$this->assertSame('index', $router->method);
+		$this->assertSame(array(1 => 'home', 2 => 'index'), $router->uri->rsegments);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_routes_uri_and_applies_overrides()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL & ~E_DEPRECATED);
+define('BASEPATH', {$project_base}.'system/');
+define('ENVIRONMENT', 'testing');
+define('UTF8_ENABLED', FALSE);
+\$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_router_ctor_'.uniqid('', TRUE);
+mkdir(\$app_path.'/config', 0777, TRUE);
+mkdir(\$app_path.'/controllers', 0777, TRUE);
+define('APPPATH', \$app_path.'/');
+define('SELF', 'index.php');
+file_put_contents(\$app_path.'/config/routes.php', '<?php \$route = array("default_controller" => "home", "about" => "pages/about");');
+file_put_contents(\$app_path.'/controllers/Home.php', '<?php class Home {}');
+class Router_test_Config {
+	public \$items = array();
+	public function item(\$key) { return isset(\$this->items[\$key]) ? \$this->items[\$key] : FALSE; }
+}
+class Router_test_URI_Stub {
+	public \$uri_string = 'about';
+	public \$segments = array(1 => 'about');
+	public \$rsegments = array();
+	public function filter_uri(&\$str) {}
+}
+function &load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	if (\$class === 'Config')
+	{
+		return \$GLOBALS['cfg'];
+	}
+	return \$GLOBALS['uri'];
+}
+function is_cli() { return FALSE; }
+function log_message(\$level, \$message) { return TRUE; }
+function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered') { throw new RuntimeException(\$message); }
+require BASEPATH.'core/Router.php';
+\$GLOBALS['cfg'] = new Router_test_Config();
+\$GLOBALS['cfg']->items = array(
+	'enable_query_strings' => FALSE,
+	'subclass_prefix' => 'MY_',
+	'directory_trigger' => 'd',
+	'controller_trigger' => 'c',
+	'function_trigger' => 'f'
+);
+\$GLOBALS['uri'] = new Router_test_URI_Stub();
+\$router = new CI_Router(array(
+	'directory' => 'admin',
+	'controller' => 'users',
+	'function' => 'edit'
+));
+\$result = array(
+	'directory' => \$router->directory,
+	'class' => \$router->class,
+	'method' => \$router->method,
+	'default_controller' => \$router->default_controller,
+	'routes' => \$router->routes,
+	'rsegments' => \$router->uri->rsegments
+);
+foreach (array(\$app_path.'/config/routes.php', \$app_path.'/controllers/Home.php') as \$file) { @unlink(\$file); }
+@rmdir(\$app_path.'/config');
+@rmdir(\$app_path.'/controllers');
+@rmdir(\$app_path);
+echo json_encode(\$result);
+PHP;
+
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['output']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertSame('admin/', $data['directory']);
+		$this->assertSame('users', $data['class']);
+		$this->assertSame('edit', $data['method']);
+		$this->assertSame('home', $data['default_controller']);
+		$this->assertSame(array('about' => 'pages/about'), $data['routes']);
+		$this->assertSame(array(1 => 'pages', 2 => 'about'), $data['rsegments']);
 	}
 
 }

@@ -180,9 +180,6 @@ class Loader_test extends CI_TestCase {
 
 	public function test_driver()
 	{
-		// Call the autoloader, to include system/libraries/Driver.php
-		class_exists('CI_Driver_Library', TRUE);
-
 		// Create driver in VFS
 		$driver = 'unit_test_driver';
 		$dir = ucfirst($driver);
@@ -697,10 +694,241 @@ class Loader_test extends CI_TestCase {
 		// Verify config calls
 		$this->assertEquals($cfg['config'], $this->ci_obj->config->loaded);
 	}
+	// --------------------------------------------------------------------
+
+	public function test_helper_duplicate_and_subdirectory_helper()
+	{
+		$this->ci_vfs_create(
+			'loader_dup_helper',
+			'<?php function _loader_dup_helper_func() { return TRUE; }',
+			$this->ci_app_root,
+			'helpers'
+		);
+		$this->assertInstanceOf('CI_Loader', $this->load->helper('loader_dup'));
+		$this->assertTrue(function_exists('_loader_dup_helper_func'));
+		$this->assertInstanceOf('CI_Loader', $this->load->helper('loader_dup'));
+
+		$this->ci_vfs_create(
+			'ns_helper',
+			'<?php function _loader_ns_helper_func() { return TRUE; }',
+			$this->ci_app_root,
+			array('helpers', 'sub')
+		);
+		$this->assertInstanceOf('CI_Loader', $this->load->helper('sub/ns_helper.php'));
+		$this->assertTrue(function_exists('_loader_ns_helper_func'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_model_file_without_declared_class_reports_error()
+	{
+		$this->ci_vfs_create(
+			'Loader_no_class_model',
+			'<?php // no model class here',
+			$this->ci_app_root,
+			'models'
+		);
+
+		$this->setExpectedException(
+			'RuntimeException',
+			APPPATH.'models/Loader_no_class_model.php exists, but doesn\'t declare class Loader_no_class_model'
+		);
+		$this->load->model('Loader_no_class_model');
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_view_non_cascading_package_path_and_nested_view_output()
+	{
+		$this->ci_vfs_create(
+			'loader_nested_inner',
+			'Inner view',
+			$this->ci_app_root,
+			'views'
+		);
+		$this->ci_vfs_create(
+			'loader_nested_outer',
+			'<?php echo "["; $this->view(\'loader_nested_inner\'); echo "]";',
+			$this->ci_app_root,
+			'views'
+		);
+
+		$nested = $this->load->view('loader_nested_outer', array(), TRUE);
+		$this->assertSame('[Inner view]', $nested);
+
+		$this->ci_vfs_create(
+			'loader_cascade_view',
+			'Fallback view',
+			$this->ci_app_root,
+			'views'
+		);
+		$this->load->add_package_path(APPPATH.'loader_package/', FALSE);
+
+		$this->setExpectedException(
+			'RuntimeException',
+			'CI Error: Unable to load the requested file: loader_cascade_view.php'
+		);
+		$this->load->view('loader_cascade_view', array(), TRUE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_stock_library_override_and_subclass_without_declared_class()
+	{
+		$this->ci_vfs_create(
+			'Loader_stock_override',
+			'<?php class CI_Loader_stock_override { public $source = "base"; }',
+			$this->ci_base_root,
+			'libraries'
+		);
+		$this->ci_vfs_create(
+			'Loader_stock_override',
+			'<?php // override does not declare the class',
+			$this->ci_app_root,
+			'libraries'
+		);
+
+		$this->assertInstanceOf('CI_Loader', $this->load->library('loader_stock_override'));
+		$this->assertTrue(class_exists('CI_Loader_stock_override'));
+		$this->ci_assert_object_has_attribute('loader_stock_override', $this->ci_obj);
+		$this->assertSame('base', $this->ci_obj->loader_stock_override->source);
+
+		$this->ci_vfs_create(
+			'Loader_stock_app',
+			'<?php class Loader_stock_app { public $source = "app"; }',
+			$this->ci_app_root,
+			'libraries'
+		);
+		$this->assertInstanceOf('CI_Loader', $this->load->library('loader_stock_app'));
+		$this->assertTrue(class_exists('Loader_stock_app'));
+		$this->assertSame('app', $this->ci_obj->loader_stock_app->source);
+
+		$this->ci_vfs_create(
+			'Loader_stock_sub',
+			'<?php class CI_Loader_stock_sub { public $source = "base-sub"; }',
+			$this->ci_base_root,
+			'libraries'
+		);
+		$this->ci_vfs_create(
+			'MY_Loader_stock_sub',
+			'<?php // subclass file does not declare MY_Loader_stock_sub',
+			$this->ci_app_root,
+			'libraries'
+		);
+
+		$this->assertInstanceOf('CI_Loader', $this->load->library('loader_stock_sub'));
+		$this->assertInstanceOf('CI_Loader_stock_sub', $this->ci_obj->loader_stock_sub);
+		$this->assertSame('base-sub', $this->ci_obj->loader_stock_sub->source);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_library_config_uppercase_and_environment_variants()
+	{
+		$this->ci_vfs_create(
+			'Config_case_lib',
+			'<?php class Config_case_lib { public $config; public function __construct($config = array()) { $this->config = $config; } }',
+			$this->ci_app_root,
+			'libraries'
+		);
+		$this->ci_vfs_create(
+			'Config_case_lib',
+			'<?php $config = array("base" => "yes");',
+			$this->ci_app_root,
+			'config'
+		);
+		$this->ci_vfs_create(
+			'config_case_lib',
+			'<?php $config["env"] = "dev";',
+			$this->ci_app_root,
+			array('config', 'development')
+		);
+
+		$this->assertInstanceOf('CI_Loader', $this->load->library('config_case_lib'));
+		$this->assertSame(
+			array('base' => 'yes', 'env' => 'dev'),
+			$this->ci_obj->config_case_lib->config
+		);
+
+		$this->ci_vfs_create(
+			'Config_env_upper_lib',
+			'<?php class Config_env_upper_lib { public $config; public function __construct($config = array()) { $this->config = $config; } }',
+			$this->ci_app_root,
+			'libraries'
+		);
+		$this->ci_vfs_create(
+			'Config_env_upper_lib',
+			'<?php $config = array("env" => "upper");',
+			$this->ci_app_root,
+			array('config', 'development')
+		);
+
+		$this->assertInstanceOf('CI_Loader', $this->load->library('config_env_upper_lib'));
+		$this->assertSame(
+			array('env' => 'upper'),
+			$this->ci_obj->config_env_upper_lib->config
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_library_varmap_alias()
+	{
+		$this->ci_vfs_create(
+			'Test_alias_lib',
+			'<?php class CI_Test_alias_lib { public $loaded = TRUE; }',
+			$this->ci_base_root,
+			'libraries'
+		);
+
+		$loader = new Loader_varmap_loader();
+		$this->assertInstanceOf('CI_Loader', $loader->library('test_alias_lib'));
+		$this->ci_assert_object_has_attribute('aliased_state', $this->ci_obj);
+		$this->assertInstanceOf('CI_Test_alias_lib', $this->ci_obj->aliased_state);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_autoloader_no_config_and_environment_override()
+	{
+		$this->assertNull($this->load->initialize());
+
+		$this->ci_vfs_create(
+			'envauto_helper',
+			'<?php function _loader_env_autoload_func() { return TRUE; }',
+			$this->ci_app_root,
+			'helpers'
+		);
+		$this->ci_vfs_create(
+			'autoload',
+			'<?php $autoload = array("packages" => array(), "config" => array(), "helper" => array(), "language" => array(), "libraries" => array(), "drivers" => array(), "model" => array());',
+			$this->ci_app_root,
+			'config'
+		);
+		$this->ci_vfs_create(
+			'autoload',
+			'<?php $autoload["helper"] = array("envauto");',
+			$this->ci_app_root,
+			array('config', 'development')
+		);
+
+		$this->assertNull($this->load->initialize());
+		$this->assertTrue(function_exists('_loader_env_autoload_func'));
+	}
+
 }
 
 class Loader_existing_plain_class {
 }
 
 class Loader_preloaded_lib {
+}
+
+class Loader_varmap_loader extends CI_Loader {
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->_ci_varmap['test_alias_lib'] = 'aliased_state';
+	}
 }

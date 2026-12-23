@@ -35,6 +35,46 @@ class Email_test_Lang {
 	}
 }
 
+class Email_test_Failing_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return FALSE;
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
+}
+
+class Email_test_Zero_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return 0;
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
+}
+
 class Email_test_Email extends CI_Email {
 
 	public function get_protected($key)
@@ -147,12 +187,69 @@ class Email_test_Email extends CI_Email {
 	{
 		return $this->_mime_types($ext);
 	}
+
+	public function get_hostname()
+	{
+		return $this->_get_hostname();
+	}
+
+	public function send_data($data)
+	{
+		return $this->_send_data($data);
+	}
+
+	public function get_raw_smtp_data()
+	{
+		return $this->_get_smtp_data();
+	}
+
+	public function connect_smtp()
+	{
+		return $this->_smtp_connect();
+	}
+
+	public function send_with_sendmail()
+	{
+		$this->_build_headers();
+		$this->_build_message();
+		return $this->_send_with_sendmail();
+	}
+
+	public function send_with_sendmail_raw()
+	{
+		return $this->_send_with_sendmail();
+	}
+
+	public function unset_protected($key)
+	{
+		unset($this->$key);
+	}
+
+	public static function byte_strlen($str)
+	{
+		return self::strlen($str);
+	}
+
+	public static function byte_substr($str, $start, $length = NULL)
+	{
+		return self::substr($str, $start, $length);
+	}
 }
 
 class Email_test_SMTP_Email extends Email_test_Email {
 
 	public $sent_data = array();
 	public $smtp_replies = array();
+	public $connect_result = TRUE;
+
+	public function _smtp_connect()
+	{
+		if ($this->connect_result)
+		{
+			$this->_smtp_connect = fopen('php://memory', 'r+');
+		}
+		return $this->connect_result;
+	}
 
 	public function _send_data($data)
 	{
@@ -211,6 +308,14 @@ class Email_test_Batch_Email extends Email_test_Email {
 	{
 		$this->spool_calls++;
 		return TRUE;
+	}
+}
+
+class Email_test_BuildFail_Email extends Email_test_Batch_Email {
+
+	public function _build_message()
+	{
+		return FALSE;
 	}
 }
 
@@ -1127,4 +1232,1146 @@ class Email_test extends CI_TestCase {
 		$this->assertFalse(strpos($empty, 'debug info') !== FALSE);
 		$this->assertStringContains('<pre>', $empty);
 	}
+	// --------------------------------------------------------------------
+
+	public function test_validated_address_setters_and_encoded_names()
+	{
+		$email = new Email_test_Email(array('validate' => TRUE));
+		$email->from('Sender <sender@example.com>', "S\xC3\xA9nd\xC3\xA9r", 'bounce@example.com');
+		$email->reply_to('Reply <reply@example.com>', "R\xC3\xA9ply");
+		$email->to('one@example.com, two@example.com');
+		$email->cc('cc@example.com');
+		$email->bcc('bcc@example.com');
+
+		$debug = $email->print_debugger();
+		$headers = $email->get_protected('_headers');
+
+		$this->assertFalse(strpos($debug, 'Invalid address') !== FALSE);
+		$this->assertStringContains('=?UTF-8?Q?', $headers['From']);
+		$this->assertStringContains('=?UTF-8?Q?', $headers['Reply-To']);
+		$this->assertSame(
+			array('one@example.com', 'two@example.com'),
+			$email->get_protected('_recipients')
+		);
+		$this->assertSame('cc@example.com', $headers['Cc']);
+		$this->assertSame('bcc@example.com', $headers['Bcc']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_validated_address_setters_report_invalid_addresses()
+	{
+		$email = new Email_test_Email(array('validate' => TRUE));
+		$email->from('bad sender', '', 'bad bounce');
+		$email->reply_to('bad reply');
+		$email->to('bad to');
+		$email->cc('bad cc');
+		$email->bcc('bad bcc');
+
+		$debug = $email->print_debugger();
+
+		$this->assertStringContains('Invalid address: bad sender', $debug);
+		$this->assertStringContains('Invalid address: bad bounce', $debug);
+		$this->assertStringContains('Invalid address: bad reply', $debug);
+		$this->assertStringContains('Invalid address: bad to', $debug);
+		$this->assertStringContains('Invalid address: bad cc', $debug);
+		$this->assertStringContains('Invalid address: bad bcc', $debug);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_alternative_message_wordwrap_variants()
+	{
+		$email = new Email_test_Email();
+
+		$email->set_alt_message(str_repeat('alpha beta ', 15));
+		$explicit = $email->get_alt_message();
+		$this->assertStringContains("\n", $explicit);
+		$this->assertStringContains('alpha beta', $explicit);
+
+		$email->alt_message = '';
+		$email->mailtype = 'html';
+		$email->message('<p>'.str_repeat('word ', 30).'</p>');
+		$generated = $email->get_alt_message();
+		$this->assertStringContains("\n", $generated);
+		$this->assertStringContains('word', $generated);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_quoted_printable_and_q_encoding_wrap_custom_lines()
+	{
+		$email = new Email_test_Email();
+
+		$email->set_crlf("\n");
+		$quoted = $email->prep_quoted_printable(str_repeat('a=', 45));
+		$this->assertStringContains("=\n", $quoted);
+		$this->assertStringContains('=3D', $quoted);
+
+		$email->set_protected('charset', 'ISO-8859-1');
+		$encoded = $email->prep_q_encoding("Caf\xE9 ".str_repeat('x', 40));
+		$this->assertStringContains('=?ISO-8859-1?Q?', $encoded);
+		$this->assertStringContains("?=\n =?ISO-8859-1?Q?", $encoded);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_word_wrap_normalizes_carriage_returns()
+	{
+		$email = new Email_test_Email();
+		$email->wrapchars = 20;
+
+		$this->assertSame(
+			"one two\nthree\nfour\n",
+			$email->word_wrap("one two\r\nthree\rfour")
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_attach_unreadable_socket_reports_error()
+	{
+		if ( ! function_exists('stream_socket_server') OR DIRECTORY_SEPARATOR !== '/')
+		{
+			$this->markTestSkipped('Unix domain sockets are not available.');
+		}
+
+		$socket = rtrim(sys_get_temp_dir(), '/\\').'/ci_email_attach_'.uniqid('', TRUE).'.sock';
+		$server = @stream_socket_server('unix://'.$socket, $errno, $errstr);
+
+		if ( ! $server OR ! file_exists($socket))
+		{
+			if ($server)
+			{
+				fclose($server);
+			}
+			@unlink($socket);
+			$this->markTestSkipped('Unix domain sockets are not available.');
+		}
+
+		$result = $this->email->attach($socket);
+		$attachments = $this->email->get_protected('_attachments');
+		$debug = $this->email->print_debugger();
+
+		fclose($server);
+		@unlink($socket);
+
+		$this->assertFalse($result);
+		$this->assertSame(array(), $attachments);
+		$this->assertStringContains('Unreadable attachment: '.$socket, $debug);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_build_message_non_mail_protocol_variants()
+	{
+		$plain = new Email_test_Email(array('protocol' => 'smtp', 'wordwrap' => FALSE));
+		$plain->from('sender@example.com')->to('recipient@example.com')->message('Plain body');
+		$plain->build_headers();
+		$this->assertNull($plain->build_message());
+
+		$header = $plain->get_protected('_header_str');
+		$final = $plain->get_protected('_finalbody');
+		$this->assertFalse(strpos($header, 'Content-Type') !== FALSE);
+		$this->assertStringContains('Content-Type: text/plain; charset=UTF-8', $final);
+		$this->assertStringContains('Plain body', $final);
+
+		$html = new Email_test_Email(array(
+			'protocol' => 'smtp',
+			'mailtype' => 'html',
+			'wordwrap' => FALSE
+		));
+		$html->from('sender@example.com')->to('recipient@example.com')->message('<p>Hello</p>');
+		$html->build_headers();
+		$this->assertNull($html->build_message());
+		$final = $html->get_protected('_finalbody');
+		$this->assertStringContains('Content-Type: multipart/alternative; boundary=', $final);
+		$this->assertStringContains('Content-Type: text/html; charset=UTF-8', $final);
+
+		$single = new Email_test_Email(array(
+			'protocol' => 'smtp',
+			'mailtype' => 'html',
+			'wordwrap' => FALSE
+		));
+		$single->send_multipart = FALSE;
+		$single->from('sender@example.com')->to('recipient@example.com')->message('<p>Single</p>');
+		$single->build_headers();
+		$this->assertNull($single->build_message());
+		$final = $single->get_protected('_finalbody');
+		$this->assertStringContains('Content-Type: text/html; charset=UTF-8', $final);
+		$this->assertStringContains('Content-Transfer-Encoding: quoted-printable', $final);
+
+		$attached = new Email_test_Email(array('protocol' => 'smtp', 'wordwrap' => FALSE));
+		$attached->from('sender@example.com')->to('recipient@example.com')->message('See attached');
+		$attached->attach('attachment-data', 'attachment', 'attached.txt', 'text/plain');
+		$attached->build_headers();
+		$this->assertTrue($attached->build_message());
+		$final = $attached->get_protected('_finalbody');
+		$this->assertStringContains('Content-Type: multipart/mixed; boundary=', $final);
+		$this->assertStringContains('attached.txt', $final);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_build_message_html_with_mixed_and_related_attachments()
+	{
+		$email = new Email_test_Email(array('mailtype' => 'html', 'wordwrap' => FALSE));
+		$email->from('sender@example.com')->to('recipient@example.com');
+		$email->message('<p>Inline image</p>');
+		$email->attach('mixed-data', 'attachment', 'mixed.txt', 'text/plain');
+		$email->attach('related-data', 'inline', 'related.png', 'image/png');
+		$cid = $email->attachment_cid('related-data');
+
+		$email->build_headers();
+		$this->assertTrue($email->build_message());
+
+		$header = $email->get_protected('_header_str');
+		$body = $email->get_protected('_finalbody');
+		$this->assertStringContains('Content-Type: multipart/mixed; boundary=', $header);
+		$this->assertStringContains('Content-Type: multipart/related; boundary=', $body);
+		$this->assertStringContains('Content-ID: <'.$cid.'>', $body);
+		$this->assertStringContains('mixed.txt', $body);
+		$this->assertStringContains('related.png', $body);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_without_recipients_and_success_auto_clear()
+	{
+		$empty = new Email_test_Email();
+		$empty->from('sender@example.com');
+		$empty->unset_protected('_recipients');
+		$empty->unset_protected('_bcc_array');
+		$this->assertFalse($empty->send());
+		$this->assertStringContains('No recipients', $empty->print_debugger());
+
+		$email = new Email_test_Spool_Email();
+		$email->from('sender@example.com')->to('recipient@example.com');
+		$email->subject('Subject')->message('Body');
+		$this->assertTrue($email->send());
+		$this->assertSame('', $email->get_protected('_subject'));
+		$this->assertSame('', $email->get_protected('_body'));
+		$this->assertSame(array(), $email->get_protected('_recipients'));
+
+		$keep = new Email_test_Spool_Email();
+		$keep->from('sender@example.com')->to('recipient@example.com');
+		$keep->subject('Keep subject')->message('Keep body');
+		$this->assertTrue($keep->send(FALSE));
+		$this->assertTrue($keep->get_protected('_subject') !== '');
+		$this->assertStringContains('Keep body', $keep->get_protected('_body'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_batch_bcc_mode()
+	{
+		$email = new Email_test_Batch_Email();
+		$email->from('sender@example.com')->subject('Batch')->message('Batch body');
+		$email->bcc_batch_mode = TRUE;
+		$email->bcc_batch_size = 2;
+		$email->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		));
+
+		$this->assertNull($email->send());
+		$this->assertSame(2, $email->spool_calls);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_batch_bcc_send_smtp_protocol_updates_bcc_array()
+	{
+		$email = new Email_test_Batch_Email(array('protocol' => 'smtp'));
+		$email->bcc_batch_mode = TRUE;
+		$email->bcc_batch_size = 2;
+		$email->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		));
+
+		$email->batch_bcc_send();
+
+		$this->assertSame(2, $email->spool_calls);
+		$this->assertSame(array('c@example.com'), $email->get_protected('_bcc_array'));
+	}
+
+	// --------------------------------------------------------------------
+
+	private function _php_cli_binary()
+	{
+		if (defined('PHP_BINARY') && PHP_BINARY !== '' && @is_executable(PHP_BINARY))
+		{
+			return PHP_BINARY;
+		}
+
+		if (defined('PHP_BINDIR'))
+		{
+			$candidate = PHP_BINDIR.DIRECTORY_SEPARATOR.'php';
+			if (@is_executable($candidate))
+			{
+				return $candidate;
+			}
+		}
+
+		foreach (array('/usr/local/bin/php', '/usr/bin/php') as $candidate)
+		{
+			if (@is_executable($candidate))
+			{
+				return $candidate;
+			}
+		}
+
+		return FALSE;
+	}
+
+	// --------------------------------------------------------------------
+
+	private function _start_smtp_server($handler, &$process, &$pipes, &$log_file)
+	{
+		$php = $this->_php_cli_binary();
+		if ($php === FALSE)
+		{
+			return FALSE;
+		}
+
+		$probe = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+		if ( ! $probe)
+		{
+			return FALSE;
+		}
+		$name = stream_socket_get_name($probe, FALSE);
+		fclose($probe);
+		$port = (int) substr($name, strrpos($name, ':') + 1);
+
+		$unique = uniqid('', TRUE);
+		$ready = $this->dir.'/smtp_ready_'.$unique;
+		$log_file = $this->dir.'/smtp_log_'.$unique;
+		$script_file = $this->dir.'/smtp_server_'.$unique.'.php';
+		$script = "<?php\n"
+			.'$port = (int) $argv[1];'."\n"
+			.'$ready = $argv[2];'."\n"
+			.'$log_file = $argv[3];'."\n"
+			.'$server = @stream_socket_server("tcp://127.0.0.1:".$port, $errno, $errstr);'."\n"
+			.'if ( ! $server) { file_put_contents($ready, "ERR"); exit(1); }'."\n"
+			.'file_put_contents($ready, "OK");'."\n"
+			.'$client = @stream_socket_accept($server, 10);'."\n"
+			.'if ($client) {'."\n"
+			.$handler."\n"
+			.'}'."\n"
+			.'@fclose($client); @fclose($server);'."\n";
+		file_put_contents($script_file, $script);
+
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+		$command = escapeshellarg($php).' '.escapeshellarg($script_file).' '.$port
+			.' '.escapeshellarg($ready).' '.escapeshellarg($log_file);
+		$process = proc_open($command, $descriptors, $pipes);
+		if ( ! is_resource($process))
+		{
+			return FALSE;
+		}
+		fclose($pipes[0]);
+		$pipes[0] = NULL;
+
+		for ($i = 0; $i < 150; $i++)
+		{
+			if (file_exists($ready))
+			{
+				break;
+			}
+			usleep(20000);
+		}
+
+		if ( ! file_exists($ready) OR trim(file_get_contents($ready)) !== 'OK')
+		{
+			$this->_stop_smtp_server($process, $pipes);
+			return FALSE;
+		}
+
+		return $port;
+	}
+
+	// --------------------------------------------------------------------
+
+	private function _stop_smtp_server($process, &$pipes)
+	{
+		$stdout = isset($pipes[1]) ? stream_get_contents($pipes[1]) : '';
+		isset($pipes[1]) && fclose($pipes[1]);
+		$stderr = isset($pipes[2]) ? stream_get_contents($pipes[2]) : '';
+		isset($pipes[2]) && fclose($pipes[2]);
+		$code = proc_close($process);
+
+		return array('stdout' => $stdout, 'stderr' => $stderr, 'exit_code' => $code);
+	}
+
+	// --------------------------------------------------------------------
+
+	private function _new_smtp_email_for_send()
+	{
+		$email = new Email_test_SMTP_Email(array('protocol' => 'smtp', 'smtp_host' => 'smtp.example.com'));
+		$email->from('sender@example.com')->to('recipient@example.com');
+		$email->subject('Hi')->message('Body');
+		return $email;
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_send_success_with_cc_bcc_and_empty_entries()
+	{
+		$email = $this->_new_smtp_email_for_send();
+		$email->set_protected('_cc_array', array('', 'cc@example.com'));
+		$email->set_protected('_bcc_array', array('', 'bcc@example.com'));
+		$email->queue_replies(array(
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"354 Go\r\n",
+			"250 Queued\r\n",
+			"221 Bye\r\n"
+		));
+
+		$this->assertTrue($email->send(FALSE));
+
+		$sent = $email->sent_data;
+		$this->assertCount(8, $sent);
+		$this->assertSame('MAIL FROM:<sender@example.com>', $sent[0]);
+		$this->assertSame('RCPT TO:<recipient@example.com>', $sent[1]);
+		$this->assertSame('RCPT TO:<cc@example.com>', $sent[2]);
+		$this->assertSame('RCPT TO:<bcc@example.com>', $sent[3]);
+		$this->assertSame('DATA', $sent[4]);
+		$this->assertSame('.', $sent[6]);
+		$this->assertSame('QUIT', $sent[7]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_send_failure_paths()
+	{
+		$email = $this->_new_smtp_email_for_send();
+		$email->queue_replies(array("500 Bad from\r\n", "221 Bye\r\n"));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Bad from', $email->print_debugger());
+
+		$email = $this->_new_smtp_email_for_send();
+		$email->queue_replies(array("250 OK\r\n", "500 Bad recipient\r\n", "221 Bye\r\n"));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Bad recipient', $email->print_debugger());
+
+		$email = new Email_test_SMTP_Email(array('protocol' => 'smtp', 'smtp_host' => 'smtp.example.com'));
+		$email->from('sender@example.com')->to('recipient@example.com')->cc('cc@example.com');
+		$email->subject('Hi')->message('Body');
+		$email->queue_replies(array(
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"500 Bad cc\r\n",
+			"221 Bye\r\n"
+		));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Bad cc', $email->print_debugger());
+
+		$email = new Email_test_SMTP_Email(array('protocol' => 'smtp', 'smtp_host' => 'smtp.example.com'));
+		$email->from('sender@example.com')->to('recipient@example.com')->bcc('bcc@example.com');
+		$email->subject('Hi')->message('Body');
+		$email->queue_replies(array(
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"500 Bad bcc\r\n",
+			"221 Bye\r\n"
+		));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Bad bcc', $email->print_debugger());
+
+		$email = $this->_new_smtp_email_for_send();
+		$email->queue_replies(array(
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"500 Bad data\r\n",
+			"221 Bye\r\n"
+		));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Bad data', $email->print_debugger());
+
+		$email = $this->_new_smtp_email_for_send();
+		$email->queue_replies(array(
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"354 Go\r\n",
+			"500 Final failure\r\n",
+			"221 Bye\r\n"
+		));
+		$this->assertFalse($email->send(FALSE));
+		$this->assertStringContains('SMTP error: 500 Final failure', $email->print_debugger());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_helo_starttls_quit_and_hostname_variants()
+	{
+		$backup = $_SERVER;
+		$_SERVER['SERVER_NAME'] = 'mail.example.com';
+		unset($_SERVER['SERVER_ADDR']);
+
+		$email = new Email_test_SMTP_Email();
+		$email->charset = 'us-ascii';
+		$email->set_protected('_smtp_auth', FALSE);
+		$this->assertTrue($email->send_command('hello'));
+		$this->assertSame('HELO mail.example.com', $email->sent_data[0]);
+
+		$email->sent_data = array();
+		$email->queue_replies(array("220 Ready\r\n"));
+		$this->assertTrue($email->send_command('starttls'));
+		$this->assertSame('STARTTLS', $email->sent_data[0]);
+
+		$stream = fopen('php://memory', 'r+');
+		$email->sent_data = array();
+		$email->set_protected('_smtp_connect', $stream);
+		$email->queue_replies(array("221 Bye\r\n"));
+		$this->assertTrue($email->send_command('quit'));
+		$this->assertSame('QUIT', $email->sent_data[0]);
+		$closed = ! is_resource($stream);
+		$email->set_protected('_smtp_connect', NULL);
+		if ( ! $closed)
+		{
+			fclose($stream);
+		}
+
+		$plain = new Email_test_Email();
+		$host_with_name = $plain->get_hostname();
+
+		unset($_SERVER['SERVER_NAME']);
+		$_SERVER['SERVER_ADDR'] = '10.0.0.1';
+		$host_with_addr = $plain->get_hostname();
+
+		unset($_SERVER['SERVER_ADDR']);
+		$host_fallback = $plain->get_hostname();
+
+		$_SERVER = $backup;
+
+		$this->assertTrue($closed);
+		$this->assertSame('mail.example.com', $host_with_name);
+		$this->assertSame('[10.0.0.1]', $host_with_addr);
+		$this->assertSame('[127.0.0.1]', $host_fallback);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_connect_reuses_resource_and_reports_failure()
+	{
+		$email = new Email_test_Email();
+		$stream = fopen('php://memory', 'r+');
+		$email->set_protected('_smtp_connect', $stream);
+		$reused = $email->connect_smtp();
+		$email->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$server = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+		if ( ! $server)
+		{
+			$this->markTestSkipped('Unable to allocate a local TCP port.');
+		}
+		$name = stream_socket_get_name($server, FALSE);
+		fclose($server);
+		$port = (int) substr($name, strrpos($name, ':') + 1);
+
+		$failed = new Email_test_Email(array(
+			'protocol' => 'smtp',
+			'smtp_host' => '127.0.0.1',
+			'smtp_port' => $port,
+			'smtp_timeout' => 1
+		));
+		$result = @$failed->connect_smtp();
+		$debug = $failed->print_debugger();
+
+		$this->assertTrue($reused);
+		$this->assertFalse($result);
+		$this->assertStringContains('SMTP error:', $debug);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_data_success_and_failure()
+	{
+		$email = new Email_test_Email();
+		$stream = fopen('php://memory', 'r+');
+		$email->set_protected('_smtp_connect', $stream);
+		$result = $email->send_data('hello');
+		rewind($stream);
+		$written = stream_get_contents($stream);
+		$email->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$this->assertTrue($result);
+		$this->assertSame("hello\n", $written);
+
+		if (version_compare(PHP_VERSION, '7.0.0', '<'))
+		{
+			return;
+		}
+
+		if ( ! in_array('email-test-fail', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('email-test-fail', 'Email_test_Failing_Stream');
+		}
+		$failed = new Email_test_Email();
+		$failed->smtp_timeout = 1;
+		$stream = fopen('email-test-fail://write', 'wb');
+		$failed->set_protected('_smtp_connect', $stream);
+		$failed_result = $failed->send_data('cannot write');
+		$failed->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$this->assertFalse($failed_result);
+		$this->assertStringContains('email_smtp_data_failure', $failed->print_debugger());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_get_raw_smtp_data_reads_until_space_line_and_empty()
+	{
+		$email = new Email_test_Email();
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, "250-first\r\n250 second\r\n");
+		rewind($stream);
+		$email->set_protected('_smtp_connect', $stream);
+		$data = $email->get_raw_smtp_data();
+		$email->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$stream = fopen('php://memory', 'r+');
+		rewind($stream);
+		$email->set_protected('_smtp_connect', $stream);
+		$empty = $email->get_raw_smtp_data();
+		$email->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$this->assertSame("250-first\r\n250 second\r\n", $data);
+		$this->assertSame('', $empty);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_byte_safe_helpers_with_func_overload()
+	{
+		$property = new ReflectionProperty('CI_Email', 'func_overload');
+		$property->setAccessible(TRUE);
+		$previous = $property->getValue();
+
+		$property->setValue(NULL, FALSE);
+		$plain_len = Email_test_Email::byte_strlen("Caf\xC3\xA9");
+		$plain_full = Email_test_Email::byte_substr('abcdef', 1);
+		$plain_part = Email_test_Email::byte_substr('abcdef', 1, 3);
+		$plain_neg = Email_test_Email::byte_substr('abcdef', -2);
+
+		$mb = extension_loaded('mbstring') && function_exists('mb_strlen');
+		if ($mb)
+		{
+			$property->setValue(NULL, TRUE);
+			$over_len = Email_test_Email::byte_strlen("Caf\xC3\xA9");
+			$over_full = Email_test_Email::byte_substr('abcdef', 2);
+			$over_part = Email_test_Email::byte_substr('abcdef', 1, 3);
+			$over_neg = Email_test_Email::byte_substr('abcdef', -2);
+		}
+
+		$property->setValue(NULL, $previous);
+
+		$this->assertSame(5, $plain_len);
+		$this->assertSame('bcdef', $plain_full);
+		$this->assertSame('bcd', $plain_part);
+		$this->assertSame('ef', $plain_neg);
+
+		if ($mb)
+		{
+			$this->assertSame(5, $over_len);
+			$this->assertSame('cdef', $over_full);
+			$this->assertSame('bcd', $over_part);
+			$this->assertSame('ef', $over_neg);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_q_encoding_invalid_utf8_and_mbstring_fallback()
+	{
+		if (ICONV_ENABLED === TRUE)
+		{
+			$email = new Email_test_Email();
+			$this->assertSame('=?UTF-8?Q??=', @$email->prep_q_encoding("\xFF\xFE"));
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+date_default_timezone_set('UTC');
+if ( ! extension_loaded('mbstring'))
+{
+	echo 'SKIP';
+	exit(0);
+}
+define('MB_ENABLED', TRUE);
+define('ICONV_ENABLED', FALSE);
+function config_item($item) { return $item === 'charset' ? 'utf-8' : NULL; }
+function log_message($level, $message) { return TRUE; }
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+define('BASEPATH', __PROJECT_BASE__.'system/');
+require BASEPATH.'libraries/Email.php';
+class Q_Encoding_Email extends CI_Email {
+	public function encode($str) { return $this->_prep_q_encoding($str); }
+}
+$email = new Q_Encoding_Email();
+echo $email->encode("Caf\xC3\xA9");
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+		$response = $this->run_php_cli($script);
+		$this->assertNotFalse($response);
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		if (trim($response['output']) === 'SKIP')
+		{
+			$this->markTestSkipped('mbstring is not available.');
+		}
+		$this->assertSame('=?UTF-8?Q?=43=61=66=C3?=', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_idn_validation_branches_via_subprocess()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+date_default_timezone_set('UTC');
+if (function_exists('idn_to_ascii'))
+{
+	echo 'SKIP';
+	exit(0);
+}
+if ( ! function_exists('idn_to_ascii'))
+{
+	function idn_to_ascii($domain, $options = 0, $variant = 0)
+	{
+		if (strpos($domain, 'fail') !== FALSE)
+		{
+			return FALSE;
+		}
+		if (defined('MOCK_INTL_UTS46') && MOCK_INTL_UTS46 === 1)
+		{
+			return 'xn--variant.de';
+		}
+		return 'xn--plain.de';
+	}
+}
+if (isset($argv[1]) && $argv[1] === 'variant')
+{
+	define('MOCK_INTL_UTS46', 1);
+	define('INTL_IDNA_VARIANT_UTS46', 1);
+}
+function config_item($item) { return $item === 'charset' ? 'utf-8' : NULL; }
+function log_message($level, $message) { return TRUE; }
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+define('BASEPATH', __PROJECT_BASE__.'system/');
+require BASEPATH.'libraries/Email.php';
+class Idn_Email extends CI_Email {
+	public function shell(&$email) { return $this->_validate_email_for_shell($email); }
+}
+$email = new Idn_Email();
+$good = "user@b\xC3\xBCcher.de";
+$shell_good = $good;
+$shell_result = $email->shell($shell_good);
+$valid_result = $email->valid_email($good);
+$bad = "user@fail\xC3\xBC.de";
+$shell_bad = $bad;
+$shell_bad_result = $email->shell($shell_bad);
+$valid_bad_result = $email->valid_email($bad);
+echo json_encode(array(
+	$shell_result,
+	$shell_good,
+	$valid_result,
+	$shell_bad_result,
+	$shell_bad,
+	$valid_bad_result
+));
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		foreach (array('variant' => 'user@xn--variant.de', 'plain' => 'user@xn--plain.de') as $mode => $expected_email)
+		{
+			$response = $this->run_php_cli($script, array($mode));
+			$this->assertNotFalse($response);
+			if (trim($response['output']) === 'SKIP')
+			{
+				$this->markTestSkipped('idn_to_ascii is already provided by the intl extension.');
+			}
+			$this->assertSame(0, $response['exit_code'], $response['stderr']);
+			$data = json_decode($response['output'], TRUE);
+			$this->assertSame(TRUE, $data[0]);
+			$this->assertSame($expected_email, $data[1]);
+			$this->assertSame(TRUE, $data[2]);
+			$this->assertSame(FALSE, $data[3]);
+			$this->assertSame("user@fail\xC3\xBC.de", $data[4]);
+			$this->assertSame(FALSE, $data[5]);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_with_mail_paths_via_subprocess()
+	{
+		$sendmail = $this->dir.'/sendmail';
+		$args_log = $this->dir.'/sendmail_args';
+		$body_log = $this->dir.'/sendmail_body';
+		file_put_contents(
+			$sendmail,
+			"#!/bin/sh\nprintf '%s\\n' \"\$*\" >> ".escapeshellarg($args_log)."\ncat >> ".escapeshellarg($body_log)."\n"
+		);
+		chmod($sendmail, 0755);
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<'PHP'
+date_default_timezone_set('UTC');
+define('MB_ENABLED', extension_loaded('mbstring'));
+define('ICONV_ENABLED', extension_loaded('iconv'));
+function config_item($item) { return $item === 'charset' ? 'utf-8' : NULL; }
+function log_message($level, $message) { return TRUE; }
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+define('BASEPATH', __PROJECT_BASE__.'system/');
+require BASEPATH.'libraries/Email.php';
+class Mail_Path_Email extends CI_Email {
+	public function run_mail($from, $safe_mode = FALSE)
+	{
+		$this->_safe_mode = $safe_mode;
+		$this->from($from)->to('recipient@example.com')->subject('Hi')->message('Body');
+		$this->_build_headers();
+		$this->_build_message();
+		return $this->_send_with_mail();
+	}
+}
+$email = new Mail_Path_Email();
+$valid = $email->run_mail('sender@example.com');
+$email->clear();
+$invalid = $email->run_mail('not an email');
+$email->clear();
+$safe = $email->run_mail('sender@example.com', TRUE);
+echo json_encode(array($valid, $invalid, $safe));
+PHP;
+		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+
+		$response = $this->run_php_cli($script, array(), array('sendmail_path' => $sendmail));
+		$this->assertNotFalse($response);
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('[true,true,true]', $response['output']);
+		$args = file($args_log, FILE_IGNORE_NEW_LINES);
+		$this->assertCount(3, $args);
+		$this->assertStringContains('-f sender@example.com', $args[0]);
+		$this->assertFalse(strpos($args[1], '-f ') !== FALSE);
+		$this->assertFalse(strpos($args[2], '-f ') !== FALSE);
+		$this->assertStringContains('Body', file_get_contents($body_log));
+
+		if (@is_executable('/bin/false'))
+		{
+			$failed = $this->run_php_cli($script, array(), array('sendmail_path' => '/bin/false'));
+			$this->assertNotFalse($failed);
+			$this->assertSame(0, $failed['exit_code'], $failed['stderr']);
+			$this->assertSame('[false,false,false]', $failed['output']);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_sendmail_protocol_success_args_and_failure_paths()
+	{
+		$args_log = $this->dir.'/sendmail_script_args';
+		$body_log = $this->dir.'/sendmail_script_body';
+		$success = $this->dir.'/sendmail_script_success';
+		file_put_contents(
+			$success,
+			"#!/bin/sh\nprintf '%s\\n' \"\$*\" > ".escapeshellarg($args_log)."\ncat > ".escapeshellarg($body_log)."\n"
+		);
+		chmod($success, 0755);
+
+		$email = new Email_test_Email(array('protocol' => 'sendmail'));
+		$email->mailpath = $success;
+		$email->from('sender@example.com')->to('recipient@example.com')->subject('Hi')->message('Body');
+		$this->assertTrue($email->send_with_sendmail());
+		$this->assertStringContains('-oi -f sender@example.com -t', file_get_contents($args_log));
+		$body = file_get_contents($body_log);
+		$this->assertStringContains('To: recipient@example.com', $body);
+		$this->assertStringContains('Body', $body);
+
+		$invalid = new Email_test_Email(array('protocol' => 'sendmail'));
+		$invalid->mailpath = $success;
+		$invalid->from('bad sender')->to('recipient@example.com')->subject('Hi')->message('Body');
+		$this->assertTrue($invalid->send_with_sendmail());
+		$args = file_get_contents($args_log);
+		$this->assertStringContains('-oi -t', $args);
+		$this->assertFalse(strpos($args, '-f ') !== FALSE);
+
+		$failure = $this->dir.'/sendmail_script_failure';
+		file_put_contents($failure, "#!/bin/sh\ncat >/dev/null\nexit 2\n");
+		chmod($failure, 0755);
+		$failed = new Email_test_Email(array('protocol' => 'sendmail'));
+		$failed->mailpath = $failure;
+		$failed->set_protected('_headers', array('From' => '<sender@example.com>'));
+		$failed->set_protected('_header_str', "From: sender@example.com\n");
+		$failed->set_protected('_finalbody', 'Body');
+		$this->assertFalse($failed->send_with_sendmail_raw());
+		$debug = $failed->print_debugger();
+		$this->assertStringContains('Exit status', $debug);
+		$this->assertStringContains('No socket', $debug);
+
+		$missing = new Email_test_Email(array('protocol' => 'sendmail'));
+		$missing->mailpath = $this->dir.'/missing-sendmail 2>/dev/null';
+		$missing->set_protected('_headers', array('From' => '<sender@example.com>'));
+		$missing->set_protected('_header_str', '');
+		$missing->set_protected('_finalbody', '');
+		$this->assertFalse($missing->send_with_sendmail_raw());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_and_batch_bcc_return_false_when_build_message_fails()
+	{
+		$email = new Email_test_BuildFail_Email();
+		$email->from('sender@example.com')->to('recipient@example.com')
+			->subject('Hi')->message('Body');
+		$this->assertFalse($email->send(FALSE));
+		$this->assertSame(0, $email->spool_calls);
+
+		$batch = new Email_test_BuildFail_Email();
+		$batch->from('sender@example.com')->subject('Hi')->message('Body');
+		$batch->bcc_batch_mode = TRUE;
+		$batch->bcc_batch_size = 1;
+		$batch->set_protected('_bcc_array', array('a@example.com', 'b@example.com'));
+		$this->assertFalse($batch->batch_bcc_send());
+		$this->assertSame(0, $batch->spool_calls);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_send_failure_on_connect_and_auth()
+	{
+		$email = $this->_new_smtp_email_for_send();
+		$email->connect_result = FALSE;
+		$this->assertFalse($email->send_with_smtp());
+		$this->assertSame(array(), $email->sent_data);
+
+		$email = $this->_new_smtp_email_for_send();
+		$email->set_protected('_smtp_auth', TRUE);
+		$this->assertFalse($email->send_with_smtp());
+		$this->assertStringContains('No SMTP username/password', $email->print_debugger());
+		$stream = $email->get_protected('_smtp_connect');
+		$email->set_protected('_smtp_connect', NULL);
+		if (is_resource($stream))
+		{
+			fclose($stream);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_auth_failure_branches_and_keepalive_reset_flag()
+	{
+		$email = new Email_test_SMTP_Email();
+		$email->set_protected('_smtp_auth', TRUE);
+		$email->smtp_user = 'user';
+		$email->smtp_pass = 'pass';
+		$email->queue_replies(array("535 Login failed\r\n"));
+		$this->assertFalse($email->authenticate());
+		$this->assertStringContains('Failed login: 535 Login failed', $email->print_debugger());
+
+		$email = new Email_test_SMTP_Email();
+		$email->set_protected('_smtp_auth', TRUE);
+		$email->smtp_user = 'user';
+		$email->smtp_pass = 'pass';
+		$email->queue_replies(array(
+			"334 VXNlcm5hbWU6\r\n",
+			"334 UGFzc3dvcmQ6\r\n",
+			"535 Bad password\r\n"
+		));
+		$this->assertFalse($email->authenticate());
+		$this->assertStringContains('Auth password failed: 535 Bad password', $email->print_debugger());
+
+		$email = new Email_test_SMTP_Email();
+		$email->smtp_keepalive = TRUE;
+		$email->set_protected('_smtp_auth', TRUE);
+		$email->smtp_user = 'user';
+		$email->smtp_pass = 'pass';
+		$email->queue_replies(array(
+			"334 VXNlcm5hbWU6\r\n",
+			"334 UGFzc3dvcmQ6\r\n",
+			"235 Auth OK\r\n"
+		));
+		$this->assertTrue($email->authenticate());
+		$this->assertFalse($email->get_protected('_smtp_auth'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_keepalive_send_uses_reset()
+	{
+		$email = $this->_new_smtp_email_for_send();
+		$email->smtp_keepalive = TRUE;
+		$email->set_protected('_smtp_auth', TRUE);
+		$email->smtp_user = 'user';
+		$email->smtp_pass = 'pass';
+		$email->queue_replies(array(
+			"334 VXNlcm5hbWU6\r\n",
+			"334 UGFzc3dvcmQ6\r\n",
+			"235 Auth OK\r\n",
+			"250 OK\r\n",
+			"250 OK\r\n",
+			"354 Go\r\n",
+			"250 Queued\r\n",
+			"250 Reset OK\r\n"
+		));
+
+		$this->assertTrue($email->send(FALSE));
+		$sent = $email->sent_data;
+		$this->assertSame('AUTH LOGIN', $sent[0]);
+		$this->assertSame('MAIL FROM:<sender@example.com>', $sent[3]);
+		$this->assertSame('RCPT TO:<recipient@example.com>', $sent[4]);
+		$this->assertSame('DATA', $sent[5]);
+		$this->assertSame('.', $sent[7]);
+		$this->assertSame('RSET', $sent[8]);
+		$this->assertFalse($email->get_protected('_smtp_auth'));
+
+		$stream = $email->get_protected('_smtp_connect');
+		$email->set_protected('_smtp_connect', NULL);
+		if (is_resource($stream))
+		{
+			fclose($stream);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_smtp_connect_success_and_tls_failure_with_local_server()
+	{
+		$handler = <<<'PHP'
+fwrite($client, "220 smtp.test ready\r\n");
+while (($line = fgets($client, 512)) !== FALSE)
+{
+	file_put_contents($log_file, $line, FILE_APPEND);
+	$upper = strtoupper(trim($line));
+	if (strpos($upper, 'EHLO') === 0 OR strpos($upper, 'HELO') === 0)
+	{
+		fwrite($client, "250-smtp.test\r\n250 OK\r\n");
+	}
+	elseif (strpos($upper, 'STARTTLS') === 0)
+	{
+		fwrite($client, "220 Ready TLS\r\n");
+	}
+	elseif (strpos($upper, 'QUIT') === 0)
+	{
+		fwrite($client, "221 Bye\r\n");
+		break;
+	}
+	else
+	{
+		fwrite($client, "250 OK\r\n");
+	}
+}
+PHP;
+		$process = NULL;
+		$pipes = array();
+		$log_file = '';
+		$port = $this->_start_smtp_server($handler, $process, $pipes, $log_file);
+		if ($port === FALSE)
+		{
+			$this->markTestSkipped('Unable to start a local SMTP test server.');
+		}
+
+		$email = new Email_test_Email(array(
+			'protocol' => 'smtp',
+			'smtp_host' => '127.0.0.1',
+			'smtp_port' => $port,
+			'smtp_timeout' => 3
+		));
+		$result = @$email->connect_smtp();
+		$stream = $email->get_protected('_smtp_connect');
+		$email->set_protected('_smtp_connect', NULL);
+		if (is_resource($stream))
+		{
+			fclose($stream);
+		}
+		$server = $this->_stop_smtp_server($process, $pipes);
+		$debug = $email->print_debugger();
+		$log = file_exists($log_file) ? file_get_contents($log_file) : '';
+
+		$this->assertTrue($result, 'SMTP server stderr: '.$server['stderr']);
+		$this->assertStringContains('220 smtp.test ready', $debug);
+		$this->assertStringContains('EHLO ', $log);
+
+		$tls_handler = <<<'PHP'
+fwrite($client, "220 smtp.test ready\r\n");
+$line = fgets($client, 512);
+file_put_contents($log_file, $line, FILE_APPEND);
+fwrite($client, "250 OK\r\n");
+$line = fgets($client, 512);
+file_put_contents($log_file, $line, FILE_APPEND);
+fwrite($client, "220 Ready TLS\r\n");
+fflush($client);
+usleep(50000);
+@fclose($client);
+PHP;
+		$process = NULL;
+		$pipes = array();
+		$log_file = '';
+		$port = $this->_start_smtp_server($tls_handler, $process, $pipes, $log_file);
+		if ($port === FALSE)
+		{
+			$this->markTestSkipped('Unable to start a local SMTP test server.');
+		}
+
+		$tls = new Email_test_Email(array(
+			'protocol' => 'smtp',
+			'smtp_host' => '127.0.0.1',
+			'smtp_port' => $port,
+			'smtp_timeout' => 3,
+			'smtp_crypto' => 'tls'
+		));
+		$result = @$tls->connect_smtp();
+		$stream = $tls->get_protected('_smtp_connect');
+		$tls->set_protected('_smtp_connect', NULL);
+		if (is_resource($stream))
+		{
+			fclose($stream);
+		}
+		$server = $this->_stop_smtp_server($process, $pipes);
+		$debug = $tls->print_debugger();
+		$log = file_exists($log_file) ? file_get_contents($log_file) : '';
+
+		$this->assertFalse($result);
+		$this->assertStringContains('SMTP error:', $debug);
+		$this->assertStringContains('STARTTLS', $log);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_send_data_zero_write_retries_and_times_out()
+	{
+		if ( ! in_array('email-test-zero', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('email-test-zero', 'Email_test_Zero_Stream');
+		}
+
+		$email = new Email_test_Email();
+		$email->smtp_timeout = -1;
+		$stream = fopen('email-test-zero://write', 'wb');
+		if ( ! $stream)
+		{
+			$this->markTestSkipped('Unable to open the zero-write test stream.');
+		}
+		$email->set_protected('_smtp_connect', $stream);
+		$result = $email->send_data('blocked');
+		$email->set_protected('_smtp_connect', NULL);
+		fclose($stream);
+
+		$this->assertFalse($result);
+		$this->assertStringContains('email_smtp_data_failure', $email->print_debugger());
+	}
+
 }
