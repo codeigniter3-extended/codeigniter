@@ -171,6 +171,8 @@ class CI_Exceptions {
 		else
 		{
 			set_status_header($status_code);
+			$heading = $this->_escape_html($heading);
+			$message = $this->_escape_html($message);
 			$message = '<p>'.(is_array($message) ? implode('</p><p>', $message) : $message).'</p>';
 			$template = 'html'.DIRECTORY_SEPARATOR.$template;
 		}
@@ -221,6 +223,32 @@ class CI_Exceptions {
 		$buffer = ob_get_contents();
 		ob_end_clean();
 		echo $buffer;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Escape a value for safe output in HTML error pages
+	 *
+	 * @param	mixed	$value
+	 * @return	mixed
+	 */
+	protected function _escape_html($value)
+	{
+		if (is_array($value))
+		{
+			foreach ($value as $key => $val)
+			{
+				$value[$key] = $this->_escape_html($val);
+			}
+
+			return $value;
+		}
+
+		$charset = config_item('charset');
+		empty($charset) && $charset = 'UTF-8';
+
+		return htmlspecialchars((string) $value, ENT_QUOTES, $charset);
 	}
 
 	// --------------------------------------------------------------------

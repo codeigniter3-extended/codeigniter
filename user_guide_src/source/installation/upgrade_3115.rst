@@ -16,6 +16,14 @@ Replace all files and directories in your *system/* directory.
 No configuration files require updates in this release.
 The bug fixes affect only files inside *system/*.
 
+HTML error pages
+================
+
+:doc:`Error Handling <../general/errors>` now HTML-escapes error headings and
+messages before displaying them in web error pages. Pass plain text to
+``show_error()``; if you intentionally include HTML markup in a custom error
+message or custom error view, escape or format it after receiving the message.
+
 Query Builder ``get()`` limit behavior
 ======================================
 

@@ -33,6 +33,20 @@ class Exceptions_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_show_error_escapes_html_in_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+		$output = $exceptions->show_error(
+			'<script>alert("heading")</script>',
+			array('<b>First</b>', 'Second & "third"')
+		);
+
+		$this->assertStringContains('<h1>&lt;script&gt;alert(&quot;heading&quot;)&lt;/script&gt;</h1>', $output);
+		$this->assertStringContains('<p>&lt;b&gt;First&lt;/b&gt;</p><p>Second &amp; &quot;third&quot;</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_show_error_uses_custom_views_path()
 	{
 		$dir = $this->ci_vfs_mkdir('custom_errors');
