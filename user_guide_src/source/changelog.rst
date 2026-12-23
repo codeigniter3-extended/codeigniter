@@ -33,6 +33,7 @@ Bug fixes for 3.1.15
 -  Fixed a bug (:issue:`6213`) - :doc:`Session Library <libraries/sessions>` 'database' driver triggered warnings or fatal errors when MySQL lock queries did not return the expected column.
 -  Fixed a bug (:issue:`6253`) - :doc:`Query Builder <database/query_builder>` method ``get()`` ignored an explicit ``$limit`` value of ``0`` and returned all records instead of no records.
 -  Fixed a bug (:issue:`6267`) - :doc:`common function <general/common_functions>` :php:func:`set_status_header()` did not update the response status code under the ``cgi-fcgi`` SAPI.
+-  Fixed a bug (:issue:`6281`) - :doc:`Database Driver <database/db_driver_reference>` and :doc:`Query Builder <database/query_builder>` could reuse cached identifier escaping, LIKE operator expressions, or literal quote state from another driver instance, including across inherited methods on PHP 8.1.
 
 Version 3.1.14
 ==============
