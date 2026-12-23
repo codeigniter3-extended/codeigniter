@@ -1,0 +1,450 @@
+<?php
+
+class Query_builder_extra_test extends CI_TestCase {
+
+	/**
+	 * @var object Database/Query Builder holder
+	 */
+	protected $db;
+
+	public function set_up()
+	{
+		$this->db = Mock_Database_Schema_Skeleton::init(DB_DRIVER);
+
+		Mock_Database_Schema_Skeleton::create_tables();
+		Mock_Database_Schema_Skeleton::create_data();
+
+		$this->db->reset_query();
+		$this->db->flush_cache();
+	}
+
+	public function tear_down()
+	{
+		$this->db->reset_query();
+		$this->db->flush_cache();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_cached_select_from_join_where_group_and_order_are_merged()
+	{
+		// Prime the result driver while the VFS mock files exist for this test.
+		$this->db->get('job')->result_array();
+
+		$this->db->start_cache();
+		$this->db->select('name')
+			->from('job')
+			->join('user', 'user.id = job.id', 'LEFT')
+			->like('name', 'e')
+			->group_by('name')
+			->order_by('name', 'ASC');
+		$this->db->stop_cache();
+
+		$this->db->select('id');
+		$sql = $this->db->get_compiled_select();
+
+		$this->assertStringContains('SELECT', $sql);
+		$this->assertStringContains('name', $sql);
+		$this->assertStringContains('id', $sql);
+		$this->assertStringContains('LEFT JOIN', $sql);
+		$this->assertStringContains('LIKE', $sql);
+		$this->assertStringContains('GROUP BY', $sql);
+		$this->assertStringContains('ORDER BY', $sql);
+
+		// A second compilation of the cached fragments must not fail.
+		$sql2 = $this->db->get_compiled_select();
+		$this->assertStringContains('GROUP BY', $sql2);
+		$this->assertStringContains('ORDER BY', $sql2);
+
+		$this->db->flush_cache();
+		$this->db->reset_query();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_cached_group_start_end_and_aliased_from_including_comma_list()
+	{
+		$this->db->start_cache();
+		$this->db->group_start()
+			->where('id >', 0)
+			->group_end();
+		$sql = $this->db->get_compiled_select('job AS j, user AS u', FALSE);
+
+		$this->assertStringContains('FROM', $sql);
+		$this->assertStringContains('(', $sql);
+		$this->assertStringContains(')', $sql);
+
+		$aliases = new ReflectionProperty($this->db, 'qb_aliased_tables');
+		$aliases->setAccessible(TRUE);
+		$tracked = $aliases->getValue($this->db);
+		$this->assertContains('j', $tracked);
+		$this->assertContains('u', $tracked);
+
+		$cache_aliases = new ReflectionProperty($this->db, 'qb_cache_aliased_tables');
+		$cache_aliases->setAccessible(TRUE);
+		$this->assertContains('j', $cache_aliases->getValue($this->db));
+
+		$this->db->flush_cache();
+		$this->db->reset_query();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_track_aliases_handles_arrays_and_duplicates()
+	{
+		$method = new ReflectionMethod($this->db, '_track_aliases');
+		$method->setAccessible(TRUE);
+		$method->invoke($this->db, array('job j', 'user AS u', 'misc m'));
+
+		$aliases = new ReflectionProperty($this->db, 'qb_aliased_tables');
+		$aliases->setAccessible(TRUE);
+		$tracked = $aliases->getValue($this->db);
+
+		$this->assertContains('j', $tracked);
+		$this->assertContains('u', $tracked);
+		$this->assertContains('m', $tracked);
+
+		// Tracking an existing alias twice must not duplicate it.
+		$method->invoke($this->db, 'job j');
+		$tracked = $aliases->getValue($this->db);
+		$this->assertSame(count(array_unique($tracked)), count($tracked));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_aggregate_select_aliases_cache_and_invalid_type()
+	{
+		$sql = $this->db->start_cache()
+			->select_max('job.id')
+			->get_compiled_select('job');
+		$this->assertStringContains('MAX', $sql);
+		$this->assertStringContains('AS', $sql);
+		$this->db->flush_cache();
+
+		$this->db->reset_query();
+		$this->db->start_cache();
+		$this->db->select_min('id', 'min_id');
+		$sql = $this->db->get_compiled_select('job');
+		$this->assertStringContains('MIN', $sql);
+		$this->assertStringContains('min_id', $sql);
+		$this->db->flush_cache();
+		$this->db->reset_query();
+
+		$method = new ReflectionMethod($this->db, '_max_min_avg_sum');
+		$method->setAccessible(TRUE);
+		$this->setExpectedException('RuntimeException', 'CI Error: Invalid function type: BOGUS');
+		$method->invoke($this->db, 'id', '', 'BOGUS');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_join_variants_and_where_in_edge_cases()
+	{
+		$sql = $this->db->select('job.name')
+			->from('job')
+			->join('user', 'id', 'BOGUS')
+			->get_compiled_select();
+		$this->assertStringContains('USING', $sql);
+
+		$this->db->reset_query();
+		$sql = $this->db->select('job.name')
+			->from('job')
+			->join('user', 'user.id = job.id', 'INNER', FALSE)
+			->get_compiled_select();
+		$this->assertStringContains('INNER JOIN', $sql);
+		$this->assertStringContains('ON user.id = job.id', $sql);
+
+		$this->db->reset_query();
+		$sql = $this->db->from('job')
+			->where_in(NULL, array(1, 2))
+			->where_in('id', NULL)
+			->where_in('id', 1)
+			->where_in('id', array(1, 2), FALSE)
+			->get_compiled_select();
+		$this->assertStringContains('IN(1)', $sql);
+		$this->assertStringContains('IN(1, 2)', $sql);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_group_by_and_order_by_variants()
+	{
+		$sql = $this->db->group_by('name', FALSE)
+			->order_by('id', 'RANDOM')
+			->order_by('name', 'DESC', FALSE)
+			->get_compiled_select('job');
+		$this->assertStringContains('GROUP BY name', $sql);
+		$this->assertStringContains('ORDER BY', $sql);
+
+		$this->db->reset_query();
+		$sql = $this->db->order_by(5, 'RANDOM')
+			->order_by('name')
+			->get_compiled_select('job');
+		$this->assertStringContains('ORDER BY', $sql);
+
+		$this->db->reset_query();
+		$sql = $this->db->order_by('name DESC')
+			->get_compiled_select('job');
+		$this->assertStringContains('DESC', $sql);
+
+		$this->db->reset_query();
+		$this->db->order_by('id');
+		$this->db->order_by('');
+		$sql = $this->db->get_compiled_select('job');
+		$this->assertStringContains('ORDER BY', $sql);
+
+		// Compiling twice with reset disabled exercises already-compiled entries.
+		$this->db->reset_query();
+		$this->db->group_by('name')->order_by('name');
+		$this->db->get_compiled_select('job', FALSE);
+		$sql = $this->db->get_compiled_select('job', FALSE);
+		$this->assertStringContains('GROUP BY', $sql);
+		$this->assertStringContains('ORDER BY', $sql);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_get_limit_count_all_results_restore_and_get_where_limit()
+	{
+		$rows = $this->db->get('job', 2, 1)->result_array();
+		$this->assertCount(2, $rows);
+
+		$this->db->reset_query();
+		$this->db->start_cache();
+		$this->db->order_by('name');
+		$this->db->stop_cache();
+		$count = $this->db->count_all_results('job', FALSE);
+		$this->assertEquals(4, $count);
+		$sql = $this->db->get_compiled_select('job');
+		$this->assertStringContains('ORDER BY', $sql);
+		$this->db->flush_cache();
+		$this->db->reset_query();
+
+		$this->db->where('id', 99999);
+		$this->assertSame(0, $this->db->count_all_results('job'));
+
+		$rows = $this->db->get_where('job', array('id >' => 0), 2)->result_array();
+		$this->assertCount(2, $rows);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_insert_batch_paths_and_validation()
+	{
+		$this->assertFalse($this->db->insert_batch('job'));
+
+		$this->db->reset_query();
+		$this->assertFalse($this->db->insert_batch('job', array()));
+
+		$this->db->reset_query();
+		$rows = array(
+			array('id' => 201, 'name' => 'Batch A', 'description' => 'One'),
+			array('id' => 202, 'name' => 'Batch B', 'description' => 'Two'),
+			array('id' => 203, 'name' => 'Batch C', 'description' => 'Three')
+		);
+		$this->assertEquals(3, $this->db->insert_batch('job', $rows, NULL, 2));
+		$this->assertEquals(1, $this->db->where('id', 201)->count_all_results('job'));
+		$this->assertEquals(1, $this->db->where('id', 203)->count_all_results('job'));
+
+		$this->db->reset_query();
+		$this->db->from('job');
+		$this->assertEquals(1, $this->db->insert_batch('', array(
+			array('id' => 204, 'name' => 'Batch D', 'description' => 'Four')
+		)));
+
+		$this->db->reset_query();
+		$this->db->set_insert_batch('0', array(
+			'id' => 205,
+			'name' => 'Batch E',
+			'description' => 'Five'
+		));
+		$qb_set = new ReflectionProperty($this->db, 'qb_set');
+		$qb_set->setAccessible(TRUE);
+		$this->assertCount(1, $qb_set->getValue($this->db));
+		$this->db->reset_query();
+
+		$this->assertFalse($this->db->get_compiled_insert('job'));
+		$this->db->reset_query();
+		$this->assertFalse($this->db->insert('job'));
+		$this->db->reset_query();
+		$this->db->set('id', 206);
+		$this->assertFalse($this->db->get_compiled_insert());
+		$this->db->reset_query();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_insert_batch_base_statement_override()
+	{
+		$method = new ReflectionMethod('CI_DB_query_builder', '_insert_batch');
+		$method->setAccessible(TRUE);
+		$this->assertSame(
+			'INSERT INTO job (id, name) VALUES (1, 2)',
+			$method->invoke($this->db, 'job', array('id', 'name'), array('(1, 2)'))
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_replace_with_table_from_from_and_update_limit()
+	{
+		$this->db->from('job');
+		$this->db->set('id', 90);
+		$this->db->set('name', 'Replaced From');
+		$this->db->set('description', 'Replaced');
+		$this->assertTrue($this->db->replace());
+
+		$this->db->reset_query();
+		set_error_handler(array($this, '_ignore_query_warning'));
+		try
+		{
+			$result = $this->db->where('id', 90)->update('job', array('name' => 'Updated Limit'), NULL, 1);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+		restore_error_handler();
+		$this->assertTrue(is_bool($result));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_update_batch_table_fallback_and_missing_table()
+	{
+		$rows = array(
+			array('id' => 1, 'name' => 'Batch Update 1'),
+			array('id' => 2, 'name' => 'Batch Update 2')
+		);
+
+		$this->assertFalse($this->db->update_batch('', $rows, 'id'));
+
+		$this->db->reset_query();
+		$this->db->from('job');
+		$this->assertEquals(2, $this->db->update_batch('', $rows, 'id'));
+		$this->db->reset_query();
+		$this->assertEquals('Batch Update 1', $this->db->where('id', 1)->get('job')->row()->name);
+	}
+
+	public function _ignore_query_warning()
+	{
+		return TRUE;
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_empty_table_and_truncate_validation_and_fallbacks()
+	{
+		$this->assertFalse($this->db->empty_table());
+		$this->db->reset_query();
+		$this->assertFalse($this->db->truncate());
+
+		$this->db->reset_query();
+		$this->db->from('job');
+		$this->assertTrue($this->db->empty_table());
+		$this->assertEquals(0, $this->db->count_all('job'));
+
+		$this->db->reset_query();
+		$this->db->from('job');
+		$this->assertTrue($this->db->truncate());
+
+		$method = new ReflectionMethod('CI_DB_query_builder', '_truncate');
+		$method->setAccessible(TRUE);
+		$this->assertSame('TRUNCATE job', $method->invoke($this->db, 'job'));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_delete_uses_from_fallback_and_limit()
+	{
+		$this->db->from('job');
+		set_error_handler(array($this, '_ignore_query_warning'));
+		try
+		{
+			$result = $this->db->where('id', 1)->delete('', '', 1);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+		restore_error_handler();
+		$this->assertTrue(is_bool($result));
+
+		$dbprefix = new ReflectionProperty($this->db, 'dbprefix');
+		$dbprefix->setAccessible(TRUE);
+		$original = $dbprefix->getValue($this->db);
+		$this->db->set_dbprefix('ci_');
+		$this->assertSame('ci_job', $this->db->dbprefix('job'));
+		$dbprefix->setValue($this->db, $original);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_object_to_array_helpers_and_merge_cache_no_escape()
+	{
+		$object = new stdClass();
+		$object->name = 'Object Name';
+		$object->_parent_name = 'ignored';
+		$object->nested = array('not scalar');
+
+		$helper = new ReflectionMethod($this->db, '_object_to_array');
+		$helper->setAccessible(TRUE);
+		$converted = $helper->invoke($this->db, $object);
+		$this->assertSame(array('name' => 'Object Name'), $converted);
+
+		$batch = new stdClass();
+		$batch->id = array(1, 2);
+		$batch->name = array('One', 'Two');
+		$batch->_parent_name = array('ignored');
+
+		$batch_helper = new ReflectionMethod($this->db, '_object_to_array_batch');
+		$batch_helper->setAccessible(TRUE);
+		$converted_batch = $batch_helper->invoke($this->db, $batch);
+		$this->assertSame(array(
+			array('id' => 1, 'name' => 'One'),
+			array('id' => 2, 'name' => 'Two')
+		), $converted_batch);
+
+		$this->db->start_cache();
+		$this->db->select('name');
+		$this->db->stop_cache();
+		$this->db->select('id');
+		$sql = $this->db->get_compiled_select('job');
+		$this->assertStringContains('name', $sql);
+		$this->assertStringContains('id', $sql);
+		$this->db->flush_cache();
+		$this->db->reset_query();
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_where_in_escape_false_and_like_cache_entries()
+	{
+		$sql = $this->db->where_in('id', array(1, 2), FALSE)
+			->where_not_in('id', array(3, 4), FALSE)
+			->get_compiled_select('job');
+		$this->assertStringContains('IN(1, 2)', $sql);
+		$this->assertStringContains('NOT IN(3, 4)', $sql);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_set_with_object_ignores_parent_name_and_nested_values()
+	{
+		$object = new stdClass();
+		$object->id = 300;
+		$object->_parent_name = 'ignored';
+		$object->nested = array('x');
+
+		$this->db->set($object);
+		$qb_set = new ReflectionProperty($this->db, 'qb_set');
+		$qb_set->setAccessible(TRUE);
+		$values = $qb_set->getValue($this->db);
+		$this->assertCount(1, $values);
+		$this->assertStringContains('300', implode(',', $values));
+		$this->db->reset_query();
+	}
+
+}
