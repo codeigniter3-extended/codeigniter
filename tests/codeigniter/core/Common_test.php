@@ -76,6 +76,26 @@ class Common_test extends CI_TestCase {
 		$this->assertEquals($removed_string, remove_invisible_characters($raw_string));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_remove_invisible_characters_handles_null()
+	{
+		$errors = array();
+
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		$result = remove_invisible_characters(NULL);
+
+		restore_error_handler();
+
+		$this->assertSame('', $result);
+		$this->assertSame(array(), $errors);
+	}
+
 	// ------------------------------------------------------------------------
 
 	public function test_set_status_header_additional_codes()
