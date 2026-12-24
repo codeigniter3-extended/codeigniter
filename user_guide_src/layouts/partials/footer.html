@@ -1,0 +1,23 @@
+<footer>
+  {{- if or .Params.next .Params.prev }}
+  <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+    {{- with .Params.next }}
+    <a href="{{ relURL .url }}" class="btn btn-neutral float-right" title="{{ .title }}">Next <span class="fa fa-arrow-circle-right"></span></a>
+    {{- end }}
+    {{- with .Params.prev }}
+    <a href="{{ relURL .url }}" class="btn btn-neutral" title="{{ .title }}"><span class="fa fa-arrow-circle-left"></span> Previous</a>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+      &copy; Copyright {{ site.Params.copyright }}.
+      Last updated on {{ now.Format "Jan 02, 2006" }}.
+    </p>
+  </div>
+
+  Built with <a href="https://gohugo.io/">Hugo</a> using the <a href="https://github.com/readthedocs/sphinx_rtd_theme">Read the Docs theme</a>.
+</footer>

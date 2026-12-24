@@ -1,0 +1,21 @@
+{{- $current := strings.TrimPrefix "/" .RelPermalink -}}
+<ul>
+{{- range hugo.Data.navigation }}
+  {{- $active := eq .url $current -}}
+  {{- $childActive := false -}}
+  {{- range .children -}}
+    {{- if eq .url $current -}}{{- $childActive = true -}}{{- end -}}
+  {{- end -}}
+  {{- $sectionActive := or $active $childActive -}}
+  <li class="toctree-l1{{ if $sectionActive }} current{{ end }}"><a class="reference internal{{ if $active }} current{{ end }}" href="{{ relURL .url }}">{{ .title }}</a>
+  {{- with .children }}
+    <ul{{ if $sectionActive }} class="current"{{ end }}>
+    {{- range . }}
+      {{- $isCurrent := eq .url $current }}
+      <li class="toctree-l2{{ if $isCurrent }} current{{ end }}"><a class="reference internal{{ if $isCurrent }} current{{ end }}" href="{{ relURL .url }}">{{ .title }}</a></li>
+    {{- end }}
+    </ul>
+  {{- end }}
+  </li>
+{{- end }}
+</ul>

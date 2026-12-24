@@ -1,0 +1,53 @@
+---
+title: "Upgrading from 3.1.14 to 3.1.15"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading From a Previous Version"
+  url: "installation/upgrading.html"
+next:
+  title: "Upgrading from 3.1.13 to 3.1.14"
+  url: "installation/upgrade_3114.html"
+---
+<div class="section" id="upgrading-from-3-1-14-to-3-1-15">
+<h1>Upgrading from 3.1.14 to 3.1.15<a class="headerlink" href="#upgrading-from-3-1-14-to-3-1-15" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+<p>No configuration files require updates in this release.
+The bug fixes affect only files inside <em>system/</em>.</p>
+</div>
+<div class="section" id="html-error-pages">
+<h2>HTML error pages<a class="headerlink" href="#html-error-pages" title="Permalink to this headline">¶</a></h2>
+<p><a class="reference internal" href="../general/errors.html"><span class="doc">Error Handling</span></a> now HTML-escapes error headings and
+messages before displaying them in web error pages. Pass plain text to
+<code class="docutils literal"><span class="pre">show_error()</span></code>; if you intentionally include HTML markup in a custom error
+message or custom error view, escape or format it after receiving the message.</p>
+</div>
+<div class="section" id="query-builder-get-limit-behavior">
+<h2>Query Builder <code class="docutils literal"><span class="pre">get()</span></code> limit behavior<a class="headerlink" href="#query-builder-get-limit-behavior" title="Permalink to this headline">¶</a></h2>
+<p><a class="reference internal" href="../database/query_builder.html"><span class="doc">Query Builder</span></a> method <code class="docutils literal"><span class="pre">get()</span></code> now applies
+an explicitly passed limit of <code class="docutils literal"><span class="pre">0</span></code> in the same way as <code class="docutils literal"><span class="pre">limit(0)</span></code>, so
+<code class="docutils literal"><span class="pre">$this-&gt;db-&gt;get('table',</span> <span class="pre">0)</span></code> returns no rows instead of all rows. Omit the
+limit or pass <code class="docutils literal"><span class="pre">NULL</span></code> to retrieve all rows.</p>
+</div>
+<div class="section" id="sqlsrv-decimal-and-money-values">
+<h2>SQLSRV decimal and money values<a class="headerlink" href="#sqlsrv-decimal-and-money-values" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../database/db_driver_reference.html"><span class="doc">Database Driver</span></a> <code class="docutils literal"><span class="pre">sqlsrv</span></code> and
+<code class="docutils literal"><span class="pre">pdo/sqlsrv</span></code> drivers now enable the SQLSRV <code class="docutils literal"><span class="pre">FormatDecimals</span></code> connection
+option and the <code class="docutils literal"><span class="pre">PDO::SQLSRV_ATTR_FORMAT_DECIMALS</span></code> attribute when Microsoft
+Drivers for PHP for SQL Server 5.6.0 or newer is installed. Fetched <code class="docutils literal"><span class="pre">DECIMAL</span></code>
+and <code class="docutils literal"><span class="pre">MONEY</span></code> values smaller than 1 are now returned with a leading zero (for
+example, <code class="docutils literal"><span class="pre">0.50</span></code> instead of <code class="docutils literal"><span class="pre">.50</span></code>). Older SQLSRV versions are unaffected.</p>
+</div>
+</div>

@@ -27,7 +27,7 @@ Changelog and New Features
 **************************
 
 You can find a list of all changes for each release in the `user guide
-change log <user_guide_src/source/changelog.rst>`_.
+change log <user_guide_src/content/changelog.html>`_.
 
 *******************
 Server Requirements
@@ -43,7 +43,7 @@ issues, as well as missing features.
 Installation
 ************
 
-Please see the `installation section <user_guide_src/source/installation/index.rst>`_
+Please see the `installation section <user_guide_src/content/installation/_index.html>`_
 of the User Guide in this repository.
 
 *******
@@ -59,9 +59,9 @@ Resources
 -  `Repository <https://github.com/codeigniter3-extended/codeigniter>`_
 -  `Releases <https://github.com/codeigniter3-extended/codeigniter/releases>`_
 -  `Issue Tracker <https://github.com/codeigniter3-extended/codeigniter/issues>`_
--  `User Guide Source <user_guide_src/source/index.rst>`_
--  `Changelog <user_guide_src/source/changelog.rst>`_
--  `Contributing Guide <user_guide_src/source/contributing/index.rst>`_
+-  `User Guide Source <user_guide_src/content/_index.html>`_
+-  `Changelog <user_guide_src/content/changelog.html>`_
+-  `Contributing Guide <user_guide_src/content/contributing/_index.html>`_
 
 Report security issues via the `issue tracker
 <https://github.com/codeigniter3-extended/codeigniter/issues>`_. Thank you.

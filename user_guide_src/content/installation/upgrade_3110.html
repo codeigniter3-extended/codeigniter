@@ -1,0 +1,36 @@
+---
+title: "Upgrading from 3.1.9 to 3.1.10"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading from 3.1.10 to 3.1.11"
+  url: "installation/upgrade_3111.html"
+next:
+  title: "Upgrading from 3.1.8 to 3.1.9"
+  url: "installation/upgrade_319.html"
+---
+<div class="section" id="upgrading-from-3-1-9-to-3-1-10">
+<h1>Upgrading from 3.1.9 to 3.1.10<a class="headerlink" href="#upgrading-from-3-1-9-to-3-1-10" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+</div>
+<div class="section" id="step-2-check-for-calls-to-is-countable">
+<h2>Step 2: Check for calls to is_countable()<a class="headerlink" href="#step-2-check-for-calls-to-is-countable" title="Permalink to this headline">¶</a></h2>
+<p>PHP 7.3 introduces a native <a class="reference external" href="https://secure.php.net/is_countable">is_countable()</a>
+function, which creates a name collision with the <code class="docutils literal"><span class="pre">is_countable()</span></code> function
+we’ve had in our <a class="reference internal" href="../helpers/inflector_helper.html"><span class="doc">Inflector Helpers</span></a>.</p>
+<p>If you’ve been using the helper function in question, you should now rename
+the calls to it to <a class="reference internal" href="../helpers/inflector_helper.html#word_is_countable" title="word_is_countable"><code class="xref php php-func docutils literal"><span class="pre">word_is_countable()</span></code></a>.</p>
+</div>
+</div>

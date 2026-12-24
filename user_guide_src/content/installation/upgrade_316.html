@@ -1,0 +1,42 @@
+---
+title: "Upgrading from 3.1.5 to 3.1.6"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading from 3.1.6 to 3.1.7"
+  url: "installation/upgrade_317.html"
+next:
+  title: "Upgrading from 3.1.4 to 3.1.5"
+  url: "installation/upgrade_315.html"
+---
+<div class="section" id="upgrading-from-3-1-5-to-3-1-6">
+<h1>Upgrading from 3.1.5 to 3.1.6<a class="headerlink" href="#upgrading-from-3-1-5-to-3-1-6" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+</div>
+<div class="section" id="step-2-remove-usage-of-the-apc-cache-driver-deprecation">
+<h2>Step 2: Remove usage of the APC Cache driver (deprecation)<a class="headerlink" href="#step-2-remove-usage-of-the-apc-cache-driver-deprecation" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../libraries/caching.html"><span class="doc">Cache Library</span></a> APC driver is now
+deprecated, as the APC extension is effectively dead, as explained in its
+<a class="reference external" href="https://secure.php.net/manual/en/intro.apc.php">PHP Manual page</a>.</p>
+<p>If your application happens to be using it, you can switch to another
+cache driver, as APC support will be removed in a future CodeIgniter
+version.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">The driver is still available, but you’re strongly encouraged
+to remove its usage sooner rather than later.</p>
+</div>
+</div>
+</div>

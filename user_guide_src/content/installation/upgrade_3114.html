@@ -1,0 +1,89 @@
+---
+title: "Upgrading from 3.1.13 to 3.1.14"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading from 3.1.14 to 3.1.15"
+  url: "installation/upgrade_3115.html"
+next:
+  title: "Upgrading from 3.1.12 to 3.1.13"
+  url: "installation/upgrade_3113.html"
+---
+<div class="section" id="upgrading-from-3-1-13-to-3-1-14">
+<h1>Upgrading from 3.1.13 to 3.1.14<a class="headerlink" href="#upgrading-from-3-1-13-to-3-1-14" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+</div>
+<div class="section" id="step-2-replace-config-user-agents-php">
+<h2>Step 2: Replace config/user_agents.php<a class="headerlink" href="#step-2-replace-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
+<p>This config file has received an update to add Vivaldi browser
+detection. Please copy it to <em>application/config/user_agents.php</em>.</p>
+</div>
+<div class="section" id="step-3-check-get-dir-file-info-results">
+<h2>Step 3: Check get_dir_file_info() results<a class="headerlink" href="#step-3-check-get-dir-file-info-results" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../helpers/file_helper.html"><span class="doc">File Helper</span></a> function
+<a class="reference internal" href="../helpers/file_helper.html#get_dir_file_info" title="get_dir_file_info"><code class="xref php php-func docutils literal"><span class="pre">get_dir_file_info()</span></code></a> now returns a numerically indexed array
+instead of an array keyed by filename, avoiding collisions when two files
+have the same name. Each item contains the file information and a
+<code class="docutils literal"><span class="pre">relative_path</span></code> key. Update any code that accessed entries by filename
+key directly.</p>
+</div>
+<div class="section" id="step-4-check-output-library-display-calls">
+<h2>Step 4: Check Output Library _display() calls<a class="headerlink" href="#step-4-check-output-library-display-calls" title="Permalink to this headline">¶</a></h2>
+<p>The default value of the <code class="docutils literal"><span class="pre">$output</span></code> parameter of
+<a class="reference internal" href="../libraries/output.html"><span class="doc">Output Library</span></a> method <code class="docutils literal"><span class="pre">_display()</span></code> changed
+from an empty string to <code class="docutils literal"><span class="pre">NULL</span></code>. Calling <code class="docutils literal"><span class="pre">_display()</span></code> without an
+argument (or with <code class="docutils literal"><span class="pre">NULL</span></code>) still displays the final output, but passing
+an empty string now explicitly overrides the output with an empty string.
+If you called <code class="docutils literal"><span class="pre">_display('')</span></code> to display the final output, omit the
+argument or pass <code class="docutils literal"><span class="pre">NULL</span></code> instead.</p>
+</div>
+<div class="section" id="step-5-check-uri-handling-for-cli-requests">
+<h2>Step 5: Check URI handling for CLI requests<a class="headerlink" href="#step-5-check-uri-handling-for-cli-requests" title="Permalink to this headline">¶</a></h2>
+<p>When running from the CLI, the <a class="reference internal" href="../libraries/uri.html"><span class="doc">URI Library</span></a> now
+ignores the <code class="docutils literal"><span class="pre">$config['url_suffix']</span></code> and <code class="docutils literal"><span class="pre">$config['permitted_uri_chars']</span></code>
+settings. Review your CLI code if it relied on either setting.</p>
+</div>
+<div class="section" id="step-6-check-table-captions-after-clear">
+<h2>Step 6: Check table captions after clear()<a class="headerlink" href="#step-6-check-table-captions-after-clear" title="Permalink to this headline">¶</a></h2>
+<p><a class="reference internal" href="../libraries/table.html"><span class="doc">Table Library</span></a> method <code class="docutils literal"><span class="pre">clear()</span></code> now also
+resets the table caption. If you reuse a caption across tables, call
+<code class="docutils literal"><span class="pre">set_caption()</span></code> again after <code class="docutils literal"><span class="pre">clear()</span></code>.</p>
+</div>
+<div class="section" id="step-7-check-zip-archives-built-with-read-dir">
+<h2>Step 7: Check ZIP archives built with read_dir()<a class="headerlink" href="#step-7-check-zip-archives-built-with-read-dir" title="Permalink to this headline">¶</a></h2>
+<p><a class="reference internal" href="../libraries/zip.html"><span class="doc">Zip Library</span></a> method <code class="docutils literal"><span class="pre">read_dir()</span></code> now includes
+hidden (dot-prefixed) files. If you do not want these files in your
+archives, remove them from the source directory before calling
+<code class="docutils literal"><span class="pre">read_dir()</span></code>.</p>
+</div>
+<div class="section" id="step-8-verify-models-extend-ci-model">
+<h2>Step 8: Verify models extend CI_Model<a class="headerlink" href="#step-8-verify-models-extend-ci-model" title="Permalink to this headline">¶</a></h2>
+<p><a class="reference internal" href="../libraries/loader.html"><span class="doc">Loader</span></a> method <code class="docutils literal"><span class="pre">model()</span></code> now always checks
+that the loaded class extends <code class="docutils literal"><span class="pre">CI_Model</span></code>, including when the class was
+already loaded, and throws a <code class="docutils literal"><span class="pre">RuntimeException</span></code> otherwise. Make sure all
+models extend <code class="docutils literal"><span class="pre">CI_Model</span></code>.</p>
+</div>
+<div class="section" id="step-9-check-database-date-time-defaults-and-identifier-escaping">
+<h2>Step 9: Check database date/time defaults and identifier escaping<a class="headerlink" href="#step-9-check-database-date-time-defaults-and-identifier-escaping" title="Permalink to this headline">¶</a></h2>
+<p>In <a class="reference internal" href="../database/forge.html"><span class="doc">Database Forge</span></a>, default values for date/time
+fields that contain <code class="docutils literal"><span class="pre">date</span></code> or <code class="docutils literal"><span class="pre">time</span></code> (such as <code class="docutils literal"><span class="pre">CURRENT_TIMESTAMP</span></code>)
+are now used as-is instead of being quoted. Other field types and values
+continue to be escaped normally.</p>
+<p>The <a class="reference internal" href="../database/db_driver_reference.html"><span class="doc">Database Driver</span></a> method
+<code class="docutils literal"><span class="pre">escape_identifiers()</span></code> now accepts a <code class="docutils literal"><span class="pre">$split</span></code> parameter, and
+<a class="reference internal" href="../database/query_builder.html"><span class="doc">Query Builder</span></a> now allows dots in aliases
+(for example <code class="docutils literal"><span class="pre">field</span> <span class="pre">AS</span> <span class="pre">alias.name</span></code>).</p>
+</div>
+</div>

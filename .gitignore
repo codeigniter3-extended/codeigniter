@@ -12,9 +12,8 @@ composer.lock
 tests/mocks/database/ci_test.sqlite
 
 user_guide_src/build/*
-user_guide_src/cilexer/build/*
-user_guide_src/cilexer/dist/*
-user_guide_src/cilexer/pycilexer.egg-info/*
+user_guide_src/.hugo_build.lock
+user_guide_src/resources/_gen/*
 /vendor/
 
 # IDE Files

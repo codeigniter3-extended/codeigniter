@@ -1,0 +1,26 @@
+baseURL = "/"
+title = "CodeIgniter User Guide"
+uglyURLs = true
+relativeURLs = true
+disablePathToLower = true
+disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
+
+[params]
+version = "3.2.0-dev"
+copyright = "2019 - 2022, CodeIgniter Foundation"
+
+[security]
+# The user guide pages are converted HTML content files.
+allowContent = ["^text/html$"]
+
+[mediaTypes."application/javascript"]
+suffixes = ["js"]
+
+[outputFormats.SearchIndex]
+mediaType = "application/javascript"
+baseName = "searchindex"
+isPlainText = true
+notAlternative = true
+
+[outputs]
+home = ["HTML", "SearchIndex"]
