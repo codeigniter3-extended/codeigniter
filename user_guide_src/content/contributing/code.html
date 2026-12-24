@@ -1,0 +1,49 @@
+---
+title: "Contributing Code"
+breadcrumbs:
+  - title: "Contributing to CodeIgniter Extended"
+    url: "contributing/index.html"
+prev:
+  title: "Tips for a Good Issue Report"
+  url: "contributing/tips.html"
+next:
+  title: "Writing CodeIgniter Extended Documentation"
+  url: "documentation/index.html"
+---
+<div class="section" id="contributing-code">
+<h1>Contributing Code<a class="headerlink" href="#contributing-code" title="Permalink to this headline">¶</a></h1>
+<p>To contribute a code patch, fork the
+<a class="reference external" href="https://github.com/codeigniter3-extended/codeigniter">CodeIgniter Extended repository</a>
+on GitHub and create a new branch in your fork for the change you want to submit.
+Commit your work to that branch, push it to your fork, and open a pull request
+against the repository. Keep the branch focused on one patch so it is easier to
+review and merge.</p>
+<div class="section" id="php-style">
+<h2>PHP Style<a class="headerlink" href="#php-style" title="Permalink to this headline">¶</a></h2>
+<p>All code should follow the <a class="reference internal" href="../general/styleguide.html"><span class="doc">Style Guide</span></a>, which uses
+the <a class="reference external" href="https://en.wikipedia.org/wiki/Indent_style#Allman_style">Allman indent style</a>, underscores in names, and
+readable operators. Match the formatting of the existing code so changes stay
+consistent and easy to read.</p>
+</div>
+<div class="section" id="documentation">
+<h2>Documentation<a class="headerlink" href="#documentation" title="Permalink to this headline">¶</a></h2>
+<p>If your change affects behavior, configuration, or public APIs, update the
+user guide under <code class="docutils literal"><span class="pre">user_guide_src/content/</span></code> and add an entry to the
+changelog where appropriate. Keep PHPDoc blocks accurate. See
+<a class="reference internal" href="../documentation/index.html"><span class="doc">Writing CodeIgniter Extended Documentation</span></a>
+for details.</p>
+</div>
+<div class="section" id="compatibility">
+<h2>Compatibility<a class="headerlink" href="#compatibility" title="Permalink to this headline">¶</a></h2>
+<p>CodeIgniter Extended requires PHP 5.3.7 or newer, and PHP 5.6 or newer is
+recommended. New code must remain compatible with PHP 5.3.7; when using
+features from newer PHP versions, include an appropriate fallback or version
+check.</p>
+</div>
+<div class="section" id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Permalink to this headline">¶</a></h2>
+<p>Before opening a pull request, run the relevant test suite under
+<code class="docutils literal"><span class="pre">tests/</span></code> with PHPUnit and make sure existing tests still pass. When fixing
+a bug, include a regression test if possible.</p>
+</div>
+</div>

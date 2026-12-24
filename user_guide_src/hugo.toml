@@ -1,5 +1,5 @@
 baseURL = "/"
-title = "CodeIgniter User Guide"
+title = "CodeIgniter Extended User Guide"
 uglyURLs = true
 relativeURLs = true
 disablePathToLower = true
