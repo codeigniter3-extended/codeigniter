@@ -5,31 +5,42 @@
     {{- $crumbUrls = $crumbUrls | append .url -}}
   {{- end -}}
 {{- end -}}
-<ul>
+{{- $ulOpen := false -}}
+{{- $afterSeparator := false -}}
 {{- range hugo.Data.navigation }}
   {{- if .separator }}
-  <li class="toctree-separator" role="separator"></li>
+    {{- if $ulOpen }}</ul>{{ end }}
+    <ul>
+    <li class="toctree-separator" role="separator"></li>
+    {{- $ulOpen = true -}}
+    {{- $afterSeparator = true -}}
   {{- else }}
-  {{- $item := . -}}
-  {{- $active := false -}}
-  {{- if $item.url -}}
-    {{- $active = or (eq $item.url $current) (in $crumbUrls $item.url) -}}
-  {{- end -}}
-  {{- $childActive := false -}}
-  {{- range $item.children -}}
-    {{- if or (eq .url $current) (in $crumbUrls .url) -}}{{- $childActive = true -}}{{- end -}}
-  {{- end -}}
-  {{- $sectionActive := or $active $childActive -}}
-  <li class="toctree-l1{{ if $sectionActive }} current{{ end }}"><a class="reference internal{{ if $active }} current{{ end }}" href="{{ relURL $item.url }}">{{ $item.title }}</a>
-  {{- with $item.children }}
-    <ul{{ if $sectionActive }} class="current"{{ end }}>
-    {{- range . }}
-      {{- $isCurrent := or (eq .url $current) (in $crumbUrls .url) }}
-      <li class="toctree-l2{{ if $isCurrent }} current{{ end }}"><a class="reference internal{{ if $isCurrent }} current{{ end }}" href="{{ relURL .url }}">{{ .title }}</a></li>
+    {{- if not $afterSeparator }}
+      {{- if $ulOpen }}</ul>{{ end }}
+      <ul>
+      {{- $ulOpen = true -}}
     {{- end }}
-    </ul>
-  {{- end }}
-  </li>
+    {{- $afterSeparator = false -}}
+    {{- $item := . -}}
+    {{- $active := false -}}
+    {{- if $item.url -}}
+      {{- $active = or (eq $item.url $current) (in $crumbUrls $item.url) -}}
+    {{- end -}}
+    {{- $childActive := false -}}
+    {{- range $item.children -}}
+      {{- if or (eq .url $current) (in $crumbUrls .url) -}}{{- $childActive = true -}}{{- end -}}
+    {{- end -}}
+    {{- $sectionActive := or $active $childActive -}}
+    <li class="toctree-l1{{ if $sectionActive }} current{{ end }}"><a class="reference internal{{ if $active }} current{{ end }}" href="{{ relURL $item.url }}">{{ $item.title }}</a>
+    {{- with $item.children }}
+      <ul{{ if $sectionActive }} class="current"{{ end }}>
+      {{- range . }}
+        {{- $isCurrent := or (eq .url $current) (in $crumbUrls .url) }}
+        <li class="toctree-l2{{ if $isCurrent }} current{{ end }}"><a class="reference internal{{ if $isCurrent }} current{{ end }}" href="{{ relURL .url }}">{{ .title }}</a></li>
+      {{- end }}
+      </ul>
+    {{- end }}
+    </li>
   {{- end }}
 {{- end }}
-</ul>
+{{- if $ulOpen }}</ul>{{ end }}
