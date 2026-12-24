@@ -43,7 +43,7 @@ form, with enough detail to reproduce and assess the issue.
    on GitHub.
 2. Create a new branch in your fork for the change.
 3. Follow the [PHP Style Guide](user_guide_src/content/general/styleguide.html)
-   and remain compatible with PHP 5.3.7.
+   and remain compatible with PHP 5.3.7 through 8.1.
 4. Add or update tests under `tests/` and run them with PHPUnit before opening
    a pull request. Include a regression test when fixing a bug if possible.
 5. Commit and push your branch, then open a pull request. Keep the branch
