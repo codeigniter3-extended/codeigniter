@@ -43,9 +43,12 @@ GitHub
 
 `Git <http://git-scm.com/about>`_ is a distributed version control system.
 
-Public Git access is available at `GitHub <https://github.com/bcit-ci/CodeIgniter>`_.
+Public Git access is available at `GitHub <https://github.com/codeigniter3-extended/codeigniter>`_.
 Please note that while every effort is made to keep this code base
 functional, we cannot guarantee the functionality of code taken from
-the develop branch.
+the main branch.
 
-Beginning with version 2.0.3, stable versions are also available via `GitHub Releases <https://github.com/bcit-ci/CodeIgniter/releases>`_.
+Stable releases from the CodeIgniter 3 Extended project are available via
+`GitHub Releases <https://github.com/codeigniter3-extended/codeigniter/releases>`_.
+Older versions remain available from the `original CodeIgniter repository
+<https://github.com/bcit-ci/CodeIgniter>`_.

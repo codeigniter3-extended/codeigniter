@@ -3,7 +3,7 @@ Static pages
 ############
 
 **Note:** This tutorial assumes you've downloaded CodeIgniter and
-:doc:`installed the framework <../installation/index>` in your
+:doc:`installed the framework <../installation/instructions>` in your
 development environment.
 
 The first thing you're going to do is set up a **controller** to handle
