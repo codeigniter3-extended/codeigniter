@@ -7,7 +7,7 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
 
 [params]
 version = "3.2.0-dev"
-copyright = "2019 - 2022, CodeIgniter Foundation"
+copyright = "2019–2022 CodeIgniter Foundation. CodeIgniter Extended is a community-maintained fork of CodeIgniter 3"
 
 [security]
 # The user guide pages are converted HTML content files.
