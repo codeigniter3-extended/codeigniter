@@ -1,5 +1,12 @@
 - title: "Welcome to CodeIgniter"
   url: "general/welcome.html"
+- title: "Basic Info"
+  url: "general/requirements.html"
+  children:
+    - title: "Server Requirements"
+      url: "general/requirements.html"
+    - title: "Credits"
+      url: "general/credits.html"
 - title: "Installation"
   url: "installation/index.html"
   children:
@@ -238,3 +245,8 @@
       url: "helpers/url_helper.html"
     - title: "XML Helper"
       url: "helpers/xml_helper.html"
+- separator: true
+- title: "Change Log"
+  url: "changelog.html"
+- title: "License Agreement"
+  url: "license.html"
