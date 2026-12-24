@@ -74,7 +74,7 @@ jobs:
           rm -rf "${OUT}"
           mkdir -p "${OUT}/${PACKAGE}"
 
-          cp -a application system index.php license.txt readme.rst composer.json .gitignore .editorconfig "${OUT}/${PACKAGE}/"
+          cp -a application system index.php license.txt README.md composer.json .gitignore .editorconfig "${OUT}/${PACKAGE}/"
           cp -a user_guide_src/build/html "${OUT}/${PACKAGE}/user_guide"
           find "${OUT}/${PACKAGE}/application/cache" "${OUT}/${PACKAGE}/application/logs" \
             -type f ! -name index.html -delete
