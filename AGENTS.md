@@ -65,8 +65,14 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   matter. Navigation is configured in `user_guide_src/data/navigation.yaml`.
 - New pages need front matter, section wrappers with unique IDs, a navigation
   entry, and updated `prev`/`next` links on neighboring pages as appropriate.
-- When changing behavior, configuration, or public APIs, update the relevant
-  user guide pages and add a changelog entry where appropriate.
+- When changing production code (`system/`, `application/`, or other shipped
+  runtime files), update the relevant user guide pages, add an entry to
+  `user_guide_src/content/changelog.html`, and update the applicable upgrade
+  guide under `user_guide_src/content/installation/` (add a new
+  `upgrade_*.html` page and update `upgrading.html` plus neighboring `prev`/
+  `next` links when the change warrants upgrade notes).
+- Docs-only changes do not require changelog or upgrade entries unless they
+  affect documented behavior.
 - Preserve existing guide URLs and search behavior unless the task explicitly
   requires changing them.
 - Build the guide with Hugo (the workflows pin **0.173.0**):
@@ -75,6 +81,13 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
 hugo --source user_guide_src --destination user_guide_src/build/html --cleanDestinationDir
 ```
 
+- If `hugo` is not on `PATH`, use `/tmp/opencode/hugo/hugo` when that binary is
+  available in the workspace. Always write the build to
+  `user_guide_src/build/html` (matching the docs workflow), not a temporary
+  directory.
+- After any change (especially production code), rebuild the user guide
+  immediately so `user_guide_src/build/html` reflects the latest sources, and
+  verify the build succeeds.
 - Do not commit `user_guide_src/build/`.
 - The `Check User Guide` workflow verifies the Hugo build plus local links and
   anchors. Keep links valid and anchors present.
