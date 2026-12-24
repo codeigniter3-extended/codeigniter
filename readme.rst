@@ -62,9 +62,11 @@ Resources
 -  `User Guide Source <user_guide_src/content/_index.html>`_
 -  `Changelog <user_guide_src/content/changelog.html>`_
 -  `Contributing Guide <user_guide_src/content/contributing/_index.html>`_
+-  `Contributing <CONTRIBUTING.md>`_
 
-Report security issues via the `issue tracker
-<https://github.com/codeigniter3-extended/codeigniter/issues>`_. Thank you.
+Report security issues privately through GitHub's `Security Advisories
+<https://github.com/codeigniter3-extended/codeigniter/security/advisories/new>`_.
+Thank you.
 
 ***************
 Acknowledgement
