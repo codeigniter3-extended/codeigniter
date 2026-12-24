@@ -69,3 +69,12 @@ hugo --source user_guide_src --destination user_guide_src/build/html
 Alternatively, run `make html` from the `user_guide_src/` directory. See
 [Writing CodeIgniter Extended Documentation](user_guide_src/content/documentation/_index.html)
 for page structure, navigation registration, and markup conventions.
+
+## AI-Assisted Contributions
+
+Contributions prepared with the help of AI tools are welcome under the same
+standards as any other contribution. Contributors remain responsible for
+reviewing and understanding everything they submit, following project coding
+and compatibility conventions, and running relevant tests before opening a pull
+request. Do not submit unreviewed generated output. Coding agents should follow
+[AGENTS.md](AGENTS.md).
