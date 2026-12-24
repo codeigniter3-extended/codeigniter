@@ -40,6 +40,10 @@ emitted PHP 8.2 dynamic property deprecation warnings; they now declare
 are declared explicitly.</li>
 <li>Fixed a bug (CIE) - logging messages with microsecond timestamps
 triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>
+function <a class="reference internal" href="helpers/captcha_helper.html#create_captcha" title="create_captcha"><code class="xref php php-func docutils literal"><span class="pre">create_captcha()</span></code></a>
+passed float or numeric-string width and height values to GD and <code class="docutils literal"><span class="pre">mt_rand()</span></code>,
+triggering PHP 8.1+ implicit float-to-int deprecation warnings.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a>
 method <code class="docutils literal"><span class="pre">ruri_string()</span></code> passed a <code class="docutils literal"><span class="pre">NULL</span></code>
 directory from the <a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a> to

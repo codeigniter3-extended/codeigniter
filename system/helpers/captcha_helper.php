@@ -95,6 +95,10 @@ if ( ! function_exists('create_captcha'))
 			}
 		}
 
+		// Avoid PHP 8.1+ float-to-int deprecation warnings in GD and mt_rand()
+		$img_width = (int) $img_width;
+		$img_height = (int) $img_height;
+
 		if ( ! extension_loaded('gd'))
 		{
 			log_message('error', 'create_captcha(): GD extension is not loaded.');
@@ -244,7 +248,7 @@ if ( ! function_exists('create_captcha'))
 		$length	= strlen($word);
 		$angle	= ($length >= 6) ? mt_rand(-($length-6), ($length-6)) : 0;
 		$x_axis	= mt_rand(6, (int) ((360 / $length) - 16));
-		$y_axis = ($angle >= 0) ? mt_rand($img_height, $img_width) : mt_rand(6, $img_height);
+		$y_axis = ($angle >= 0) ? mt_rand((int) $img_height, (int) $img_width) : mt_rand(6, (int) $img_height);
 
 		// Create image
 		// PHP.net recommends imagecreatetruecolor(), but it isn't always available
@@ -319,7 +323,7 @@ if ( ! function_exists('create_captcha'))
 			}
 			else
 			{
-				$y = mt_rand((int) ($img_height / 2), (int) $img_height - 3);
+				$y = mt_rand((int) ($img_height / 2), (int) ($img_height - 3));
 				imagettftext($im, $font_size, $angle, $x, $y, $colors['text'], $font_path, $word[$i]);
 				$x += $font_size;
 			}

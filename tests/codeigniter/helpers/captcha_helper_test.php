@@ -247,4 +247,51 @@ class Captcha_helper_test extends CI_TestCase {
 			'pool' => str_repeat('a', 257)
 		)));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_captcha_normalizes_dimensions_without_deprecation()
+	{
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+		$data = array(
+			'word' => 'ABCD',
+			'img_path' => $img_path,
+			'img_url' => 'http://example.com/captcha/',
+			'img_width' => '150.5',
+			'img_height' => '30.5',
+			'font_path' => ''
+		);
+
+		if ( ! extension_loaded('gd'))
+		{
+			$this->assertFalse(create_captcha($data));
+			return;
+		}
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$result = create_captcha($data);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertTrue(is_array($result));
+		$this->assertStringContains('style="width: 150px; height: 30px;', $result['image']);
+		$this->assertFileExists($img_path.$result['filename']);
+
+		@unlink($img_path.$result['filename']);
+	}
 }
