@@ -3,6 +3,8 @@
 class Loader_extra_test extends CI_TestCase {
 
 	private $ci_obj;
+	private $load;
+	private $prefix;
 
 	public function set_up()
 	{

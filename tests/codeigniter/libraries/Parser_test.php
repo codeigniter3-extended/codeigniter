@@ -23,6 +23,8 @@ class Parser_test_Output {
 
 class Parser_test extends CI_TestCase {
 
+	protected $parser;
+
 	public function set_up()
 	{
 		$this->parser = new CI_Parser();

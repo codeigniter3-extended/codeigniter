@@ -2,6 +2,8 @@
 
 class Utf8_test extends CI_TestCase {
 
+	protected $utf8;
+
 	public function set_up()
 	{
 		$this->ci_set_config('charset', 'UTF-8');

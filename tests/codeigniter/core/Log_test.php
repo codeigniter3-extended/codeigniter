@@ -166,7 +166,14 @@ class Log_test extends CI_TestCase {
 			'log_file_permissions' => 0644
 		));
 		$log = new CI_Log();
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
 		$result = $log->write_log('info', 'Micro message');
+		restore_error_handler();
 
 		$file = $dir.'log-'.date('Y-m-d').'.php';
 		$contents = file_exists($file) ? file_get_contents($file) : '';
@@ -174,6 +181,7 @@ class Log_test extends CI_TestCase {
 		@rmdir($dir);
 
 		$this->assertTrue($result);
+		$this->assertSame(array(), $errors);
 		$this->assertSame(
 			1,
 			preg_match('/INFO - \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6} --> Micro message/', $contents)

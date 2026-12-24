@@ -19,8 +19,8 @@ Guidance for coding agents working on CodeIgniter 3 Extended (CIE).
 
 ## Compatibility
 
-- Supported PHP range: **5.3.7 through 8.1** (8.1 recommended). Do not claim or
-  assume support for PHP 8.2+ without testing and updating project docs/CI.
+- Supported PHP range: **5.3.7 through 8.2** (8.2 recommended). Do not claim or
+  assume support for PHP 8.3+ without testing and updating project docs/CI.
 - Framework code must remain compatible with PHP 5.3.7. Avoid newer syntax or
   features unless guarded with a fallback or version check.
 - Follow the existing CodeIgniter style and the PHP Style Guide at
@@ -57,7 +57,7 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   mbstring, or database extensions) are unavailable. Do not weaken tests just to
   hide environment-related skips.
 - The Docker test images are documented in `tests/docker/README.md` and cover
-  PHP 5.3–8.1. They are test-only images, not production environments.
+  PHP 5.3–8.2. They are test-only images, not production environments.
 
 ## Documentation
 
@@ -82,7 +82,7 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 ## CI and Releases
 
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
-  PHP 5.3–8.1. It ignores docs-only paths to save CI minutes.
+  PHP 5.3–8.2. It ignores docs-only paths to save CI minutes.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must

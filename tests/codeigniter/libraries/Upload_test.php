@@ -3,6 +3,7 @@
 class Upload_test extends CI_TestCase {
 
 	protected $original_files;
+	protected $upload;
 
 	public function set_up()
 	{
@@ -245,6 +246,12 @@ PHP;
 
 		foreach ($data as $k => $v)
 		{
+			// file_path, full_path and raw_name are computed by data().
+			if (in_array($k, array('file_path', 'full_path', 'raw_name'), TRUE))
+			{
+				continue;
+			}
+
 			$this->upload->{$k}	= $v;
 		}
 

@@ -283,6 +283,13 @@ class CI_Image_lib {
 	public $source_folder		= '';
 
 	/**
+	 * Destination image name
+	 *
+	 * @var string
+	 */
+	public $dest_image		= '';
+
+	/**
 	 * Destination image folder
 	 *
 	 * @var string

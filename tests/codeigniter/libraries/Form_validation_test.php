@@ -75,6 +75,8 @@ class Form_validation_test_Router {
 
 class Form_validation_test extends CI_TestCase {
 
+	protected $form_validation;
+
 	public function set_up()
 	{
 		$_SERVER['REQUEST_METHOD'] = 'POST';

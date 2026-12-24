@@ -2,6 +2,9 @@
 
 class Encryption_test extends CI_TestCase {
 
+	protected $encryption;
+	protected $encrypt;
+
 	public function set_up()
 	{
 		if ( ! extension_loaded('mcrypt') && ! function_exists('openssl_encrypt'))

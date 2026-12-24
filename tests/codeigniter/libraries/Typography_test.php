@@ -2,6 +2,8 @@
 
 class Typography_test extends CI_TestCase {
 
+	protected $type;
+
 	public function set_up()
 	{
 		$this->type = new CI_Typography();

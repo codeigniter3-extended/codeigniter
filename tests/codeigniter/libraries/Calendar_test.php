@@ -2,6 +2,8 @@
 
 class Calendar_test extends CI_TestCase {
 
+	protected $calendar;
+
 	public function set_up()
 	{
 		require_once SYSTEM_PATH.'helpers/date_helper.php';

@@ -2,6 +2,8 @@
 
 class Input_extra_test extends CI_TestCase {
 
+	protected $input;
+
 	public function set_up()
 	{
 		$_SERVER['REQUEST_METHOD'] = 'GET';

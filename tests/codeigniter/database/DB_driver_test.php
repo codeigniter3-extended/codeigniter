@@ -94,6 +94,7 @@ class DB_driver_test_Base_Driver extends CI_DB_driver {
 	public $test_row_object = NULL;
 	public $test_num_rows = NULL;
 	public $result_class = 'DB_driver_test_Fake_Result';
+	public $qb_aliased_tables = array();
 
 	public function __construct($params = array())
 	{

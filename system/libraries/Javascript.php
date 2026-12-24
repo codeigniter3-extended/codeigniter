@@ -57,6 +57,20 @@ class CI_Javascript {
 	 */
 	protected $_javascript_location = 'js';
 
+	/**
+	 * CI singleton
+	 *
+	 * @var	object
+	 */
+	public $CI;
+
+	/**
+	 * Loaded JavaScript library driver
+	 *
+	 * @var	object
+	 */
+	public $js;
+
 	// --------------------------------------------------------------------
 
 	/**

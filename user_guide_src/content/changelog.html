@@ -12,6 +12,34 @@ next:
 <div class="section" id="version-3-2-0">
 <h2>Version 3.2.0<a class="headerlink" href="#version-3-2-0" title="Permalink to this headline">¶</a></h2>
 <p>Release Date: Not Released</p>
+<ul class="simple">
+<li>General Changes<ul>
+<li>Added support for PHP 8.2 to the framework, tests, and CI matrix while
+preserving compatibility with PHP 5.3.7 through 8.1.</li>
+</ul>
+</li>
+</ul>
+<div class="section" id="bug-fixes-for-3-2-0">
+<h3>Bug fixes for 3.2.0<a class="headerlink" href="#bug-fixes-for-3-2-0" title="Permalink to this headline">¶</a></h3>
+<ul class="simple">
+<li>Fixed a bug (CI3 Extended) - classes that intentionally accept dynamic
+properties, including <a class="reference internal" href="general/controllers.html"><span class="doc">Controller</span></a>,
+<a class="reference internal" href="libraries/loader.html"><span class="doc">Loader</span></a>,
+<a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a>,
+<a class="reference internal" href="general/drivers.html"><span class="doc">Driver Library</span></a>, and
+<a class="reference internal" href="general/profiling.html"><span class="doc">Profiler Library</span></a>,
+emitted PHP 8.2 dynamic property deprecation warnings; they now declare
+<code class="docutils literal"><span class="pre">#[\AllowDynamicProperties]</span></code>, while fixed properties on the
+<a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a>,
+<a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a>,
+<a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
+<a class="reference internal" href="libraries/javascript.html"><span class="doc">JavaScript Class</span></a>, and
+<a class="reference internal" href="libraries/table.html"><span class="doc">HTML Table Class</span></a>
+are declared explicitly.</li>
+<li>Fixed a bug (CI3 Extended) - logging messages with microsecond timestamps
+triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
+</ul>
+</div>
 </div>
 <div class="section" id="version-3-1-15">
 <h2>Version 3.1.15<a class="headerlink" href="#version-3-1-15" title="Permalink to this headline">¶</a></h2>

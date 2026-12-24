@@ -4,6 +4,9 @@
  */
 class Encrypt_test extends CI_TestCase {
 
+	protected $encrypt;
+	protected $msg;
+
 	public function set_up()
 	{
 		if ( ! extension_loaded('mcrypt'))

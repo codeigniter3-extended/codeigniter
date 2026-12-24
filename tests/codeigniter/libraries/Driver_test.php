@@ -6,6 +6,8 @@
 class Driver_test extends CI_TestCase {
 
 	private $name;
+	private $subclass;
+	private $lib;
 
 	/**
 	 * Set up test framework

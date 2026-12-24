@@ -108,6 +108,13 @@ class CI_Table {
 	public $function	= NULL;
 
 	/**
+	 * Temporary table template
+	 *
+	 * @var array
+	 */
+	protected $temp		= array();
+
+	/**
 	 * Set the template from the table config file if it exists
 	 *
 	 * @param	array	$config	(default: array())

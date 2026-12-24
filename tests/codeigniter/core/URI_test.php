@@ -28,6 +28,7 @@ class URI_test extends CI_TestCase {
 
 	protected $server_backup = array();
 	protected $get_backup = array();
+	protected $uri;
 
 	public function set_up()
 	{

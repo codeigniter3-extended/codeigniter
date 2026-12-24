@@ -2,6 +2,9 @@
 
 class Config_test extends CI_TestCase {
 
+	protected $cfg;
+	protected $config;
+
 	public function set_up()
 	{
 		$cls =& $this->ci_core_class('cfg');
