@@ -200,4 +200,28 @@ class Driver_test extends CI_TestCase {
 		$this->ci_assert_object_has_attribute($driver, $this->lib);
 			}
 
+	/**
+	 * Test dynamic properties on driver classes.
+	 */
+	public function test_dynamic_properties()
+	{
+		$class = 'Driver_test_dynamic';
+		eval('class '.$class.' extends CI_Driver {}');
+		$property = 'dynamic_value';
+		$serialized = 'O:'.strlen($class).':"'.$class.'":1:{s:'.strlen($property).':"'.$property.'";s:3:"bar";}';
+
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+		$driver = unserialize($serialized);
+		restore_error_handler();
+
+		$this->assertInstanceOf($class, $driver);
+		$this->assertEquals('bar', $driver->$property);
+		$this->assertSame(array(), $errors);
+	}
+
 }

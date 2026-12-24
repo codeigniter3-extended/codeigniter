@@ -24,9 +24,11 @@ preserving compatibility with PHP 5.3.7 through 8.1.</li>
 <ul class="simple">
 <li>Fixed a bug (CI3 Extended) - classes that intentionally accept dynamic
 properties, including <a class="reference internal" href="general/controllers.html"><span class="doc">Controller</span></a>,
+<a class="reference internal" href="general/models.html"><span class="doc">Model</span></a>,
 <a class="reference internal" href="libraries/loader.html"><span class="doc">Loader</span></a>,
 <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a>,
-<a class="reference internal" href="general/drivers.html"><span class="doc">Driver Library</span></a>, and
+<a class="reference internal" href="general/drivers.html"><span class="doc">Driver Library</span></a>,
+<a class="reference internal" href="general/drivers.html"><span class="doc">Driver</span></a>, and
 <a class="reference internal" href="general/profiling.html"><span class="doc">Profiler Library</span></a>,
 emitted PHP 8.2 dynamic property deprecation warnings; they now declare
 <code class="docutils literal"><span class="pre">#[\AllowDynamicProperties]</span></code>, while fixed properties on the

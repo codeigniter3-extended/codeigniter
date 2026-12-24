@@ -35,4 +35,21 @@ MODEL;
 		$this->assertEquals('bar', $this->ci_obj->test_model->controller_property);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_dynamic_properties()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+		$this->ci_obj->test_model->dynamic_property = 'baz';
+		restore_error_handler();
+
+		$this->assertEquals('baz', $this->ci_obj->test_model->dynamic_property);
+		$this->assertSame(array(), $errors);
+	}
+
 }
