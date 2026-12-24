@@ -547,7 +547,7 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 			2 => array('pipe', 'w')
 		);
 
-		$process = proc_open(escapeshellarg($binary).' '.escapeshellarg($script_path), $descriptors, $pipes, NULL, $environment);
+		$process = proc_open(escapeshellarg($binary).' -d date.timezone=UTC '.escapeshellarg($script_path), $descriptors, $pipes, NULL, $environment);
 		if ( ! is_resource($process))
 		{
 			@unlink($script_path);
@@ -599,7 +599,7 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 			: '<?php '.$script;
 		file_put_contents($script_path, $script);
 
-		$command = escapeshellarg($binary).' -d display_errors=1';
+		$command = escapeshellarg($binary).' -d display_errors=1 -d date.timezone=UTC';
 		foreach ($ini as $key => $value)
 		{
 			$command .= ' -d '.escapeshellarg($key.'='.$value);

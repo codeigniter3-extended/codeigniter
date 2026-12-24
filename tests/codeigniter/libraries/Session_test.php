@@ -446,7 +446,7 @@ return;
 			? "function is_php(\$version) { return FALSE; }\n"
 			: "function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }\n";
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 {$legacy_stub}\$project_base = {$project_base};
 define('BASEPATH', \$project_base.'system/');
@@ -532,11 +532,46 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$session_id = '0123456789abcdef0123456789abcdef01234567';
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
-function is_php(\$version) { return FALSE; }
+function is_php(\$version)
+{
+	if (\$version === '7.3' && version_compare(PHP_VERSION, '7.3', '>='))
+	{
+		return FALSE;
+	}
+	if (\$version === '8.0' && version_compare(PHP_VERSION, '8.0', '>='))
+	{
+		return FALSE;
+	}
+	return version_compare(PHP_VERSION, \$version, '>=');
+}
 \$project_base = {$project_base};
 \$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_session_'.uniqid('', TRUE);
+function ci_session_test_cleanup(\$path)
+{
+	if ( ! is_dir(\$path))
+	{
+		return;
+	}
+	foreach (scandir(\$path) as \$entry)
+	{
+		if (\$entry === '.' OR \$entry === '..')
+		{
+			continue;
+		}
+		\$entry_path = \$path.DIRECTORY_SEPARATOR.\$entry;
+		if (is_dir(\$entry_path))
+		{
+			ci_session_test_cleanup(\$entry_path);
+		}
+		else
+		{
+			unlink(\$entry_path);
+		}
+	}
+	rmdir(\$path);
+}
 mkdir(\$app_path.'/config', 0777, TRUE);
 mkdir(\$app_path.'/sessions', 0777, TRUE);
 \$config = array(
@@ -576,11 +611,7 @@ require_once BASEPATH.'libraries/Session/Session.php';
 header('Set-Cookie: prior=1');
 \$session = new CI_Session();
 session_write_close();
-unlink(\$app_path.'/sessions/ci_session{$session_id}');
-unlink(\$app_path.'/config/config.php');
-rmdir(\$app_path.'/config');
-rmdir(\$app_path.'/sessions');
-rmdir(\$app_path);
+ci_session_test_cleanup(\$app_path);
 echo 'session='.\$session->userdata('foo');
 PHP;
 		$response = $this->run_php_cgi($script, array(

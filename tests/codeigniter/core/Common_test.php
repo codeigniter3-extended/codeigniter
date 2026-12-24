@@ -101,7 +101,7 @@ class Common_test extends CI_TestCase {
 	public function test_set_status_header_additional_codes()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
-		$script = "ini_set('display_errors', '0');"
+		$script = "ini_set('display_errors', '1');"
 			."error_reporting(E_ALL);"
 			."define('BASEPATH', {$project_base}.'system/');"
 			."define('APPPATH', {$project_base}.'application/');"
@@ -695,7 +695,9 @@ PHP;
 
 		$response = $this->_run_script($this->_common_script($non_fatal, array(), $prepend));
 		$this->assertSame(0, $response['exit_code'], $response['stderr']);
-		$this->assertSame('|END', $response['output']);
+		$this->assertStringContains('soft warning', $response['output']);
+		$this->assertStringContains('|END', $response['output']);
+		$this->assertFalse(strpos($response['output'], 'HANDLED|'));
 
 		$fatal = <<<'PHP'
 register_shutdown_function('_shutdown_handler');
@@ -803,12 +805,12 @@ PHP;
 		$create_files = '';
 		foreach ($files as $path => $content)
 		{
-			$create_files .= 'mkdir(dirname($app_path.'.var_export($path, TRUE).'), 0777, TRUE);'."\n"
+			$create_files .= 'if ( ! is_dir(dirname($app_path.'.var_export($path, TRUE).'))) { mkdir(dirname($app_path.'.var_export($path, TRUE).'), 0777, TRUE); }'."\n"
 				.'file_put_contents($app_path.'.var_export($path, TRUE).', '.var_export($content, TRUE).');'."\n";
 		}
 
 		$script = <<<'PHP'
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 $project_base = __PROJECT_BASE__;
 $app_path = rtrim(sys_get_temp_dir(), '/\\').'/ci_common_'.uniqid('', TRUE);

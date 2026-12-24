@@ -790,7 +790,7 @@ class Image_lib_test extends CI_TestCase {
 		$source = var_export($source, TRUE);
 		$destination = var_export($destination, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');
@@ -829,7 +829,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');

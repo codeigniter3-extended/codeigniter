@@ -340,7 +340,7 @@ class Trackback_test extends CI_TestCase {
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');

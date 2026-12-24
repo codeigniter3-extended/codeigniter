@@ -242,7 +242,7 @@ class URI_test extends CI_TestCase {
 	{
 		$project_base = PROJECT_BASE;
 		$script = <<<'PHP'
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 $project_base = %s;
 $app_path = rtrim(sys_get_temp_dir(), '/\\').'/ci_cli_uri_'.uniqid('', TRUE);
@@ -433,7 +433,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
@@ -475,7 +475,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
@@ -698,7 +698,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('UTF8_ENABLED', FALSE);

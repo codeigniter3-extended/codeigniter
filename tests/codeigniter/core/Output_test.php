@@ -283,7 +283,7 @@ HTML;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$text = var_export("I'm a teapot", TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');
@@ -681,7 +681,7 @@ PHP;
 
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }
@@ -723,7 +723,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');
@@ -998,7 +998,7 @@ PHP;
 
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }
@@ -1051,7 +1051,7 @@ PHP;
 
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }

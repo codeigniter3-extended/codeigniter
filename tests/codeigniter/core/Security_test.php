@@ -542,7 +542,7 @@ class Security_test extends CI_TestCase {
 		$config_export = var_export($config, TRUE);
 		$legacy_stub = $legacy ? "function is_php(\$version) { return FALSE; }\n" : '';
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 $legacy_stub\$project_base = $project_base;
 \$config = $config_export;
@@ -650,7 +650,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
@@ -698,7 +698,7 @@ PHP;
 		$request_uri_export = var_export($request_uri, TRUE);
 		$exclude_uris_export = var_export($exclude_uris, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');

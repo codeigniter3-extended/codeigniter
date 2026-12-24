@@ -2,6 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	bootstrap="../Bootstrap.php"
 	colors="true"
+	convertDeprecationsToExceptions="true"
 	convertNoticesToExceptions="true"
 	convertWarningsToExceptions="true"
 	stopOnError="false"

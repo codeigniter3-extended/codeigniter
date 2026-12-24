@@ -61,7 +61,7 @@ class Loader_extra_test extends CI_TestCase {
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$mode_export = var_export($mode, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 \$project_base = {$project_base};
 \$mode = {$mode_export};
@@ -351,7 +351,7 @@ PHP;
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');
 error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', sys_get_temp_dir().'/ci_loader_short_tag/');

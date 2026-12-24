@@ -3,6 +3,7 @@
 <phpunit 
 	bootstrap="../Bootstrap.php"
 	colors="true"
+	convertDeprecationsToExceptions="true"
 	convertNoticesToExceptions="true"
 	convertWarningsToExceptions="true"
 	stopOnError="false"
