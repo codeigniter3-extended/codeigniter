@@ -748,6 +748,15 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_redis_driver_invalid_save_path_is_cleared()
+	{
+		$config = $this->_redis_driver_config(':::');
+
+		$this->assertNull($config['save_path']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_fake_client_lifecycle()
 	{
 		if (extension_loaded('redis'))
@@ -757,7 +766,7 @@ PHP;
 
 		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
 ini_set('display_errors', '1');
-error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+error_reporting(E_ALL);
 define('BASEPATH', __PROJECT_BASE__.'system/');
 function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
 $GLOBALS['logs'] = array();
@@ -949,6 +958,9 @@ $results['open_empty'] = norm($empty->open('', 'name'));
 $GLOBALS['logs'] = array();
 $invalid = make_driver(array('save_path' => ':::'));
 $results['invalid_construct_log'] = has_log('Invalid Redis save path format');
+$invalid_config = prop_value($invalid, '_config');
+$results['invalid_config_save_path'] = $invalid_config['save_path'];
+$results['open_invalid'] = norm($invalid->open('', 'name'));
 
 $_SERVER['REMOTE_ADDR'] = '10.1.2.3';
 $ip_driver = make_driver(array('save_path' => '127.0.0.1:6379', 'match_ip' => TRUE));
@@ -1082,6 +1094,8 @@ PHP
 		$this->assertTrue($data['empty_construct_log']);
 		$this->assertSame('failure', $data['open_empty']);
 		$this->assertTrue($data['invalid_construct_log']);
+		$this->assertNull($data['invalid_config_save_path']);
+		$this->assertSame('failure', $data['open_invalid']);
 		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
 		$this->assertSame(array(
 			'host' => '127.0.0.1',

@@ -1331,7 +1331,7 @@ class CI_Form_validation {
 	 */
 	public function alpha($str)
 	{
-		return ctype_alpha($str);
+		return ctype_alpha((string) $str);
 	}
 
 	// --------------------------------------------------------------------

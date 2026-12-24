@@ -251,6 +251,33 @@ class Form_validation_test extends CI_TestCase {
 		$this->assertFalse($this->form_validation->alpha('abcdefghijklmnopqrstuvwxyzABCDEFGHLIJKLMNOPQRSTUVWXYZ*'));
 	}
 
+	public function test_rule_alpha_non_string_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		}, E_DEPRECATED);
+
+		try
+		{
+			$integer = $this->form_validation->alpha(123);
+			$null = $this->form_validation->alpha(NULL);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertFalse($integer);
+		$this->assertFalse($null);
+		$this->assertSame(array(), $errors);
+	}
+
 	public function test_rule_alpha_numeric()
 	{
 		$this->assertTrue($this->form_validation->alpha_numeric('abcdefghijklmnopqrstuvwxyzABCDEFGHLIJKLMNOPQRSTUVWXYZ0123456789'));
