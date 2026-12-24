@@ -215,8 +215,8 @@ class CI_Form_validation {
 			$rules = preg_split('/\|(?![^\[]*\])/', $rules);
 		}
 
-		// If the field label wasn't passed we use the field name
-		$label = ($label === '') ? $field : $label;
+		// If the field label wasn't passed (or is NULL) we use the field name
+		$label = ($label === NULL OR $label === '') ? $field : $label;
 
 		$indexes = array();
 
@@ -1215,7 +1215,7 @@ class CI_Form_validation {
 
 		// Apparently, FILTER_VALIDATE_URL doesn't reject digit-only names for some reason ...
 		// See https://github.com/bcit-ci/CodeIgniter/issues/5755
-		if (ctype_digit($str))
+		if (ctype_digit((string) $str))
 		{
 			return FALSE;
 		}

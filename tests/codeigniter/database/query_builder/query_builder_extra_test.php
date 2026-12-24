@@ -252,6 +252,97 @@ class Query_builder_extra_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_order_by_null_arguments_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$random_sql = $this->db->order_by(NULL, 'RANDOM')->get_compiled_select('job');
+			$this->db->reset_query();
+			$direction_sql = $this->db->order_by('id', NULL)->get_compiled_select('job');
+			$this->db->reset_query();
+			$empty_sql = $this->db->order_by(NULL, NULL)->get_compiled_select('job');
+			$this->db->reset_query();
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertStringContains('ORDER BY', $random_sql);
+		$this->assertStringContains('ORDER BY', $direction_sql);
+		$this->assertFalse(strpos($empty_sql, 'ORDER BY') !== FALSE);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_join_null_arguments_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$sql = $this->db->select('id')->from('job')->join(NULL, NULL, NULL)->get_compiled_select();
+			$this->db->reset_query();
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertStringContains('JOIN', $sql);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_is_literal_integer_without_deprecation()
+	{
+		$driver = new Query_builder_extra_literal_driver('"');
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		}, E_DEPRECATED);
+
+		try
+		{
+			$result = $driver->is_literal(123);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertTrue($result);
+		$this->assertSame(array(), $errors);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_get_limit_count_all_results_restore_and_get_where_limit()
 	{
 		$rows = $this->db->get('job', 2, 1)->result_array();

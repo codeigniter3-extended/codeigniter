@@ -40,6 +40,35 @@ emitted PHP 8.2 dynamic property deprecation warnings; they now declare
 are declared explicitly.</li>
 <li>Fixed a bug (CI3 Extended) - logging messages with microsecond timestamps
 triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/input.html"><span class="doc">Input Library</span></a>
+method <code class="docutils literal"><span class="pre">set_cookie()</span></code> passed a <code class="docutils literal"><span class="pre">NULL</span></code>
+value to <code class="docutils literal"><span class="pre">setcookie()</span></code> on PHP 8.1+; it is now sent as an empty string.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/form_validation.html"><span class="doc">Form Validation Library</span></a>
+method <code class="docutils literal"><span class="pre">set_rules()</span></code> kept a <code class="docutils literal"><span class="pre">NULL</span></code>
+label instead of falling back to the field name, and <code class="docutils literal"><span class="pre">valid_url()</span></code> passed
+non-string values to <code class="docutils literal"><span class="pre">ctype_digit()</span></code>; both could trigger PHP 8.1+ deprecations.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/encryption.html"><span class="doc">Encryption Library</span></a>
+methods <code class="docutils literal"><span class="pre">encrypt()</span></code> and <code class="docutils literal"><span class="pre">decrypt()</span></code>
+passed <code class="docutils literal"><span class="pre">NULL</span></code> data to OpenSSL or <code class="docutils literal"><span class="pre">base64_decode()</span></code>
+on PHP 8.1+; <code class="docutils literal"><span class="pre">NULL</span></code> is now treated as an empty string.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="database/query_builder.html"><span class="doc">Query Builder</span></a>
+methods <code class="docutils literal"><span class="pre">join()</span></code> and <code class="docutils literal"><span class="pre">order_by()</span></code>,
+<a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a> method
+<code class="docutils literal"><span class="pre">escape_identifiers()</span></code>, and the ‘oci8’ and ‘postgre’ drivers could pass
+non-string values to <code class="docutils literal"><span class="pre">trim()</span></code>, <code class="docutils literal"><span class="pre">strpos()</span></code> or
+<code class="docutils literal"><span class="pre">ctype_digit()</span></code>; they now normalize those values to strings to avoid PHP 8.1+ deprecations.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+quality validation and <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+hash-function detection now cast values to strings before calling
+<code class="docutils literal"><span class="pre">ctype_digit()</span></code>.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/pagination.html"><span class="doc">Pagination Library</span></a>
+method <code class="docutils literal"><span class="pre">create_links()</span></code> passed a missing URI segment as
+<code class="docutils literal"><span class="pre">NULL</span></code> to <code class="docutils literal"><span class="pre">str_replace()</span></code> when a prefix or suffix was configured.</li>
+<li>Fixed a bug (CI3 Extended) - <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+‘redis’ driver passed <code class="docutils literal"><span class="pre">NULL</span></code> as the port and timeout to
+<code class="docutils literal"><span class="pre">Redis::connect()</span></code> when <code class="docutils literal"><span class="pre">sess_save_path</span></code> omitted them.
+They now default to <code class="docutils literal"><span class="pre">6379</span></code> (<code class="docutils literal"><span class="pre">0</span></code>
+for a Unix socket path) and <code class="docutils literal"><span class="pre">0.0</span></code>, and explicit ports are cast to integers.</li>
 </ul>
 </div>
 </div>

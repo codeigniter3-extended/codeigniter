@@ -313,6 +313,46 @@ class Pagination_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_create_links_missing_uri_segment_with_prefix_suffix()
+	{
+		$uri = $this->ci_instance_var('uri');
+		$uri->segments = array(1 => 'controller', 2 => 'method');
+
+		$pagination = $this->_new_pagination(array(
+			'base_url' => 'http://example.com/list',
+			'total_rows' => 50,
+			'per_page' => 10,
+			'uri_segment' => 3,
+			'prefix' => 'page-',
+			'suffix' => '-end'
+		));
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$links = $pagination->create_links();
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertSame(1, $pagination->cur_page);
+		$this->assertNotEmpty($links);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_create_links_first_prev_and_last_links()
 	{
 		$pagination = $this->_new_pagination(array(

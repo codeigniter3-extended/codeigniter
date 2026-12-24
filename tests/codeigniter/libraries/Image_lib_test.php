@@ -369,6 +369,33 @@ class Image_lib_test extends CI_TestCase {
 		$this->assertSame(90, $img->quality);
 
 		$img = new CI_Image_lib();
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$result = $img->initialize(array(
+				'source_image' => $this->gif,
+				'quality' => 85
+			));
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertTrue($result);
+		$this->assertSame('85', $img->quality);
+		$this->assertSame(array(), $errors);
+
+		$img = new CI_Image_lib();
 		$this->assertTrue($img->initialize(array(
 			'source_image' => $this->gif,
 			'create_thumb' => TRUE,

@@ -711,11 +711,25 @@ PHP;
 
 	public function test_redis_driver_timeout_defaults_to_float()
 	{
-		$config = $this->_redis_driver_config('tcp://127.0.0.1:6379?database=1&prefix=ci:');
+		$config = $this->_redis_driver_config('tcp://127.0.0.1?database=1&prefix=ci:');
 
 		$this->assertSame('127.0.0.1', $config['save_path']['host']);
-		$this->assertSame('6379', $config['save_path']['port']);
+		$this->assertSame(6379, $config['save_path']['port']);
+		$this->assertTrue(is_int($config['save_path']['port']));
 		$this->assertSame(1, $config['save_path']['database']);
+		$this->assertSame(0.0, $config['save_path']['timeout']);
+		$this->assertTrue(is_float($config['save_path']['timeout']));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_unix_socket_default_port_and_timeout()
+	{
+		$config = $this->_redis_driver_config('/var/run/redis/redis.sock?prefix=ci:');
+
+		$this->assertSame('/var/run/redis/redis.sock', $config['save_path']['host']);
+		$this->assertSame(0, $config['save_path']['port']);
+		$this->assertTrue(is_int($config['save_path']['port']));
 		$this->assertSame(0.0, $config['save_path']['timeout']);
 		$this->assertTrue(is_float($config['save_path']['timeout']));
 	}
@@ -724,8 +738,10 @@ PHP;
 
 	public function test_redis_driver_explicit_timeout_is_float()
 	{
-		$config = $this->_redis_driver_config('tcp://127.0.0.1:6379?timeout=1.5&prefix=ci:');
+		$config = $this->_redis_driver_config('tcp://127.0.0.1:6380?timeout=1.5&prefix=ci:');
 
+		$this->assertSame(6380, $config['save_path']['port']);
+		$this->assertTrue(is_int($config['save_path']['port']));
 		$this->assertSame(1.5, $config['save_path']['timeout']);
 		$this->assertTrue(is_float($config['save_path']['timeout']));
 	}
@@ -1069,7 +1085,7 @@ PHP
 		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
 		$this->assertSame(array(
 			'host' => '127.0.0.1',
-			'port' => '6379',
+			'port' => 6379,
 			'password' => 'secret',
 			'database' => 2,
 			'timeout' => 1.5
@@ -1084,7 +1100,7 @@ PHP
 		$this->assertSame('success', $data['open_success']);
 		$this->assertSame(
 			array(
-				array('connect', '127.0.0.1', '6379', 1.5),
+				array('connect', '127.0.0.1', 6379, 1.5),
 				array('auth', 'secret'),
 				array('select', 2)
 			),

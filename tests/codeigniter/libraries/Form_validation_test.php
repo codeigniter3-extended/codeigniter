@@ -346,6 +346,31 @@ class Form_validation_test extends CI_TestCase {
 		$this->assertFalse($this->form_validation->valid_url('code igniter'));
 	}
 
+	public function test_rule_valid_url_integer_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		}, E_DEPRECATED);
+
+		try
+		{
+			$result = $this->form_validation->valid_url(123);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertFalse($result);
+		$this->assertSame(array(), $errors);
+	}
+
 	public function test_rule_valid_email()
 	{
 		$this->assertTrue($this->form_validation->valid_email('email@sample.com'));
@@ -448,6 +473,38 @@ class Form_validation_test extends CI_TestCase {
 		$this->form_validation->set_rules('field', 'label', 'required');
 		$this->assertTrue($this->form_validation->run());
 	}
+
+	public function test_set_rules_null_label()
+	{
+		$this->form_validation->reset_validation();
+		$this->form_validation->set_message('required', 'The {field} field is required.');
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		}, E_DEPRECATED);
+
+		try
+		{
+			$this->form_validation->set_rules('foo', NULL, 'required');
+			$this->form_validation->set_data(array('foo' => ''));
+			$this->form_validation->run();
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertSame('<p>The foo field is required.</p>', $this->form_validation->error('foo'));
+	}
+
+	// --------------------------------------------------------------------
 
 	public function test_set_message()
 	{

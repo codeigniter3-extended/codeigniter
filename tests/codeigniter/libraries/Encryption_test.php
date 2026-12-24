@@ -260,6 +260,45 @@ class Encryption_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_encrypt_decrypt_null_without_deprecation()
+	{
+		$params = array(
+			'cipher' => 'aes-128',
+			'mode' => 'cbc',
+			'key' => str_repeat("\x1", 16),
+			'raw_data' => FALSE,
+			'hmac' => FALSE
+		);
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		}, E_DEPRECATED);
+
+		try
+		{
+			$ciphertext = $this->encryption->encrypt(NULL, $params);
+			$decrypted = $this->encryption->decrypt($ciphertext, $params);
+			$null_decrypted = $this->encryption->decrypt(NULL, $params);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertTrue(is_string($ciphertext));
+		$this->assertSame('', $decrypted);
+		$this->assertFalse($null_decrypted);
+		$this->assertSame(array(), $errors);
+	}
+
+	// --------------------------------------------------------------------
+
 	/**
 	 * _mcrypt_get_handle() test
 	 */

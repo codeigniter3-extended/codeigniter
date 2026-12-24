@@ -287,6 +287,61 @@ class DB_driver_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	protected function _load_oci8_driver()
+	{
+		if ( ! class_exists('CI_DB', FALSE))
+		{
+			class_exists('Mock_Database_DB_Driver');
+		}
+
+		if ( ! defined('OCI_COMMIT_ON_SUCCESS'))
+		{
+			define('OCI_COMMIT_ON_SUCCESS', 32);
+		}
+
+		require_once SYSTEM_PATH.'database/drivers/oci8/oci8_driver.php';
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_oci8_numeric_port_no_deprecation()
+	{
+		$this->_load_oci8_driver();
+		$config = array(
+			'hostname' => 'localhost',
+			'port' => 1521,
+			'dsn' => '',
+			'database' => 'ORCL',
+			'username' => 'user',
+			'password' => 'pass',
+			'dbdriver' => 'oci8'
+		);
+
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		try
+		{
+			$driver = new CI_DB_oci8_driver($config);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertSame('localhost:1521/ORCL', $driver->dsn);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_postgre_build_dsn_numeric_port_no_deprecation()
 	{
 		$this->_load_postgre_driver();
@@ -995,6 +1050,35 @@ class DB_driver_test extends CI_TestCase {
 		$this->assertSame("'literal'", $driver->escape_identifiers("'literal'"));
 		$this->assertSame('"table".*', $driver->escape_identifiers('table.*'));
 		$this->assertSame(array('"a"', '"b"'), $driver->escape_identifiers(array('a', 'b')));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_escape_identifiers_numeric_integer_without_deprecation()
+	{
+		$driver = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$escaped = $driver->escape_identifiers(123);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(123, $escaped);
+		$this->assertSame(array(), $errors);
 	}
 
 	// --------------------------------------------------------------------

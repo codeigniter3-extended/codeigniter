@@ -371,6 +371,9 @@ class CI_Encryption {
 	 */
 	public function encrypt($data, array $params = NULL)
 	{
+		// NULL is treated as an empty string, as the OpenSSL driver already does
+		$data === NULL && $data = '';
+
 		if (($params = $this->_get_params($params)) === FALSE)
 		{
 			return FALSE;
@@ -475,6 +478,8 @@ class CI_Encryption {
 			return FALSE;
 		}
 
+		$data = (string) $data;
+
 		$iv = ($iv_size = openssl_cipher_iv_length($params['handle']))
 			? $this->create_key($iv_size)
 			: '';
@@ -506,6 +511,9 @@ class CI_Encryption {
 	 */
 	public function decrypt($data, array $params = NULL)
 	{
+		// NULL is treated as an empty string; PHP 8.1+ deprecates passing it to base64_decode()
+		$data === NULL && $data = '';
+
 		if (($params = $this->_get_params($params)) === FALSE)
 		{
 			return FALSE;
@@ -626,6 +634,13 @@ class CI_Encryption {
 	 */
 	protected function _openssl_decrypt($data, $params)
 	{
+		if (empty($params['handle']))
+		{
+			return FALSE;
+		}
+
+		$data = (string) $data;
+
 		if ($iv_size = openssl_cipher_iv_length($params['handle']))
 		{
 			$iv = self::substr($data, 0, $iv_size);
@@ -636,15 +651,13 @@ class CI_Encryption {
 			$iv = '';
 		}
 
-		return empty($params['handle'])
-			? FALSE
-			: openssl_decrypt(
-				$data,
-				$params['handle'],
-				$params['key'],
-				1, // DO NOT TOUCH!
-				$iv
-			);
+		return openssl_decrypt(
+			$data,
+			$params['handle'],
+			$params['key'],
+			1, // DO NOT TOUCH!
+			$iv
+		);
 	}
 
 	// --------------------------------------------------------------------

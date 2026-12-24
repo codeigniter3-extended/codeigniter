@@ -604,6 +604,10 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 */
 	public function join($table, $cond, $type = '', $escape = NULL)
 	{
+		$type = (string) $type;
+		$cond = (string) $cond;
+		$table = (string) $table;
+
 		if ($type !== '')
 		{
 			$type = strtoupper(trim($type));
@@ -1279,6 +1283,9 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 */
 	public function order_by($orderby, $direction = '', $escape = NULL)
 	{
+		$orderby = (string) $orderby;
+		$direction = (string) $direction;
+
 		$direction = strtoupper(trim($direction));
 
 		if ($direction === 'RANDOM')
@@ -2788,7 +2795,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	{
 		$str = trim($str);
 
-		if (empty($str) OR ctype_digit($str) OR (string) (float) $str === $str OR in_array(strtoupper($str), array('TRUE', 'FALSE'), TRUE))
+		if (empty($str) OR ctype_digit((string) $str) OR (string) (float) $str === $str OR in_array(strtoupper($str), array('TRUE', 'FALSE'), TRUE))
 		{
 			return TRUE;
 		}

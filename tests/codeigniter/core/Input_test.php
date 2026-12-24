@@ -332,6 +332,42 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_set_cookie_null_value_without_deprecation()
+	{
+		$response = $this->_run_set_cookie_script(<<<'PHP'
+$errors = array();
+set_error_handler(function ($severity, $message) use (&$errors)
+{
+	$errors[] = $severity.': '.$message;
+	return TRUE;
+}, E_DEPRECATED);
+
+$input->set_cookie('null_cookie', NULL);
+$input->set_cookie(array(
+	'name' => 'null_array_cookie',
+	'value' => NULL,
+	'expire' => 0,
+	'path' => '/'
+));
+
+restore_error_handler();
+echo json_encode($errors);
+PHP
+		);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('[]', trim($response['body']));
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$this->assertCount(2, $response['headers']['set-cookie']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_cookie_prefix_and_cookie_array_order()
 	{
 		$response = $this->_run_set_cookie_script(<<<'PHP'
