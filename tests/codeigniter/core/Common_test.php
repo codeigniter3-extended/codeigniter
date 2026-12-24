@@ -102,7 +102,7 @@ class Common_test extends CI_TestCase {
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = "ini_set('display_errors', '0');"
-			."error_reporting(E_ALL & ~E_DEPRECATED);"
+			."error_reporting(E_ALL);"
 			."define('BASEPATH', {$project_base}.'system/');"
 			."define('APPPATH', {$project_base}.'application/');"
 			."define('SYSTEM_PATH', BASEPATH);"
@@ -809,7 +809,7 @@ PHP;
 
 		$script = <<<'PHP'
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 $project_base = __PROJECT_BASE__;
 $app_path = rtrim(sys_get_temp_dir(), '/\\').'/ci_common_'.uniqid('', TRUE);
 mkdir($app_path, 0777, TRUE);

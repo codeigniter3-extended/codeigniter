@@ -447,7 +447,7 @@ return;
 			: "function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }\n";
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 {$legacy_stub}\$project_base = {$project_base};
 define('BASEPATH', \$project_base.'system/');
 require_once BASEPATH.'libraries/Session/Session_driver.php';
@@ -533,7 +533,7 @@ PHP;
 		$session_id = '0123456789abcdef0123456789abcdef01234567';
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function is_php(\$version) { return FALSE; }
 \$project_base = {$project_base};
 \$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_session_'.uniqid('', TRUE);

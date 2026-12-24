@@ -544,7 +544,7 @@ class Router_test extends CI_TestCase {
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('ENVIRONMENT', 'testing');
 define('UTF8_ENABLED', FALSE);

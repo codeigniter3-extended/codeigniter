@@ -132,7 +132,7 @@ class Input_extra_test extends CI_TestCase {
 
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 \$project_base = {$project_base};
 \$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_input_ctor_'.uniqid('', TRUE);
 mkdir(\$app_path.'/config', 0777, TRUE);

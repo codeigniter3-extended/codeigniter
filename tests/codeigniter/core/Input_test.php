@@ -264,7 +264,7 @@ class Input_test extends CI_TestCase {
 		$legacy_stub = $legacy ? "function is_php(\$version) { return FALSE; }\n" : '';
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 {$legacy_stub}\$project_base = %s;
 \$app_path = rtrim(sys_get_temp_dir(), '/\\\\').'/ci_input_'.uniqid('', TRUE);
 mkdir(\$app_path.'/config', 0777, TRUE);
@@ -557,7 +557,7 @@ PHP
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
 define('SYSTEM_PATH', BASEPATH);
@@ -634,7 +634,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		return <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
 define('SYSTEM_PATH', BASEPATH);

@@ -209,7 +209,7 @@ class Ftp_test extends CI_TestCase {
 
 		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
 ini_set('display_errors', '1');
-error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+error_reporting(E_ALL);
 define('BASEPATH', __PROJECT_BASE__.'system/');
 function log_message($level, $message) { return TRUE; }
 function show_error($message, $status_code = 500, $heading = 'An Error Was Encountered')

@@ -243,7 +243,7 @@ class URI_test extends CI_TestCase {
 		$project_base = PROJECT_BASE;
 		$script = <<<'PHP'
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 $project_base = %s;
 $app_path = rtrim(sys_get_temp_dir(), '/\\').'/ci_cli_uri_'.uniqid('', TRUE);
 mkdir($app_path.'/config', 0777, TRUE);
@@ -434,7 +434,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
 define('SYSTEM_PATH', BASEPATH);
@@ -467,6 +467,59 @@ PHP;
 
 		$this->assertSame(0, $response['exit_code'], $response['stderr']);
 		$this->assertSame("admin/users/edit\nusers/edit", $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_ruri_string_handles_null_directory_without_deprecation()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('SYSTEM_PATH', BASEPATH);
+define('ENVIRONMENT', 'testing');
+\$GLOBALS['router_directory'] = NULL;
+function load_class(\$class, \$directory = 'libraries', \$param = NULL)
+{
+	\$router = new stdClass();
+	\$router->directory = \$GLOBALS['router_directory'];
+	return \$router;
+}
+require BASEPATH.'core/URI.php';
+class URI_test_RURI_NULL extends CI_URI {
+	public function __construct() {}
+}
+\$uri = new URI_test_RURI_NULL();
+\$uri->rsegments = array('users', 'edit');
+\$deprecations = array();
+set_error_handler(function (\$severity, \$message) use (&\$deprecations)
+{
+	if (\$severity === E_DEPRECATED OR \$severity === E_USER_DEPRECATED)
+	{
+		\$deprecations[] = \$message;
+	}
+	return FALSE;
+});
+\$value = \$uri->ruri_string();
+restore_error_handler();
+echo json_encode(array('value' => \$value, 'deprecations' => \$deprecations));
+PHP;
+
+		$response = $this->run_php_cli($script);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame(
+			array('value' => 'users/edit', 'deprecations' => array()),
+			json_decode($response['output'], TRUE)
+		);
 	}
 
 	// --------------------------------------------------------------------
@@ -646,7 +699,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', {$project_base}.'system/');
 define('UTF8_ENABLED', FALSE);
 class URI_test_Config {

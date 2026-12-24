@@ -88,7 +88,7 @@ class Upload_test extends CI_TestCase {
 
 		// Test a real multipart upload through php-cgi when available.
 		$script = <<<'PHP'
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 define('BASEPATH', '__PROJECT_BASE__system/');
 define('APPPATH', '__PROJECT_BASE__application/');
 define('SYSTEM_PATH', BASEPATH);

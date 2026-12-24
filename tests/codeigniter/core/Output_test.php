@@ -284,7 +284,7 @@ HTML;
 		$text = var_export("I'm a teapot", TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
@@ -682,7 +682,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }
 function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }
@@ -724,7 +724,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function log_message(\$level, \$message) {}
 define('BASEPATH', {$project_base}.'system/');
 define('APPPATH', {$project_base}.'application/');
@@ -999,7 +999,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }
 function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }
@@ -1052,7 +1052,7 @@ PHP;
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
 ini_set('display_errors', '0');
-error_reporting(E_ALL & ~E_DEPRECATED);
+error_reporting(E_ALL);
 function log_message(\$level, \$message) { return TRUE; }
 function &get_mimes() { static \$mimes = array(); return \$mimes; }
 function config_item(\$item) { return \$item === 'compress_output' ? TRUE : NULL; }

@@ -28,7 +28,7 @@ class Mock_Database_Schema_Skeleton {
 			// on PHP 5.5+ cause the tests to fail
 			if ($driver === 'mysql' && version_compare(PHP_VERSION, '5.5', '>='))
 			{
-				error_reporting(E_ALL & ~E_DEPRECATED);
+				error_reporting(E_ALL);
 			}
 
 			$config = Mock_Database_DB::config($driver);

@@ -128,7 +128,7 @@ class DB_test extends CI_TestCase {
 		// on PHP 5.5+ cause the tests to fail
 		if (DB_DRIVER === 'mysql' && version_compare(PHP_VERSION, '5.5', '>='))
 		{
-			error_reporting(E_ALL & ~E_DEPRECATED);
+			error_reporting(E_ALL);
 		}
 
 		$db = Mock_Database_DB::DB($connection->set_dsn(DB_DRIVER), TRUE);
