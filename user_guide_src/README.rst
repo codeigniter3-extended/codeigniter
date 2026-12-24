@@ -1,12 +1,12 @@
-######################
-CodeIgniter User Guide
-######################
+###############################
+CodeIgniter Extended User Guide
+###############################
 
 ******************
 Setup Instructions
 ******************
 
-The CodeIgniter user guide is built with Hugo and uses the Read the Docs
+The CodeIgniter Extended user guide is built with Hugo and uses the Read the Docs
 theme. Pages are HTML content files under ``user_guide_src/content``.
 Shared layouts live in ``user_guide_src/layouts``, static assets in
 ``user_guide_src/static`` and sidebar navigation in
@@ -63,4 +63,4 @@ Style Guideline
 ***************
 
 Please refer to ``content/documentation/_index.html`` for general
-guidelines for documenting CodeIgniter with Hugo.
+guidelines for documenting CodeIgniter Extended with Hugo.
