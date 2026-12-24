@@ -2,6 +2,11 @@
 Change Log
 ##########
 
+Version 3.2.0
+=============
+
+Release Date: Not Released
+
 Version 3.1.15
 ==============
 
