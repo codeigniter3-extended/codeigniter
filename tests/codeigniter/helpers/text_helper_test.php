@@ -92,6 +92,47 @@ class Text_helper_test extends CI_TestCase {
 		$this->assertSame(array(), $errors);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_string_inputs_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			$errors[] = array($severity, $message, $file, $line);
+			return TRUE;
+		});
+
+		try
+		{
+			$word_limiter = word_limiter(NULL);
+			$character_limiter = character_limiter(NULL);
+			$ascii_to_entities = ascii_to_entities(NULL);
+			$entities_to_ascii = entities_to_ascii(NULL);
+			$highlight_code = highlight_code(NULL);
+			$highlight_phrase = highlight_phrase(NULL, 'test');
+			$word_wrap = word_wrap(NULL);
+			$ellipsize = ellipsize(NULL, 10);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertSame('', $word_limiter);
+		$this->assertSame('', $character_limiter);
+		$this->assertSame('', $ascii_to_entities);
+		$this->assertSame('', $entities_to_ascii);
+		$this->assertTrue(is_string($highlight_code));
+		$this->assertSame('', $highlight_phrase);
+		$this->assertSame("\n", $word_wrap);
+		$this->assertSame('', $ellipsize);
+	}
+
 	// ------------------------------------------------------------------------
 
 	public function test_censored_words()

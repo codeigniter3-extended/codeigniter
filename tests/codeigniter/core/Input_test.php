@@ -197,6 +197,39 @@ class Input_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_method_without_request_method_without_deprecation()
+	{
+		unset($_SERVER['REQUEST_METHOD']);
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$lower = $this->input->method();
+			$upper = $this->input->method(TRUE);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			$_SERVER['REQUEST_METHOD'] = 'GET';
+			throw $e;
+		}
+
+		restore_error_handler();
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+
+		$this->assertSame('', $lower);
+		$this->assertSame('', $upper);
+		$this->assertSame(array(), $errors);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_is_ajax_request()
 	{
 		$this->assertFalse($this->input->is_ajax_request());

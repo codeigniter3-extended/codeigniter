@@ -87,6 +87,14 @@ for a Unix socket path) and <code class="docutils literal"><span class="pre">0.0
 An unparseable <code class="docutils literal"><span class="pre">sess_save_path</span></code> is now cleared so
 <code class="docutils literal"><span class="pre">open()</span></code> fails cleanly instead of throwing a
 <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/input.html"><span class="doc">Input Library</span></a>
+method <code class="docutils literal"><span class="pre">method()</span></code> passed a <code class="docutils literal"><span class="pre">NULL</span></code>
+request method to <code class="docutils literal"><span class="pre">strtoupper()</span></code> or
+<code class="docutils literal"><span class="pre">strtolower()</span></code> on PHP 8.1+ when
+<code class="docutils literal"><span class="pre">REQUEST_METHOD</span></code> was unavailable; it now treats it as an empty string.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/text_helper.html"><span class="doc">Text Helper</span></a>
+functions now treat <code class="docutils literal"><span class="pre">NULL</span></code> string arguments as empty strings before
+calling string, regular expression, or multibyte functions, avoiding PHP 8.1+ deprecations.</li>
 </ul>
 </div>
 </div>

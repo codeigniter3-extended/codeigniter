@@ -64,6 +64,8 @@ if ( ! function_exists('word_limiter'))
 	 */
 	function word_limiter($str, $limit = 100, $end_char = '&#8230;')
 	{
+		$str = (string) $str;
+
 		if (trim($str) === '')
 		{
 			return $str;
@@ -97,6 +99,8 @@ if ( ! function_exists('character_limiter'))
 	 */
 	function character_limiter($str, $n = 500, $end_char = '&#8230;')
 	{
+		$str = (string) $str;
+
 		if (mb_strlen($str) < $n)
 		{
 			return $str;
@@ -138,6 +142,7 @@ if ( ! function_exists('ascii_to_entities'))
 	 */
 	function ascii_to_entities($str)
 	{
+		$str = (string) $str;
 		$out = '';
 		$length = defined('MB_OVERLOAD_STRING')
 			? mb_strlen($str, '8bit') - 1
@@ -206,6 +211,8 @@ if ( ! function_exists('entities_to_ascii'))
 	 */
 	function entities_to_ascii($str, $all = TRUE)
 	{
+		$str = (string) $str;
+
 		if (preg_match_all('/\&#(\d+)\;/', $str, $matches))
 		{
 			for ($i = 0, $s = count($matches[0]); $i < $s; $i++)
@@ -322,6 +329,8 @@ if ( ! function_exists('highlight_code'))
 	 */
 	function highlight_code($str)
 	{
+		$str = (string) $str;
+
 		/* The highlight string function encodes and highlights
 		 * brackets so we need them to start raw.
 		 *
@@ -380,6 +389,8 @@ if ( ! function_exists('highlight_phrase'))
 	 */
 	function highlight_phrase($str, $phrase, $tag_open = '<mark>', $tag_close = '</mark>')
 	{
+		$str = (string) $str;
+
 		return ($str !== '' && $phrase !== '')
 			? preg_replace('/('.preg_quote($phrase, '/').')/i'.(UTF8_ENABLED ? 'u' : ''), $tag_open.'\\1'.$tag_close, $str)
 			: $str;
@@ -450,6 +461,8 @@ if ( ! function_exists('word_wrap'))
 	 */
 	function word_wrap($str, $charlim = 76)
 	{
+		$str = (string) $str;
+
 		// Set the character limit
 		is_numeric($charlim) OR $charlim = 76;
 
@@ -548,7 +561,7 @@ if ( ! function_exists('ellipsize'))
 	function ellipsize($str, $max_length, $position = 1, $ellipsis = '&hellip;')
 	{
 		// Strip tags
-		$str = trim(strip_tags($str));
+		$str = trim(strip_tags((string) $str));
 
 		// Is the string long enough to ellipsize?
 		if (mb_strlen($str) <= $max_length)
