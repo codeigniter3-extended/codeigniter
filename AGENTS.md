@@ -49,8 +49,10 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   `DB_DRIVER=sqlite`.
 - `tests/phpunit.xml` omits the database suite.
 - Other database configurations live in `tests/travis/`.
-- Add or update regression tests under `tests/codeigniter/` when changing
-  behavior. Match the existing test structure and naming.
+- Always add or update unit tests for every new feature and bug fix. Place
+  tests under `tests/codeigniter/` and match the existing structure and
+  naming. Bug fixes should include a regression test when possible.
+  Do not submit behavior changes without relevant tests.
 - Tests may skip when optional extensions or binaries (such as `php-cgi`, GD,
   mbstring, or database extensions) are unavailable. Do not weaken tests just to
   hide environment-related skips.
