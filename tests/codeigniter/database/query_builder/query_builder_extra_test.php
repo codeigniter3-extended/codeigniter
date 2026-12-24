@@ -343,6 +343,59 @@ class Query_builder_extra_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_query_builder_casts_null_arguments_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$select_sql = $this->db->select(array(NULL, 'name'))
+				->get_compiled_select('job');
+			$this->db->reset_query();
+
+			$from_sql = $this->db->from(array(NULL, 'job'))
+				->get_compiled_select('', FALSE);
+			$this->db->reset_query();
+
+			$group_sql = $this->db->group_by(array(NULL, 'name'))
+				->get_compiled_select('job');
+			$this->db->reset_query();
+
+			$max_sql = $this->db->select_max('job.id', NULL)
+				->get_compiled_select('job');
+			$this->db->reset_query();
+
+			$track_aliases = new ReflectionMethod($this->db, '_track_aliases');
+			$track_aliases->setAccessible(TRUE);
+			$track_aliases->invoke($this->db, NULL);
+			$this->db->reset_query();
+
+			$literal_driver = new Query_builder_extra_literal_driver('"');
+			$is_literal = $literal_driver->is_literal(NULL);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertStringContains('name', $select_sql);
+		$this->assertStringContains('job', $from_sql);
+		$this->assertStringContains('GROUP BY', $group_sql);
+		$this->assertStringContains('MAX', $max_sql);
+		$this->assertTrue($is_literal);
+		$this->assertSame(array(), $errors);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_get_limit_count_all_results_restore_and_get_where_limit()
 	{
 		$rows = $this->db->get('job', 2, 1)->result_array();

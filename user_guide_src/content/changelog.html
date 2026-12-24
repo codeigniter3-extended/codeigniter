@@ -61,11 +61,13 @@ methods <code class="docutils literal"><span class="pre">encrypt()</span></code>
 passed <code class="docutils literal"><span class="pre">NULL</span></code> data to OpenSSL or <code class="docutils literal"><span class="pre">base64_decode()</span></code>
 on PHP 8.1+; <code class="docutils literal"><span class="pre">NULL</span></code> is now treated as an empty string.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="database/query_builder.html"><span class="doc">Query Builder</span></a>
-methods <code class="docutils literal"><span class="pre">join()</span></code> and <code class="docutils literal"><span class="pre">order_by()</span></code>,
+methods <code class="docutils literal"><span class="pre">select()</span></code>, <code class="docutils literal"><span class="pre">from()</span></code>,
+<code class="docutils literal"><span class="pre">join()</span></code>, <code class="docutils literal"><span class="pre">group_by()</span></code> and
+<code class="docutils literal"><span class="pre">order_by()</span></code>, its alias, condition and literal helpers, as well as
 <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a> method
 <code class="docutils literal"><span class="pre">escape_identifiers()</span></code>, and the ‘oci8’ and ‘postgre’ drivers could pass
-non-string values to <code class="docutils literal"><span class="pre">trim()</span></code>, <code class="docutils literal"><span class="pre">strpos()</span></code> or
-<code class="docutils literal"><span class="pre">ctype_digit()</span></code>; they now normalize those values to strings to avoid PHP 8.1+ deprecations.</li>
+non-string values to <code class="docutils literal"><span class="pre">trim()</span></code>, <code class="docutils literal"><span class="pre">strpos()</span></code>,
+<code class="docutils literal"><span class="pre">strrchr()</span></code> or <code class="docutils literal"><span class="pre">ctype_digit()</span></code>; they now normalize those values to strings to avoid PHP 8.1+ deprecations.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
 quality validation and <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
 hash-function detection now cast values to strings before calling
