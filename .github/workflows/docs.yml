@@ -1,0 +1,106 @@
+name: Check User Guide
+
+on:
+  pull_request:
+    paths:
+      - 'user_guide_src/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build user guide
+        run: |
+          set -euo pipefail
+
+          HUGO_VERSION="0.173.0"
+          mkdir -p /tmp/hugo
+          curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" \
+            | tar -xz -C /tmp/hugo
+          /tmp/hugo/hugo version
+
+          /tmp/hugo/hugo \
+            --source user_guide_src \
+            --destination "${GITHUB_WORKSPACE}/user_guide_src/build/html" \
+            --cleanDestinationDir
+          test -f user_guide_src/build/html/index.html
+
+      - name: Check local links and anchors
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          import html
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          build = Path("user_guide_src/build/html")
+          id_cache = {}
+          errors = []
+
+          def ids_for(path):
+              if path not in id_cache:
+                  text = path.read_text(errors="replace")
+                  id_cache[path] = set(
+                      html.unescape(m)
+                      for m in re.findall(r'\b(?:id|name)=["\']([^"\']+)["\']', text)
+                  )
+              return id_cache[path]
+
+          skipped_schemes = ("http://", "https://", "mailto:", "javascript:", "data:", "//")
+          attr_pattern = re.compile(r'\b(?:href|src)=["\']([^"\']*)["\']', re.IGNORECASE)
+
+          for page in sorted(build.rglob("*.html")):
+              text = page.read_text(errors="replace")
+              rel_page = page.relative_to(build).as_posix()
+              for match in attr_pattern.finditer(text):
+                  value = html.unescape(match.group(1)).strip()
+                  if not value or value.startswith(skipped_schemes):
+                      continue
+
+                  line = text.count("\n", 0, match.start()) + 1
+                  target_part, _, fragment = value.partition("#")
+                  target_part = target_part.split("?", 1)[0]
+                  fragment = unquote(fragment)
+
+                  if not target_part:
+                      target = page
+                  else:
+                      target_part = unquote(target_part)
+                      if target_part.startswith("/"):
+                          target = (build / target_part.lstrip("/")).resolve()
+                      else:
+                          target = (page.parent / target_part).resolve()
+
+                  if not target.exists():
+                      errors.append(f"{rel_page}:{line}: missing target {value}")
+                      continue
+                  if target.is_dir():
+                      target = target / "index.html"
+
+                  if fragment and target.suffix == ".html" and target.exists():
+                      if fragment not in ids_for(target):
+                          errors.append(f"{rel_page}:{line}: missing anchor {value}")
+
+          if errors:
+              for error in errors[:100]:
+                  print(f"::error::{error}")
+              if len(errors) > 100:
+                  print(f"::{len(errors) - 100} more link errors not shown")
+              sys.exit(1)
+
+          print("All local links and anchors resolve.")
+          PY
