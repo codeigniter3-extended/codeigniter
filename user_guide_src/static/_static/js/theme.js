@@ -42,8 +42,8 @@ $(document).ready(function () {
             $('#topMenu').remove();
             $('#nav').hide();
             $('#nav2').hide();
-            $('body').css({ background: '#edf0f2;' });
-            $('.wy-nav-content-wrap').css({ background: 'none repeat scroll 0 0 #fcfcfc;', 'margin-left': '300px' });
+            $('body').css('background', '');
+            $('.wy-nav-content-wrap').css({ background: '', 'margin-left': '300px' });
             $('.wy-nav-side').show();
         }
     };
