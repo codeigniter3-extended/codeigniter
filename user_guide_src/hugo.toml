@@ -6,7 +6,7 @@ disablePathToLower = true
 disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
 
 [params]
-version = "3.2.0-dev"
+version = "3.1.16-dev"
 copyright = "2019–2022 CodeIgniter Foundation. CodeIgniter Extended is a community-maintained fork of CodeIgniter 3"
 
 [security]

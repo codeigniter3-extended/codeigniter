@@ -149,6 +149,8 @@ if ( ! function_exists('get_clickable_smileys'))
 	 */
 	function get_clickable_smileys($image_url, $alias = '')
 	{
+		$image_url = (string) $image_url;
+
 		// For backward compatibility with js_insert_smiley
 		if (is_array($alias))
 		{
@@ -203,8 +205,10 @@ if ( ! function_exists('parse_smileys'))
 			return $str;
 		}
 
+		$str = (string) $str;
+
 		// Add a trailing slash to the file path if needed
-		$image_url = rtrim($image_url, '/').'/';
+		$image_url = rtrim((string) $image_url, '/').'/';
 
 		foreach ($smileys as $key => $val)
 		{

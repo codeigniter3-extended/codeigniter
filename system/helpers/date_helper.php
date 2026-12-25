@@ -102,6 +102,8 @@ if ( ! function_exists('mdate'))
 	 */
 	function mdate($datestr = '', $time = '')
 	{
+		$datestr = (string) $datestr;
+
 		if ($datestr === '')
 		{
 			return '';
@@ -146,6 +148,8 @@ if ( ! function_exists('standard_date'))
 	 */
 	function standard_date($fmt = 'DATE_RFC822', $time = NULL)
 	{
+		$fmt = (string) $fmt;
+
 		if (empty($time))
 		{
 			$time = now();
@@ -382,6 +386,8 @@ if ( ! function_exists('mysql_to_unix'))
 	 */
 	function mysql_to_unix($time = '')
 	{
+		$time = (string) $time;
+
 		// We'll remove certain characters for backward compatibility
 		// since the formatting changed with MySQL 4.1
 		// YYYY-MM-DD HH:MM:SS
@@ -390,12 +396,12 @@ if ( ! function_exists('mysql_to_unix'))
 
 		// YYYYMMDDHHMMSS
 		return mktime(
-			substr($time, 8, 2),
-			substr($time, 10, 2),
-			substr($time, 12, 2),
-			substr($time, 4, 2),
-			substr($time, 6, 2),
-			substr($time, 0, 4)
+			(int) substr($time, 8, 2),
+			(int) substr($time, 10, 2),
+			(int) substr($time, 12, 2),
+			(int) substr($time, 4, 2),
+			(int) substr($time, 6, 2),
+			(int) substr($time, 0, 4)
 		);
 	}
 }
@@ -455,6 +461,8 @@ if ( ! function_exists('human_to_unix'))
 	 */
 	function human_to_unix($datestr = '')
 	{
+		$datestr = (string) $datestr;
+
 		if ($datestr === '')
 		{
 			return FALSE;

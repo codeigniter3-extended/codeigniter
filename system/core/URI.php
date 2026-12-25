@@ -360,6 +360,12 @@ class CI_URI {
 	 */
 	protected function _remove_relative_directory($uri)
 	{
+		$uri = (string) $uri;
+		if ($uri === '')
+		{
+			return '';
+		}
+
 		$uris = array();
 		$tok = strtok($uri, '/');
 		while ($tok !== FALSE)

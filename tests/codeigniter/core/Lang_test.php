@@ -162,4 +162,18 @@ class Lang_test extends CI_TestCase {
 		$this->assertFalse($this->lang->line('nonexistent_string'));
 		$this->assertFalse($this->lang->line(NULL));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_line_null_without_php_errors()
+	{
+		$lang = $this->lang;
+
+		$result = $this->ci_call_without_php_errors(function () use ($lang)
+		{
+			return $lang->line(NULL);
+		});
+
+		$this->assertFalse($result);
+	}
 }

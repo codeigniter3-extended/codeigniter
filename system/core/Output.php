@@ -240,6 +240,8 @@ class CI_Output {
 	 */
 	public function set_content_type($mime_type, $charset = NULL)
 	{
+		$mime_type = (string) $mime_type;
+
 		if (strpos($mime_type, '/') === FALSE)
 		{
 			$extension = ltrim($mime_type, '.');
@@ -373,6 +375,11 @@ class CI_Output {
 	 */
 	public function set_profiler_sections($sections)
 	{
+		if ( ! is_array($sections))
+		{
+			return $this;
+		}
+
 		if (isset($sections['query_toggle_count']))
 		{
 			$this->_profiler_sections['query_toggle_count'] = (int) $sections['query_toggle_count'];

@@ -647,6 +647,8 @@ PHP;
 	{
 		$this->assertSame('a/b/./0/c', $this->uri->remove_relative_directory('/a/../b//./0/c/'));
 		$this->assertSame('', $this->uri->remove_relative_directory('///../'));
+		$this->assertSame('', $this->uri->remove_relative_directory(''));
+		$this->assertSame('', $this->uri->remove_relative_directory(NULL));
 	}
 
 	// --------------------------------------------------------------------

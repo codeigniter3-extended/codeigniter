@@ -392,6 +392,43 @@ PHP;
 
 	// ------------------------------------------------------------------------
 
+	public function test_null_censor_and_highlight_inputs_without_php_errors()
+	{
+		$censor_null = $this->ci_call_without_php_errors(function ()
+		{
+			return word_censor(NULL, array('bad'), NULL);
+		});
+		$censor_null_word = $this->ci_call_without_php_errors(function ()
+		{
+			return word_censor('bad', array(NULL), NULL);
+		});
+		$censor_replacement = $this->ci_call_without_php_errors(function ()
+		{
+			return word_censor('This is bad', array('bad'), NULL);
+		});
+		$highlight_all_null = $this->ci_call_without_php_errors(function ()
+		{
+			return highlight_phrase(NULL, NULL, NULL, NULL);
+		});
+		$highlight_null_phrase = $this->ci_call_without_php_errors(function ()
+		{
+			return highlight_phrase('Hello World', NULL, NULL, NULL);
+		});
+		$highlight_null_tags = $this->ci_call_without_php_errors(function ()
+		{
+			return highlight_phrase('Hello World', 'world', NULL, NULL);
+		});
+
+		$this->assertSame('', $censor_null);
+		$this->assertSame('bad', $censor_null_word);
+		$this->assertSame('This is ###', $censor_replacement);
+		$this->assertSame('', $highlight_all_null);
+		$this->assertSame('Hello World', $highlight_null_phrase);
+		$this->assertSame('Hello World', $highlight_null_tags);
+	}
+
+	// ------------------------------------------------------------------------
+
 	private function _remove_directory($dir)
 	{
 		if ( ! is_dir($dir))

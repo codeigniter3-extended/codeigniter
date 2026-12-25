@@ -61,6 +61,7 @@ if ( ! function_exists('xml_convert'))
 	 */
 	function xml_convert($str, $protect_all = FALSE)
 	{
+		$str = (string) $str;
 		$temp = '__TEMP_AMPERSANDS__';
 
 		// Replace entities to temporary markers so that

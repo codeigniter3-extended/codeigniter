@@ -166,4 +166,29 @@ class Parser_test extends CI_TestCase {
 		$this->assertEquals($result, $this->parser->parse_string($template, $data, TRUE));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_array_inputs_are_handled_without_php_errors()
+	{
+		$parser = $this->parser;
+		$result = $this->ci_call_without_php_errors(function () use ($parser)
+		{
+			$parser->set_delimiters(NULL, NULL);
+			$delims = array($parser->l_delim, $parser->r_delim);
+			$parser->set_delimiters('{', '}');
+
+			return array(
+				'null_template' => $parser->parse_string(NULL, array('x' => 'y'), TRUE),
+				'null_data' => $parser->parse_string('Hello', NULL, TRUE),
+				'scalar_data' => $parser->parse_string('{x}', 'notarray', TRUE),
+				'delims' => $delims
+			);
+		});
+
+		$this->assertFalse($result['null_template']);
+		$this->assertSame('Hello', $result['null_data']);
+		$this->assertSame('{x}', $result['scalar_data']);
+		$this->assertSame(array('', ''), $result['delims']);
+	}
+
 }

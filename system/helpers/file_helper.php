@@ -64,6 +64,13 @@ if ( ! function_exists('read_file'))
 	 */
 	function read_file($file)
 	{
+		$file = (string) $file;
+
+		if ($file === '')
+		{
+			return FALSE;
+		}
+
 		return @file_get_contents($file);
 	}
 }
@@ -283,7 +290,9 @@ if ( ! function_exists('get_file_info'))
 	 */
 	function get_file_info($file, $returned_values = array('name', 'server_path', 'size', 'date'))
 	{
-		if ( ! file_exists($file))
+		$file = (string) $file;
+
+		if ($file === '' OR ! file_exists($file))
 		{
 			return FALSE;
 		}
@@ -346,6 +355,7 @@ if ( ! function_exists('get_mime_by_extension'))
 	 */
 	function get_mime_by_extension($filename)
 	{
+		$filename = (string) $filename;
 		static $mimes;
 
 		if ( ! is_array($mimes))

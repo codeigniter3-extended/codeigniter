@@ -132,19 +132,21 @@ class CI_Trackback {
 				return FALSE;
 			}
 
+			$$item = (string) $tb_data[$item];
+
 			switch ($item)
 			{
 				case 'ping_url':
-					$$item = $this->extract_urls($tb_data[$item]);
+					$$item = $this->extract_urls($$item);
 					break;
 				case 'excerpt':
-					$$item = $this->limit_characters($this->convert_xml(strip_tags(stripslashes($tb_data[$item]))));
+					$$item = $this->limit_characters($this->convert_xml(strip_tags(stripslashes($$item))));
 					break;
 				case 'url':
-					$$item = str_replace('&#45;', '-', $this->convert_xml(strip_tags(stripslashes($tb_data[$item]))));
+					$$item = str_replace('&#45;', '-', $this->convert_xml(strip_tags(stripslashes($$item))));
 					break;
 				default:
-					$$item = $this->convert_xml(strip_tags(stripslashes($tb_data[$item])));
+					$$item = $this->convert_xml(strip_tags(stripslashes($$item)));
 					break;
 			}
 
@@ -156,7 +158,7 @@ class CI_Trackback {
 		}
 
 		// Build the Trackback data string
-		$charset = isset($tb_data['charset']) ? $tb_data['charset'] : $this->charset;
+		$charset = isset($tb_data['charset']) ? (string) $tb_data['charset'] : $this->charset;
 
 		$data = 'url='.rawurlencode($url).'&title='.rawurlencode($title).'&blog_name='.rawurlencode($blog_name)
 			.'&excerpt='.rawurlencode($excerpt).'&charset='.rawurlencode($charset);
@@ -199,7 +201,8 @@ class CI_Trackback {
 				return FALSE;
 			}
 
-			$this->data['charset'] = isset($_POST['charset']) ? strtoupper(trim($_POST['charset'])) : 'auto';
+			$_POST[$val] = (string) $_POST[$val];
+			$this->data['charset'] = isset($_POST['charset']) ? strtoupper(trim((string) $_POST['charset'])) : 'auto';
 
 			if ($val !== 'url' && MB_ENABLED === TRUE)
 			{
@@ -285,7 +288,15 @@ class CI_Trackback {
 	 */
 	public function process($url, $data)
 	{
+		$url = (string) $url;
+		$data = (string) $data;
 		$target = parse_url($url);
+
+		if ( ! is_array($target) OR ! isset($target['host']))
+		{
+			$this->set_error('Invalid Connection: '.$url);
+			return FALSE;
+		}
 
 		// Open the socket
 		if ( ! $fp = @fsockopen($target['host'], 80))
@@ -347,6 +358,8 @@ class CI_Trackback {
 	 */
 	public function extract_urls($urls)
 	{
+		$urls = (string) $urls;
+
 		// Remove the pesky white space and replace with a comma, then replace doubles.
 		$urls = str_replace(',,', ',', preg_replace('/\s*(\S+)\s*/', '\\1,', $urls));
 
@@ -369,7 +382,7 @@ class CI_Trackback {
 	 */
 	public function validate_url(&$url)
 	{
-		$url = trim($url);
+		$url = trim((string) $url);
 
 		if (stripos($url, 'http') !== 0)
 		{
@@ -387,6 +400,13 @@ class CI_Trackback {
 	 */
 	public function get_id($url)
 	{
+		$url = (string) $url;
+
+		if ($url === '')
+		{
+			return FALSE;
+		}
+
 		$tb_id = '';
 
 		if (strpos($url, '?') !== FALSE)
@@ -396,6 +416,11 @@ class CI_Trackback {
 
 			if ( ! is_numeric($tb_end))
 			{
+				if ( ! isset($tb_array[count($tb_array)-2]))
+				{
+					return FALSE;
+				}
+
 				$tb_end  = $tb_array[count($tb_array)-2];
 			}
 
@@ -411,6 +436,11 @@ class CI_Trackback {
 
 			if ( ! is_numeric($tb_id))
 			{
+				if ( ! isset($tb_array[count($tb_array)-2]))
+				{
+					return FALSE;
+				}
+
 				$tb_id = $tb_array[count($tb_array)-2];
 			}
 		}
@@ -428,6 +458,7 @@ class CI_Trackback {
 	 */
 	public function convert_xml($str)
 	{
+		$str = (string) $str;
 		$temp = '__TEMP_AMPERSANDS__';
 
 		$str = preg_replace(array('/&#(\d+);/', '/&(\w+);/'), $temp.'\\1;', $str);
@@ -453,6 +484,10 @@ class CI_Trackback {
 	 */
 	public function limit_characters($str, $n = 500, $end_char = '&#8230;')
 	{
+		$str = (string) $str;
+		$n = (int) $n;
+		$end_char = (string) $end_char;
+
 		if (strlen($str) < $n)
 		{
 			return $str;
@@ -489,6 +524,7 @@ class CI_Trackback {
 	 */
 	public function convert_ascii($str)
 	{
+		$str = (string) $str;
 		$count	= 1;
 		$out	= '';
 		$temp	= array();
@@ -536,6 +572,7 @@ class CI_Trackback {
 	 */
 	public function set_error($msg)
 	{
+		$msg = (string) $msg;
 		log_message('error', $msg);
 		$this->error_msg[] = $msg;
 	}

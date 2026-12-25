@@ -122,6 +122,14 @@ class Encryption_test extends CI_TestCase {
 
 		// CI-specific test for an invalid digest
 		$this->assertFalse($this->encryption->hkdf('fobar', 'sha1'));
+
+		$encryption = $this->encryption;
+		$empty = $encryption->hkdf('');
+		$null = $this->ci_call_without_php_errors(function () use ($encryption)
+		{
+			return $encryption->hkdf(NULL);
+		});
+		$this->assertSame($empty, $null);
 	}
 
 	// --------------------------------------------------------------------
@@ -584,6 +592,18 @@ class Encryption_test extends CI_TestCase {
 		{
 			$this->markTestSkipped('No secure random source is available.');
 		}
+
+		$encryption = $this->encryption;
+		$invalid = $this->ci_call_without_php_errors(function () use ($encryption)
+		{
+			return array(
+				$encryption->create_key(NULL),
+				$encryption->create_key(0),
+				$encryption->create_key(-1),
+				$encryption->create_key('0')
+			);
+		});
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE), $invalid);
 	}
 
 }

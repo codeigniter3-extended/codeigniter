@@ -70,6 +70,14 @@ class Javascript_test_Invalid_Result {
 	}
 }
 
+class Javascript_test_Null_Config {
+
+	public function item($key, $index = '')
+	{
+		return NULL;
+	}
+}
+
 class Javascript_test extends CI_TestCase {
 
 	protected $loader;
@@ -421,5 +429,27 @@ class Javascript_test extends CI_TestCase {
 			'<script type="text/javascript" charset="utf-8" src="jquery.js"></script>'."\n",
 			$script
 		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_open_script_handles_null_charset_without_php_errors()
+	{
+		$old_config = $this->ci->config;
+		$this->ci_instance_var('config', new Javascript_test_Null_Config());
+
+		$js = $this->ci_call_without_php_errors(function ()
+		{
+			return new Javascript_test_Javascript(array('autoload' => FALSE));
+		});
+		$output = $this->ci_call_without_php_errors(function () use ($js)
+		{
+			return array($js->open_script(), $js->open_script('app.js'));
+		});
+
+		$this->ci_instance_var('config', $old_config);
+
+		$this->assertSame('<script type="text/javascript" charset="">', $output[0]);
+		$this->assertSame('<script type="text/javascript" charset="" src="app.js">', $output[1]);
 	}
 }

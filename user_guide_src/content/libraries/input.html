@@ -453,7 +453,8 @@ parameter:</p>
 </div>
 <p><strong>Notes</strong></p>
 <p>Only the name and value are required. To delete a cookie set it with the
-expiration blank.</p>
+expiration blank. If the cookie name is empty, the method returns without
+sending a cookie.</p>
 <p>The expiration is set in <strong>seconds</strong>, which will be added to the current
 time. Do not include the time, but rather only the number of seconds
 from <em>now</em> that you wish the cookie to be valid. If the expiration is

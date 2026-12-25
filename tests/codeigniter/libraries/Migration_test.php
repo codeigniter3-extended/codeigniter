@@ -550,4 +550,24 @@ class Migration_test extends CI_TestCase {
 		$this->assertSame('foo_bar', $tools->name('123_foo_bar'));
 		$this->assertSame('', $tools->name('single'));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_and_empty_migration_path_use_default()
+	{
+		$this->db->exists = TRUE;
+		$default_path = rtrim(APPPATH.'migrations/', '/').'/';
+
+		foreach (array(NULL, '') as $path)
+		{
+			$ci = $this->ci;
+			$config = $this->_config(array('migration_path' => $path));
+			$migration = $this->ci_call_without_php_errors(function () use ($config)
+			{
+				return new CI_Migration($config);
+			});
+
+			$this->assertSame($default_path, $this->_get_property($migration, '_migration_path'));
+		}
+	}
 }

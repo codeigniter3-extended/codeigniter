@@ -278,4 +278,39 @@ class Config_test extends CI_TestCase {
 		$this->assertNull($this->config->load($file));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_base_url_with_missing_script_server_vars()
+	{
+		$old_config = $this->config->config;
+		$old_server_addr = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : NULL;
+		$old_script_name = array_key_exists('SCRIPT_NAME', $_SERVER) ? $_SERVER['SCRIPT_NAME'] : NULL;
+		$old_script_filename = array_key_exists('SCRIPT_FILENAME', $_SERVER) ? $_SERVER['SCRIPT_FILENAME'] : NULL;
+		$had_script_name = array_key_exists('SCRIPT_NAME', $_SERVER);
+		$had_script_filename = array_key_exists('SCRIPT_FILENAME', $_SERVER);
+
+		$this->ci_set_config('base_url', '');
+		$_SERVER['SERVER_ADDR'] = '127.0.0.1';
+		unset($_SERVER['SCRIPT_NAME'], $_SERVER['SCRIPT_FILENAME']);
+
+		$cls =& $this->ci_core_class('cfg');
+		$config = $this->ci_call_without_php_errors(function () use ($cls)
+		{
+			return new $cls;
+		});
+
+		$this->assertSame('http://127.0.0.1/', $config->base_url());
+
+		$config->config = $old_config;
+		$_SERVER['SERVER_ADDR'] = $old_server_addr;
+		if ($had_script_name)
+		{
+			$_SERVER['SCRIPT_NAME'] = $old_script_name;
+		}
+		if ($had_script_filename)
+		{
+			$_SERVER['SCRIPT_FILENAME'] = $old_script_filename;
+		}
+	}
+
 }

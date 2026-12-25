@@ -1,0 +1,118 @@
+---
+title: "Upgrading from 3.1.15 to 3.1.16"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading From a Previous Version"
+  url: "installation/upgrading.html"
+next:
+  title: "Upgrading from 3.1.14 to 3.1.15"
+  url: "installation/upgrade_3115.html"
+---
+<div class="section" id="upgrading-from-3-1-15-to-3-1-16">
+<h1>Upgrading from 3.1.15 to 3.1.16<a class="headerlink" href="#upgrading-from-3-1-15-to-3-1-16" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+<p>No configuration files require updates in this release.
+The changes affect only files inside <em>system/</em>.</p>
+</div>
+<div class="section" id="php-8-2-support">
+<h2>PHP 8.2 support<a class="headerlink" href="#php-8-2-support" title="Permalink to this headline">¶</a></h2>
+<p>Version 3.1.16 adds support for PHP 8.2 while preserving compatibility with
+PHP 5.3.7 through 8.1. It fixes PHP 8.1+ deprecation warnings and related edge
+cases across the framework, including dynamic properties, CAPTCHA dimensions,
+logging timestamps, URI and routing values, session drivers, form validation,
+database drivers and Query Builder string handling, encryption, image
+processing, pagination, the Input Library, and the Text Helper. See the
+<a class="reference internal" href="../changelog.html#version-3-1-16"><span class="doc">Change Log</span></a> for the full list of fixes.</p>
+<p>No application changes are required beyond replacing the <em>system/</em>
+files. Review any custom extensions of framework classes if they rely on the
+affected methods or pass <code class="docutils literal"><span class="pre">NULL</span></code> values to the updated helpers.</p>
+</div>
+<div class="section" id="behavior-and-compatibility-notes">
+<h2>Behavior and compatibility notes<a class="headerlink" href="#behavior-and-compatibility-notes" title="Permalink to this headline">¶</a></h2>
+<p>Most of the remaining changes normalize <code class="docutils literal"><span class="pre">NULL</span></code> and non-string
+values before passing them to string, regular expression, multibyte, or
+type-checking functions so that PHP 8.1+ does not emit deprecation warnings.
+The following behavior should be considered if you extend framework classes or
+pass unusual values:</p>
+<ul class="simple">
+<li>Core classes now cast or ignore empty inputs safely:
+<a class="reference internal" href="../libraries/input.html"><span class="doc">Input Library</span></a>
+<code class="docutils literal"><span class="pre">set_cookie()</span></code> returns without sending a cookie when the cookie name is
+empty, <code class="docutils literal"><span class="pre">valid_ip()</span></code> and request-header lookups cast their indexes,
+<a class="reference internal" href="../libraries/output.html"><span class="doc">Output Library</span></a>
+<code class="docutils literal"><span class="pre">set_profiler_sections()</span></code> ignores non-array values,
+<a class="reference internal" href="../general/routing.html"><span class="doc">Routing Class</span></a>
+casts trigger configuration and query values,
+<a class="reference internal" href="../libraries/uri.html"><span class="doc">URI Library</span></a>
+returns an empty string for an empty relative-directory path, and
+<a class="reference internal" href="../general/errors.html"><span class="doc">error handling</span></a> now labels
+<code class="docutils literal"><span class="pre">E_RECOVERABLE_ERROR</span></code>, <code class="docutils literal"><span class="pre">E_DEPRECATED</span></code>, and
+<code class="docutils literal"><span class="pre">E_USER_DEPRECATED</span></code>. Automatic <code class="docutils literal"><span class="pre">base_url</span></code> detection in the
+<a class="reference internal" href="../libraries/config.html"><span class="doc">Config Class</span></a> handles missing server variables without warnings, and
+the ‘mysqli’ result driver only references <code class="docutils literal"><span class="pre">MYSQLI_TYPE_INTERVAL</span></code> when
+the constant is defined.</li>
+<li>Framework helpers tolerate <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs in the
+<a class="reference internal" href="../helpers/date_helper.html"><span class="doc">Date</span></a>,
+<a class="reference internal" href="../helpers/file_helper.html"><span class="doc">File</span></a>,
+<a class="reference internal" href="../helpers/form_helper.html"><span class="doc">Form</span></a>,
+<a class="reference internal" href="../helpers/html_helper.html"><span class="doc">HTML</span></a>,
+<a class="reference internal" href="../helpers/inflector_helper.html"><span class="doc">Inflector</span></a>,
+<a class="reference internal" href="../helpers/number_helper.html"><span class="doc">Number</span></a>,
+<a class="reference internal" href="../helpers/path_helper.html"><span class="doc">Path</span></a>,
+<a class="reference internal" href="../helpers/security_helper.html"><span class="doc">Security</span></a>,
+<a class="reference internal" href="../helpers/smiley_helper.html"><span class="doc">Smiley</span></a>,
+<a class="reference internal" href="../helpers/string_helper.html"><span class="doc">String</span></a>,
+<a class="reference internal" href="../helpers/url_helper.html"><span class="doc">URL</span></a>, and
+<a class="reference internal" href="../helpers/xml_helper.html"><span class="doc">XML</span></a> helpers.
+Notable guard behavior: <code class="docutils literal"><span class="pre">read_file()</span></code> and
+<code class="docutils literal"><span class="pre">get_file_info()</span></code> return <code class="docutils literal"><span class="pre">FALSE</span></code> for empty paths,
+<code class="docutils literal"><span class="pre">camelize()</span></code> returns an empty string for empty input,
+<code class="docutils literal"><span class="pre">humanize()</span></code> ignores an empty separator, and
+<code class="docutils literal"><span class="pre">reduce_multiples()</span></code> returns the original string when its character
+argument is empty.</li>
+<li><a class="reference internal" href="../libraries/caching.html"><span class="doc">File caching</span></a>
+falls back to <em>application/cache/</em> when <code class="docutils literal"><span class="pre">cache_path</span></code> is
+<code class="docutils literal"><span class="pre">NULL</span></code> or empty, and rejects empty cache IDs.
+<a class="reference internal" href="../libraries/calendar.html"><span class="doc">Calendar Library</span></a>
+<code class="docutils literal"><span class="pre">generate()</span></code> falls back to the current date for non-numeric year or
+month values, and <code class="docutils literal"><span class="pre">get_month_name()</span></code> returns an empty string for
+invalid months.</li>
+<li><a class="reference internal" href="../libraries/encryption.html"><span class="doc">Encryption Library</span></a>
+<code class="docutils literal"><span class="pre">create_key()</span></code> returns <code class="docutils literal"><span class="pre">FALSE</span></code> for a non-positive
+length, <a class="reference internal" href="../libraries/migration.html"><span class="doc">Migration Library</span></a>
+uses <em>application/migrations/</em> for a <code class="docutils literal"><span class="pre">NULL</span></code> or empty migration path, and
+<a class="reference internal" href="../libraries/ftp.html"><span class="doc">FTP Class</span></a> ignores non-array configuration
+in <code class="docutils literal"><span class="pre">initialize()</span></code> and <code class="docutils literal"><span class="pre">connect()</span></code>.</li>
+<li>The <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>,
+<a class="reference internal" href="../libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
+<a class="reference internal" href="../libraries/javascript.html"><span class="doc">JavaScript Class</span></a>,
+<a class="reference internal" href="../libraries/parser.html"><span class="doc">Template Parser Class</span></a>,
+<a class="reference internal" href="../libraries/trackback.html"><span class="doc">Trackback Class</span></a>,
+<a class="reference internal" href="../libraries/typography.html"><span class="doc">Typography Class</span></a>,
+<a class="reference internal" href="../libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>,
+<a class="reference internal" href="../libraries/user_agent.html"><span class="doc">User Agent Class</span></a>, and
+<a class="reference internal" href="../libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+cast <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs before string operations. In the
+Template Parser, non-array data is treated as an empty array; in Trackback,
+invalid or hostless URLs fail cleanly without warnings; in Zip, empty paths passed
+to <code class="docutils literal"><span class="pre">read_dir()</span></code> or <code class="docutils literal"><span class="pre">archive()</span></code> return
+<code class="docutils literal"><span class="pre">FALSE</span></code>.</li>
+<li>The <a class="reference internal" href="../general/profiling.html"><span class="doc">Profiler Library</span></a>
+now declares all ten <code class="docutils literal"><span class="pre">_compile_*</span></code> section properties
+explicitly instead of creating them dynamically at runtime.</li>
+</ul>
+</div>
+</div>

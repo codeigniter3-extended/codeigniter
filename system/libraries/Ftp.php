@@ -126,6 +126,11 @@ class CI_FTP {
 	 */
 	public function initialize($config = array())
 	{
+		if ( ! is_array($config))
+		{
+			return;
+		}
+
 		foreach ($config as $key => $val)
 		{
 			if (isset($this->$key))
@@ -135,7 +140,7 @@ class CI_FTP {
 		}
 
 		// Prep the hostname
-		$this->hostname = preg_replace('|.+?://|', '', $this->hostname);
+		$this->hostname = preg_replace('|.+?://|', '', (string) $this->hostname);
 	}
 
 	// --------------------------------------------------------------------
@@ -148,7 +153,7 @@ class CI_FTP {
 	 */
 	public function connect($config = array())
 	{
-		if (count($config) > 0)
+		if (is_array($config) && count($config) > 0)
 		{
 			$this->initialize($config);
 		}

@@ -364,7 +364,9 @@ If the data is valid it is set to the <code class="docutils literal"><span class
 </tr>
 </tbody>
 </table>
-<p>Opens a socket connection and passes the data to the server, returning TRUE on success and FALSE on failure.</p>
+<p>Opens a socket connection and passes the data to the server, returning TRUE on success and FALSE on failure.
+Invalid or hostless target URLs return <code class="docutils literal"><span class="pre">FALSE</span></code> and record an invalid
+connection error instead of emitting PHP warnings.</p>
 </dd></dl>
 
 <dl class="method">
@@ -430,7 +432,8 @@ If the data is valid it is set to the <code class="docutils literal"><span class
 </tr>
 </tbody>
 </table>
-<p>Find and return a trackback URL’s ID or FALSE on failure.</p>
+<p>Find and return a trackback URL’s ID or FALSE on failure. Empty or malformed
+URLs return <code class="docutils literal"><span class="pre">FALSE</span></code> without emitting PHP warnings.</p>
 </dd></dl>
 
 <dl class="method">

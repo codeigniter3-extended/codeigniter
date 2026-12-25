@@ -476,6 +476,44 @@ class Date_helper_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_null_date_helper_inputs_without_php_errors()
+	{
+		$time = $this->time;
+		$mdate = $this->ci_call_without_php_errors(function () use ($time)
+		{
+			return mdate(NULL, $time);
+		});
+		$standard = $this->ci_call_without_php_errors(function () use ($time)
+		{
+			return standard_date(NULL, $time);
+		});
+		$mysql_null = $this->ci_call_without_php_errors(function ()
+		{
+			return mysql_to_unix(NULL);
+		});
+		$mysql_value = $this->ci_call_without_php_errors(function ()
+		{
+			return mysql_to_unix('2020-01-02 03:04:05');
+		});
+		$human_null = $this->ci_call_without_php_errors(function ()
+		{
+			return human_to_unix(NULL);
+		});
+		$human_value = $this->ci_call_without_php_errors(function ()
+		{
+			return human_to_unix('2020-01-02 03:04:05');
+		});
+
+		$this->assertSame('', $mdate);
+		$this->assertFalse($standard);
+		$this->assertTrue(is_int($mysql_null));
+		$this->assertSame(mktime(3, 4, 5, 1, 2, 2020), $mysql_value);
+		$this->assertFalse($human_null);
+		$this->assertSame(mktime(3, 4, 5, 1, 2, 2020), $human_value);
+	}
+
+	// ------------------------------------------------------------------------
+
 	protected function _load_date_lang()
 	{
 		$this->ci_vfs_clone('system/language/english/date_lang.php');

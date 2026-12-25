@@ -624,4 +624,36 @@ PHP;
 		$this->assertSame(array(1 => 'pages', 2 => 'about'), $data['rsegments']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_query_string_null_triggers_fall_back_to_default_controller()
+	{
+		$this->ci_vfs_create('Home', '<?php', NULL, 'application/controllers');
+
+		$router = $this->_routing_router(array());
+		$config = new CI_TestConfig();
+		$config->config = array(
+			'enable_query_strings' => TRUE,
+			'directory_trigger' => NULL,
+			'controller_trigger' => NULL,
+			'function_trigger' => NULL,
+			'subclass_prefix' => 'MY_'
+		);
+		$router->config = $config;
+		$router->enable_query_strings = TRUE;
+		$router->default_controller = 'home';
+		$router->routes = array();
+
+		$method = new ReflectionMethod($router, '_set_routing');
+		$method->setAccessible(TRUE);
+		$this->ci_call_without_php_errors(function () use ($method, $router)
+		{
+			$method->invoke($router);
+		});
+
+		$this->assertSame('', $router->directory);
+		$this->assertSame('home', $router->class);
+		$this->assertSame('index', $router->method);
+	}
+
 }

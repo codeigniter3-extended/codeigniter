@@ -71,7 +71,7 @@ if ( ! function_exists('trim_slashes'))
 	 */
 	function trim_slashes($str)
 	{
-		return trim($str, '/');
+		return trim((string) $str, '/');
 	}
 }
 
@@ -91,7 +91,7 @@ if ( ! function_exists('strip_slashes'))
 	{
 		if ( ! is_array($str))
 		{
-			return stripslashes($str);
+			return stripslashes((string) $str);
 		}
 
 		foreach ($str as $key => $val)
@@ -117,7 +117,7 @@ if ( ! function_exists('strip_quotes'))
 	 */
 	function strip_quotes($str)
 	{
-		return str_replace(array('"', "'"), '', $str);
+		return str_replace(array('"', "'"), '', (string) $str);
 	}
 }
 
@@ -135,7 +135,7 @@ if ( ! function_exists('quotes_to_entities'))
 	 */
 	function quotes_to_entities($str)
 	{
-		return str_replace(array("\'","\"","'",'"'), array("&#39;","&quot;","&#39;","&quot;"), $str);
+		return str_replace(array("\'","\"","'",'"'), array("&#39;","&quot;","&#39;","&quot;"), (string) $str);
 	}
 }
 
@@ -160,7 +160,7 @@ if ( ! function_exists('reduce_double_slashes'))
 	 */
 	function reduce_double_slashes($str)
 	{
-		return preg_replace('#(^|[^:])//+#', '\\1/', $str);
+		return preg_replace('#(^|[^:])//+#', '\\1/', (string) $str);
 	}
 }
 
@@ -186,6 +186,14 @@ if ( ! function_exists('reduce_multiples'))
 	 */
 	function reduce_multiples($str, $character = ',', $trim = FALSE)
 	{
+		$str = (string) $str;
+		$character = (string) $character;
+
+		if ($character === '')
+		{
+			return $str;
+		}
+
 		$str = preg_replace('#'.preg_quote($character, '#').'{2,}#', $character, $str);
 		return ($trim === TRUE) ? trim($str, $character) : $str;
 	}
@@ -252,6 +260,8 @@ if ( ! function_exists('increment_string'))
 	 */
 	function increment_string($str, $separator = '_', $first = 1)
 	{
+		$str = (string) $str;
+		$separator = (string) $separator;
 		preg_match('/(.+)'.preg_quote($separator, '/').'([0-9]+)$/', $str, $match);
 		return isset($match[2]) ? $match[1].$separator.($match[2] + 1) : $str.$separator.$first;
 	}
@@ -300,6 +310,6 @@ if ( ! function_exists('repeater'))
 	 */
 	function repeater($data, $num = 1)
 	{
-		return ($num > 0) ? str_repeat($data, $num) : '';
+		return ($num > 0) ? str_repeat((string) $data, $num) : '';
 	}
 }

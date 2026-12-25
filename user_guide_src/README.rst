@@ -35,7 +35,7 @@ The search index is generated automatically as ``build/html/searchindex.js``.
 For release builds, override the documentation version with the
 ``HUGO_PARAMS_VERSION`` environment variable::
 
-    HUGO_PARAMS_VERSION=3.2.0 hugo --source user_guide_src --destination user_guide_src/build/html
+    HUGO_PARAMS_VERSION=3.1.16 hugo --source user_guide_src --destination user_guide_src/build/html
 
 Editing and Creating Documentation
 ==================================

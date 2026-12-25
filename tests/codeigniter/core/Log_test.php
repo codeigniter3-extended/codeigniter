@@ -217,4 +217,53 @@ class Log_test extends CI_TestCase {
 		$this->assertSame('abc', $partial);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_write_log_returns_false_when_write_fails()
+	{
+		if ( ! file_exists('/dev/full'))
+		{
+			$this->markTestSkipped('/dev/full is not available.');
+		}
+
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_log_full_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$file = $dir.'log-'.date('Y-m-d').'.php';
+
+		if ( ! @symlink('/dev/full', $file))
+		{
+			@rmdir($dir);
+			$this->markTestSkipped('Unable to create a symlink to /dev/full.');
+		}
+
+		$this->ci_set_config(array(
+			'log_path' => $dir,
+			'log_threshold' => 4,
+			'log_date_format' => '',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$log = new CI_Log();
+		$errors = array();
+
+		set_error_handler(function ($severity, $message, $error_file, $line) use (&$errors)
+		{
+			if (($severity === E_WARNING OR $severity === E_NOTICE) && strpos($message, 'fwrite()') === 0)
+			{
+				return TRUE;
+			}
+			$errors[] = array($severity, $message, $error_file, $line);
+			return TRUE;
+		});
+
+		$result = $log->write_log('error', 'Write failure');
+
+		restore_error_handler();
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertFalse($result);
+		$this->assertSame(array(), $errors);
+	}
+
 }

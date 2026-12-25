@@ -635,7 +635,7 @@ class CI_User_agent {
 	 */
 	public function accept_lang($lang = 'en')
 	{
-		return in_array(strtolower($lang), $this->languages(), TRUE);
+		return in_array(strtolower((string) $lang), $this->languages(), TRUE);
 	}
 
 	// --------------------------------------------------------------------
@@ -648,7 +648,7 @@ class CI_User_agent {
 	 */
 	public function accept_charset($charset = 'utf-8')
 	{
-		return in_array(strtolower($charset), $this->charsets(), TRUE);
+		return in_array(strtolower((string) $charset), $this->charsets(), TRUE);
 	}
 
 	// --------------------------------------------------------------------

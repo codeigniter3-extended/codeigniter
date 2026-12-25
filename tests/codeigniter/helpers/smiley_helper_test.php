@@ -174,4 +174,32 @@ class Smiley_helper_test extends CI_TestCase {
 		$this->assertSame('env.gif', $response['output']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_smiley_inputs_without_php_errors()
+	{
+		$links = $this->ci_call_without_php_errors(function ()
+		{
+			return get_clickable_smileys(NULL, 'message');
+		});
+		$parsed_null = $this->ci_call_without_php_errors(function ()
+		{
+			return parse_smileys(NULL, 'http://example.com/smileys');
+		});
+		$parsed_null_url = $this->ci_call_without_php_errors(function ()
+		{
+			return parse_smileys(
+				'Hi :-) there',
+				NULL,
+				array(':-)' => array('happy.png', '10', '20', 'happy'))
+			);
+		});
+
+		$this->assertTrue(is_array($links));
+		$this->assertStringContains('src="/grin.gif"', $links[0]);
+		$this->assertStringContains("insert_smiley(':-)', 'message')", $links[0]);
+		$this->assertSame('', $parsed_null);
+		$this->assertStringContains('src="/happy.png"', $parsed_null_url);
+	}
+
 }

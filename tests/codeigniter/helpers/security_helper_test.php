@@ -61,4 +61,19 @@ class Security_helper_tests extends CI_TestCase {
 		$this->assertEquals('&lt;? echo $foo; ?&gt;', encode_php_tags('<? echo $foo; ?>'));
 	}
 
+	function test_null_security_helper_inputs_without_php_errors()
+	{
+		$hash = $this->ci_call_without_php_errors(function ()
+		{
+			return do_hash(NULL, NULL);
+		});
+		$encoded = $this->ci_call_without_php_errors(function ()
+		{
+			return encode_php_tags(NULL);
+		});
+
+		$this->assertSame(md5(''), $hash);
+		$this->assertSame('', $encoded);
+	}
+
 }

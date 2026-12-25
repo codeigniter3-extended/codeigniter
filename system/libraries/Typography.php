@@ -108,6 +108,8 @@ class CI_Typography {
 	 */
 	public function auto_typography($str, $reduce_linebreaks = FALSE)
 	{
+		$str = (string) $str;
+
 		if ($str === '')
 		{
 			return '';
@@ -293,6 +295,8 @@ class CI_Typography {
 	 */
 	public function format_characters($str)
 	{
+		$str = (string) $str;
+
 		static $table;
 
 		if ( ! isset($table))
@@ -366,6 +370,8 @@ class CI_Typography {
 	 */
 	protected function _format_newlines($str)
 	{
+		$str = (string) $str;
+
 		if ($str === '' OR (strpos($str, "\n") === FALSE && ! in_array($this->last_block_element, $this->inner_block_required)))
 		{
 			return $str;
@@ -419,6 +425,7 @@ class CI_Typography {
 	 */
 	public function nl2br_except_pre($str)
 	{
+		$str = (string) $str;
 		$newstr = '';
 		for ($ex = explode('pre>', $str), $ct = count($ex), $i = 0; $i < $ct; $i++)
 		{

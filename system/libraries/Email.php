@@ -432,7 +432,7 @@ class CI_Email {
 			}
 		}
 
-		$this->charset = strtoupper($this->charset);
+		$this->charset = strtoupper((string) $this->charset);
 		$this->_smtp_auth = isset($this->smtp_user[0], $this->smtp_pass[0]);
 
 		return $this;
@@ -481,6 +481,9 @@ class CI_Email {
 	 */
 	public function from($from, $name = '', $return_path = NULL)
 	{
+		$from = (string) $from;
+		$name = (string) $name;
+
 		if (preg_match('/\<(.*)\>/', $from, $match))
 		{
 			$from = $match[1];
@@ -529,6 +532,9 @@ class CI_Email {
 	 */
 	public function reply_to($replyto, $name = '')
 	{
+		$replyto = (string) $replyto;
+		$name = (string) $name;
+
 		if (preg_match('/\<(.*)\>/', $replyto, $match))
 		{
 			$replyto = $match[1];
@@ -660,7 +666,7 @@ class CI_Email {
 	 */
 	public function subject($subject)
 	{
-		$subject = $this->_prep_q_encoding($subject);
+		$subject = $this->_prep_q_encoding((string) $subject);
 		$this->set_header('Subject', $subject);
 		return $this;
 	}
@@ -675,7 +681,7 @@ class CI_Email {
 	 */
 	public function message($body)
 	{
-		$this->_body = rtrim(str_replace("\r", '', $body));
+		$this->_body = rtrim(str_replace("\r", '', (string) $body));
 
 		/* strip slashes only if magic quotes is ON
 		   if we do it with magic quotes OFF, it strips real, user-inputted chars.
@@ -704,6 +710,8 @@ class CI_Email {
 	 */
 	public function attach($file, $disposition = '', $newname = NULL, $mime = '')
 	{
+		$file = (string) $file;
+
 		if ($mime === '')
 		{
 			if (strpos($file, '://') === FALSE && ! file_exists($file))
@@ -774,7 +782,7 @@ class CI_Email {
 	 */
 	public function set_header($header, $value)
 	{
-		$this->_headers[$header] = str_replace(array("\n", "\r"), '', $value);
+		$this->_headers[$header] = str_replace(array("\n", "\r"), '', (string) $value);
 		return $this;
 	}
 
@@ -790,6 +798,7 @@ class CI_Email {
 	{
 		if ( ! is_array($email))
 		{
+			$email = (string) $email;
 			return (strpos($email, ',') !== FALSE)
 				? preg_split('/[\s,]/', $email, -1, PREG_SPLIT_NO_EMPTY)
 				: (array) trim($email);
@@ -864,7 +873,7 @@ class CI_Email {
 	 */
 	public function set_priority($n = 3)
 	{
-		$this->priority = preg_match('/^[1-5]$/', $n) ? (int) $n : 3;
+		$this->priority = preg_match('/^[1-5]$/', (string) $n) ? (int) $n : 3;
 		return $this;
 	}
 
@@ -1033,6 +1042,8 @@ class CI_Email {
 	 */
 	public function valid_email($email)
 	{
+		$email = (string) $email;
+
 		if (function_exists('idn_to_ascii') && strpos($email, '@'))
 		{
 			list($account, $domain) = explode('@', $email, 2);
@@ -1061,6 +1072,7 @@ class CI_Email {
 	{
 		if ( ! is_array($email))
 		{
+			$email = (string) $email;
 			return preg_match('/\<(.*)\>/', $email, $match) ? $match[1] : $email;
 		}
 
@@ -1068,6 +1080,7 @@ class CI_Email {
 
 		foreach ($email as $addy)
 		{
+			$addy = (string) $addy;
 			$clean_email[] = preg_match('/\<(.*)\>/', $addy, $match) ? $match[1] : $addy;
 		}
 
@@ -1122,6 +1135,8 @@ class CI_Email {
 	 */
 	public function word_wrap($str, $charlim = NULL)
 	{
+		$str = (string) $str;
+
 		// Set the character limit, if not already present
 		if (empty($charlim))
 		{
@@ -1613,7 +1628,7 @@ class CI_Email {
 	 */
 	protected function _prep_q_encoding($str)
 	{
-		$str = str_replace(array("\r", "\n"), '', $str);
+		$str = str_replace(array("\r", "\n"), '', (string) $str);
 
 		if ($this->charset === 'UTF-8')
 		{

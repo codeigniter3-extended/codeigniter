@@ -357,4 +357,21 @@ class DB_result_test extends CI_TestCase {
 		$this->assertSame(array(), $base->field_data());
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_mysqli_result_interval_type_mapping_when_available()
+	{
+		if ( ! extension_loaded('mysqli') OR ! defined('MYSQLI_TYPE_INTERVAL'))
+		{
+			$this->markTestSkipped('MYSQLI_TYPE_INTERVAL is not available.');
+		}
+
+		require_once SYSTEM_PATH.'database/drivers/mysqli/mysqli_result.php';
+		$method = new ReflectionMethod('CI_DB_mysqli_result', '_get_field_type');
+		$method->setAccessible(TRUE);
+
+		$this->assertSame('interval', $method->invoke(NULL, constant('MYSQLI_TYPE_INTERVAL')));
+		$this->assertSame(999999, $method->invoke(NULL, 999999));
+	}
+
 }

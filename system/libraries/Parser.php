@@ -136,9 +136,16 @@ class CI_Parser {
 	 */
 	protected function _parse($template, $data, $return = FALSE)
 	{
+		$template = (string) $template;
+
 		if ($template === '')
 		{
 			return FALSE;
+		}
+
+		if ( ! is_array($data))
+		{
+			$data = array();
 		}
 
 		$replace = array();
@@ -174,8 +181,8 @@ class CI_Parser {
 	 */
 	public function set_delimiters($l = '{', $r = '}')
 	{
-		$this->l_delim = $l;
-		$this->r_delim = $r;
+		$this->l_delim = (string) $l;
+		$this->r_delim = (string) $r;
 	}
 
 	// --------------------------------------------------------------------

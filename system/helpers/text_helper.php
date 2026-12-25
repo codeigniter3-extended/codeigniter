@@ -276,7 +276,8 @@ if ( ! function_exists('word_censor'))
 			return $str;
 		}
 
-		$str = ' '.$str.' ';
+		$str = ' '.(string) $str.' ';
+		$replacement = (string) $replacement;
 
 		// \w, \b and a few others do not match on a unicode character
 		// set for performance reasons. As a result words like über
@@ -286,7 +287,7 @@ if ( ! function_exists('word_censor'))
 
 		foreach ($censored as $badword)
 		{
-			$badword = str_replace('\*', '\w*?', preg_quote($badword, '/'));
+			$badword = str_replace('\*', '\w*?', preg_quote((string) $badword, '/'));
 			if ($replacement !== '')
 			{
 				$str = preg_replace(
@@ -390,6 +391,9 @@ if ( ! function_exists('highlight_phrase'))
 	function highlight_phrase($str, $phrase, $tag_open = '<mark>', $tag_close = '</mark>')
 	{
 		$str = (string) $str;
+		$phrase = (string) $phrase;
+		$tag_open = (string) $tag_open;
+		$tag_close = (string) $tag_close;
 
 		return ($str !== '' && $phrase !== '')
 			? preg_replace('/('.preg_quote($phrase, '/').')/i'.(UTF8_ENABLED ? 'u' : ''), $tag_open.'\\1'.$tag_close, $str)

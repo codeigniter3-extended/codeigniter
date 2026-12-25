@@ -169,7 +169,8 @@ to create an empty directory you can do so:</p>
 </tbody>
 </table>
 <p>Permits you to compress a file that already exists somewhere on your server.
-Supply a file path and the zip class will read it and add it to the archive:</p>
+Supply a file path and the zip class will read it and add it to the archive.
+An empty path or a missing file returns <code class="docutils literal"><span class="pre">FALSE</span></code>:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$path</span> <span class="o">=</span> <span class="s1">&#39;/path/to/photo.jpg&#39;</span><span class="p">;</span>
 
 <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">zip</span><span class="o">-&gt;</span><span class="na">read_file</span><span class="p">(</span><span class="nv">$path</span><span class="p">);</span>
@@ -226,7 +227,7 @@ the file in it, pass TRUE (boolean) in the second parameter. Example:</p>
 <p>Permits you to compress a directory (and its contents) that already exists somewhere on your server.
 Supply a path to the directory and the zip class will recursively read and recreate it as a Zip archive.
 All files contained within the supplied path will be encoded, as will any sub-directories contained within it.
-Hidden (dot-prefixed) files are included as well. Example:</p>
+Hidden (dot-prefixed) files are included as well. An empty path returns <code class="docutils literal"><span class="pre">FALSE</span></code>. Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$path</span> <span class="o">=</span> <span class="s1">&#39;/path/to/your/directory/&#39;</span><span class="p">;</span>
 
 <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">zip</span><span class="o">-&gt;</span><span class="na">read_dir</span><span class="p">(</span><span class="nv">$path</span><span class="p">);</span>
@@ -269,6 +270,7 @@ stored correctly inside that, but will not include the <em>/path/to/your</em> pa
 </table>
 <p>Writes the Zip-encoded file to a directory on your server. Submit a valid server path
 ending in the file name. Make sure the directory is writable (755 is usually OK).
+An empty file path returns <code class="docutils literal"><span class="pre">FALSE</span></code>.
 Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">zip</span><span class="o">-&gt;</span><span class="na">archive</span><span class="p">(</span><span class="s1">&#39;/path/to/folder/myarchive.zip&#39;</span><span class="p">);</span> <span class="c1">// Creates a file named myarchive.zip</span>
 </pre></div>

@@ -1092,4 +1092,34 @@ PHP;
 		$this->assertSame('Controller compressed body', gzinflate(substr($response['body'], 10, -8)));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_set_content_type_and_profiler_sections_null_inputs()
+	{
+		$output = $this->output;
+
+		$content_type = $this->ci_call_without_php_errors(function () use ($output)
+		{
+			return $output->set_content_type(NULL);
+		});
+		$sections_null = $this->ci_call_without_php_errors(function () use ($output)
+		{
+			return $output->set_profiler_sections(NULL);
+		});
+		$sections_string = $this->ci_call_without_php_errors(function () use ($output)
+		{
+			return $output->set_profiler_sections('invalid');
+		});
+
+		$reflection = new ReflectionClass($output);
+		$mime_type = $reflection->getProperty('mime_type');
+		$mime_type->setAccessible(TRUE);
+
+		$this->assertSame($output, $content_type);
+		$this->assertSame($output, $sections_null);
+		$this->assertSame($output, $sections_string);
+		$this->assertSame('', $mime_type->getValue($output));
+		$this->assertSame('; charset=UTF-8', $output->get_header('content-type'));
+	}
+
 }

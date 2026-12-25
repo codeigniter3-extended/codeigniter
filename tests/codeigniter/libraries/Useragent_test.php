@@ -251,4 +251,40 @@ PHP;
 		$this->assertSame('EnvPlatform|EnvBrowser|1.0', $response['output']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_inputs_to_accept_helpers_are_handled_without_php_errors()
+	{
+		$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en-US,en;q=0.8';
+		$_SERVER['HTTP_ACCEPT_CHARSET'] = 'utf-8, iso-8859-5';
+		$this->agent->languages = array();
+		$this->agent->charsets = array();
+
+		$agent = $this->agent;
+		$result = $this->ci_call_without_php_errors(function () use ($agent)
+		{
+			return array(
+				'lang_null' => $agent->accept_lang(NULL),
+				'lang_int' => $agent->accept_lang(123),
+				'lang_match' => $agent->accept_lang('en-US'),
+				'lang_default' => $agent->accept_lang(),
+				'charset_null' => $agent->accept_charset(NULL),
+				'charset_int' => $agent->accept_charset(123),
+				'charset_match' => $agent->accept_charset('UTF-8'),
+				'charset_default' => $agent->accept_charset()
+			);
+		});
+
+		unset($_SERVER['HTTP_ACCEPT_LANGUAGE'], $_SERVER['HTTP_ACCEPT_CHARSET']);
+
+		$this->assertFalse($result['lang_null']);
+		$this->assertFalse($result['lang_int']);
+		$this->assertTrue($result['lang_match']);
+		$this->assertTrue($result['lang_default']);
+		$this->assertFalse($result['charset_null']);
+		$this->assertFalse($result['charset_int']);
+		$this->assertTrue($result['charset_match']);
+		$this->assertTrue($result['charset_default']);
+	}
+
 }

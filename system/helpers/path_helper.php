@@ -61,6 +61,8 @@ if ( ! function_exists('set_realpath'))
 	 */
 	function set_realpath($path, $check_existance = FALSE)
 	{
+		$path = (string) $path;
+
 		// Security check to make sure the path is NOT a URL. No remote file inclusion!
 		if (preg_match('#^(http:\/\/|https:\/\/|www\.|ftp|php:\/\/)#i', $path) OR filter_var($path, FILTER_VALIDATE_IP) === $path)
 		{

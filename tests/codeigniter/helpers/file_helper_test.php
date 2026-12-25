@@ -469,6 +469,43 @@ PHP;
 		$this->assertSame(0, $response['exit_code'], $response['stderr']);
 		$this->assertSame('false', $response['output']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_file_helper_inputs_without_php_errors()
+	{
+		$read_null = $this->ci_call_without_php_errors(function ()
+		{
+			return read_file(NULL);
+		});
+		$read_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return read_file('');
+		});
+		$info_null = $this->ci_call_without_php_errors(function ()
+		{
+			return get_file_info(NULL);
+		});
+		$info_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return get_file_info('');
+		});
+		$mime_null = $this->ci_call_without_php_errors(function ()
+		{
+			return get_mime_by_extension(NULL);
+		});
+		$mime_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return get_mime_by_extension('');
+		});
+
+		$this->assertFalse($read_null);
+		$this->assertFalse($read_empty);
+		$this->assertFalse($info_null);
+		$this->assertFalse($info_empty);
+		$this->assertFalse($mime_null);
+		$this->assertFalse($mime_empty);
+	}
 }
 
 class File_helper_test_Failing_Stream {

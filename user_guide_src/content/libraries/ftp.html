@@ -122,7 +122,8 @@ file is read and uploaded in ASCII mode. The file permissions are set to
 </table>
 <p>Connects and logs into to the FTP server. Connection preferences are set
 by passing an array to the function, or you can store them in a config
-file.</p>
+file. Non-array values passed to the function are ignored and leave the
+existing configuration unchanged.</p>
 <p>Here is an example showing how you set preferences manually:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">load</span><span class="o">-&gt;</span><span class="na">library</span><span class="p">(</span><span class="s1">&#39;ftp&#39;</span><span class="p">);</span>
 

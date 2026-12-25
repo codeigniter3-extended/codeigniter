@@ -173,7 +173,7 @@ class CI_Loader {
 	 */
 	public function is_loaded($class)
 	{
-		return array_search(ucfirst($class), $this->_ci_classes, TRUE);
+		return array_search(ucfirst((string) $class), $this->_ci_classes, TRUE);
 	}
 
 	// --------------------------------------------------------------------
@@ -597,6 +597,7 @@ class CI_Loader {
 		is_array($helpers) OR $helpers = array($helpers);
 		foreach ($helpers as &$helper)
 		{
+			$helper = (string) $helper;
 			$filename = basename($helper);
 			$filepath = ($filename === $helper) ? '' : substr($helper, 0, strlen($helper) - strlen($filename));
 			$filename = strtolower(preg_replace('#(_helper)?(\.php)?$#i', '', $filename)).'_helper';
@@ -781,7 +782,7 @@ class CI_Loader {
 	 */
 	public function add_package_path($path, $view_cascade = TRUE)
 	{
-		$path = rtrim($path, '/').'/';
+		$path = rtrim((string) $path, '/').'/';
 
 		array_unshift($this->_ci_library_paths, $path);
 		array_unshift($this->_ci_model_paths, $path);
@@ -825,6 +826,7 @@ class CI_Loader {
 	 */
 	public function remove_package_path($path = '')
 	{
+		$path = (string) $path;
 		$config =& $this->_ci_get_component('config');
 
 		if ($path === '')

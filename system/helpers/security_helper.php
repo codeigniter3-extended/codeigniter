@@ -96,12 +96,14 @@ if ( ! function_exists('do_hash'))
 	 */
 	function do_hash($str, $type = 'sha1')
 	{
-		if ( ! in_array(strtolower($type), hash_algos()))
+		$type = strtolower((string) $type);
+
+		if ( ! in_array($type, hash_algos()))
 		{
 			$type = 'md5';
 		}
 
-		return hash($type, $str);
+		return hash($type, (string) $str);
 	}
 }
 
@@ -133,6 +135,6 @@ if ( ! function_exists('encode_php_tags'))
 	 */
 	function encode_php_tags($str)
 	{
-		return str_replace(array('<?', '?>'), array('&lt;?', '?&gt;'), $str);
+		return str_replace(array('<?', '?>'), array('&lt;?', '?&gt;'), (string) $str);
 	}
 }

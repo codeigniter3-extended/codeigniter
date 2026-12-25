@@ -181,4 +181,46 @@ class Inflector_helper_test extends CI_TestCase {
 		}
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_empty_inflector_inputs_without_php_errors()
+	{
+		$camel_null = $this->ci_call_without_php_errors(function ()
+		{
+			return camelize(NULL);
+		});
+		$camel_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return camelize('');
+		});
+		$underscore_null = $this->ci_call_without_php_errors(function ()
+		{
+			return underscore(NULL);
+		});
+		$underscore_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return underscore('');
+		});
+		$human_null = $this->ci_call_without_php_errors(function ()
+		{
+			return humanize(NULL, NULL);
+		});
+		$human_empty_separator = $this->ci_call_without_php_errors(function ()
+		{
+			return humanize('hello_world', '');
+		});
+		$countable_null = $this->ci_call_without_php_errors(function ()
+		{
+			return word_is_countable(NULL);
+		});
+
+		$this->assertSame('', $camel_null);
+		$this->assertSame('', $camel_empty);
+		$this->assertSame('', $underscore_null);
+		$this->assertSame('', $underscore_empty);
+		$this->assertSame('', $human_null);
+		$this->assertSame('Hello_world', $human_empty_separator);
+		$this->assertTrue($countable_null);
+	}
+
 }

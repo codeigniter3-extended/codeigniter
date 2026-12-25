@@ -289,4 +289,41 @@ PHP;
 		);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_null_html_helper_inputs_without_php_errors()
+	{
+		$img_null = $this->ci_call_without_php_errors(function ()
+		{
+			return img(NULL);
+		});
+		$img_array_null = $this->ci_call_without_php_errors(function ()
+		{
+			return img(array('src' => 'data:image/png;base64,abc', 'title' => NULL));
+		});
+		$link_null = $this->ci_call_without_php_errors(function ()
+		{
+			return link_tag(NULL);
+		});
+		$link_array_null = $this->ci_call_without_php_errors(function ()
+		{
+			return link_tag(array('href' => 'http://example.com/a.css', 'media' => NULL));
+		});
+		$br_null = $this->ci_call_without_php_errors(function ()
+		{
+			return br(NULL);
+		});
+		$nbs_null = $this->ci_call_without_php_errors(function ()
+		{
+			return nbs(NULL);
+		});
+
+		$this->assertSame('<img src="http://localhost/" alt="" />', $img_null);
+		$this->assertSame('<img src="data:image/png;base64,abc" title="" alt="" />', $img_array_null);
+		$this->assertSame('<link href="http://localhost/" rel="stylesheet" type="text/css" />'."\n", $link_null);
+		$this->assertSame('<link href="http://example.com/a.css" media="" />'."\n", $link_array_null);
+		$this->assertSame('', $br_null);
+		$this->assertSame('', $nbs_null);
+	}
+
 }

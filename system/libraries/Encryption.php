@@ -336,6 +336,12 @@ class CI_Encryption {
 	 */
 	public function create_key($length)
 	{
+		$length = (int) $length;
+		if ($length < 1)
+		{
+			return FALSE;
+		}
+
 		if (function_exists('random_bytes'))
 		{
 			try
@@ -863,6 +869,8 @@ class CI_Encryption {
 	 */
 	public function hkdf($key, $digest = 'sha512', $salt = NULL, $length = NULL, $info = '')
 	{
+		$key = (string) $key;
+
 		if ( ! isset($this->_digests[$digest]))
 		{
 			return FALSE;

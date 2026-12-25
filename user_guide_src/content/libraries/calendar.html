@@ -330,7 +330,9 @@ inherited in the calendar class.</p>
 </tr>
 </tbody>
 </table>
-<p>Generate the calendar.</p>
+<p>Generate the calendar. If the year or month is empty or non-numeric, the
+current year or month is used; valid numeric values are normalized by the
+calendar class. Cell data values are cast to strings before rendering.</p>
 </dd></dl>
 
 <dl class="method">
@@ -353,7 +355,8 @@ inherited in the calendar class.</p>
 </tr>
 </tbody>
 </table>
-<p>Generates a textual month name based on the numeric month provided.</p>
+<p>Generates a textual month name based on the numeric month provided.
+Returns an empty string if the month is not a valid calendar month.</p>
 </dd></dl>
 
 <dl class="method">

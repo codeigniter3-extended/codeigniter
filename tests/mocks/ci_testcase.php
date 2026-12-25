@@ -355,6 +355,42 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	// --------------------------------------------------------------------
 
 	/**
+	 * Invoke a callback and assert that it did not emit PHP errors.
+	 *
+	 * @param	callable	$callback
+	 * @param	string		$message
+	 * @return	mixed
+	 */
+	public function ci_call_without_php_errors($callback, $message = '')
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $error_message, $file, $line) use (&$errors)
+		{
+			if (error_reporting() & $severity)
+			{
+				$errors[] = $severity.': '.$error_message.' in '.$file.':'.$line;
+			}
+			return TRUE;
+		});
+
+		try
+		{
+			$result = call_user_func($callback);
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+		$this->assertSame(array(), $errors, $message);
+		return $result;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * PHPUnit 4/5 compatibility for assertStringContainsString().
 	 *
 	 * @param	string	$needle

@@ -717,6 +717,13 @@ EOH;
 			'id="x" ',
 			_parse_form_attributes(array('name' => '', 'id' => 'x'), array('name' => ''))
 		);
+		$this->assertSame(
+			'id="x" ',
+			$this->ci_call_without_php_errors(function ()
+			{
+				return _parse_form_attributes(array('id' => 'x'), array('name' => NULL));
+			})
+		);
 	}
 
 }

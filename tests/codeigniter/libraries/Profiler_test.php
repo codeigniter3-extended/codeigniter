@@ -524,4 +524,54 @@ class Profiler_test extends CI_TestCase {
 		$this->assertStringContains('logged_in', $output);
 		$this->assertTrue(strpos($output, 'profiler_no_profiles') === FALSE);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_compile_flags_are_declared_public_properties()
+	{
+		$sections = array(
+			'benchmarks', 'get', 'memory_usage', 'post', 'uri_string',
+			'controller_info', 'queries', 'http_headers', 'session_data', 'config'
+		);
+		$reflection = new ReflectionClass('CI_Profiler');
+
+		foreach ($sections as $section)
+		{
+			$name = '_compile_'.$section;
+			$this->assertTrue($reflection->hasProperty($name));
+			$property = $reflection->getProperty($name);
+			$this->assertTrue($property->isPublic());
+		}
+
+		$profiler = $this->ci_call_without_php_errors(function ()
+		{
+			return new Profiler_test_Profiler();
+		});
+
+		foreach ($sections as $section)
+		{
+			$this->assertTrue($profiler->{'_compile_'.$section});
+		}
+
+		$this->ci_call_without_php_errors(function () use ($profiler)
+		{
+			$profiler->set_sections(array(
+				'benchmarks' => FALSE,
+				'get' => FALSE,
+				'memory_usage' => FALSE,
+				'post' => FALSE,
+				'uri_string' => FALSE,
+				'controller_info' => FALSE,
+				'queries' => FALSE,
+				'http_headers' => FALSE,
+				'session_data' => FALSE,
+				'config' => FALSE
+			));
+		});
+
+		foreach ($sections as $section)
+		{
+			$this->assertFalse($profiler->{'_compile_'.$section});
+		}
+	}
 }

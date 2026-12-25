@@ -801,6 +801,38 @@ PHP;
 		$this->assertSame('foo.bar.php', $method->invoke($this->upload, 'foo.bar.php'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_string_inputs_are_handled_without_php_errors()
+	{
+		$upload = $this->upload;
+		$result = $this->ci_call_without_php_errors(function () use ($upload)
+		{
+			$upload->set_allowed_types(NULL);
+			$null_types = $upload->allowed_types;
+			$upload->set_allowed_types(123);
+			$int_types = $upload->allowed_types;
+
+			return array(
+				'null_types' => $null_types,
+				'int_types' => $int_types,
+				'ext_null' => $upload->get_extension(NULL),
+				'ext_empty' => $upload->get_extension(''),
+				'ext_int' => $upload->get_extension(123),
+				'limit_null' => $upload->limit_filename_length(NULL, 10),
+				'limit_int' => $upload->limit_filename_length(12345, 3)
+			);
+		});
+
+		$this->assertSame(array(''), $result['null_types']);
+		$this->assertSame(array('123'), $result['int_types']);
+		$this->assertSame('', $result['ext_null']);
+		$this->assertSame('', $result['ext_empty']);
+		$this->assertSame('', $result['ext_int']);
+		$this->assertSame('', $result['limit_null']);
+		$this->assertSame('123', $result['limit_int']);
+	}
+
 }
 
 class Upload_test_Unreadable_Stream {

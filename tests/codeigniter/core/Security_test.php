@@ -840,6 +840,25 @@ PHP;
 		$this->assertStringContains('; httponly', $cookie);
 		$this->assertStringEndsWith('; samesite=strict', $cookie);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_entity_decode_and_strip_image_tags_handle_null()
+	{
+		$security = $this->security;
+
+		$decoded = $this->ci_call_without_php_errors(function () use ($security)
+		{
+			return $security->entity_decode(NULL);
+		});
+		$stripped = $this->ci_call_without_php_errors(function () use ($security)
+		{
+			return $security->strip_image_tags(NULL);
+		});
+
+		$this->assertSame('', $decoded);
+		$this->assertSame('', $stripped);
+	}
 }
 
 class Security_test_Fallback_Security extends CI_Security {

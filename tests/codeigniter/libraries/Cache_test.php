@@ -4,6 +4,14 @@ class Cache_Test_Cache extends CI_Cache {
 	public function __construct() {}
 }
 
+class Cache_test_Null_Config {
+
+	public function item($key, $index = '')
+	{
+		return NULL;
+	}
+}
+
 class Cache_test extends CI_TestCase {
 
 	protected $cache_dir;
@@ -279,6 +287,61 @@ class Cache_test extends CI_TestCase {
 		$this->assertFalse($driver->delete('id'));
 		$this->assertFalse($driver->cache_info());
 		$this->assertFalse($driver->clean());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_file_driver_null_and_empty_inputs()
+	{
+		$this->ci_set_config('cache_path', $this->cache_dir);
+
+		$driver = new CI_Cache_file();
+		$results = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return array(
+				$driver->save(NULL, 'x'),
+				$driver->save('', 'x'),
+				$driver->delete(NULL),
+				$driver->delete(''),
+				$driver->get_metadata(NULL),
+				$driver->get_metadata(''),
+				$driver->get(NULL),
+				$driver->get('')
+			);
+		});
+
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE), $results);
+
+		$this->assertTrue($this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->save('0', 'zero');
+		}));
+		$this->assertSame('zero', $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->get('0');
+		}));
+		$metadata = $driver->get_metadata('0');
+		$this->assertTrue(is_array($metadata));
+		$this->assertTrue($driver->delete('0'));
+		$this->assertFalse($driver->get('0'));
+
+		$old_config = $this->ci_instance->config;
+		$this->ci_instance_var('config', new Cache_test_Null_Config());
+		$null_driver = $this->ci_call_without_php_errors(function ()
+		{
+			return new CI_Cache_file();
+		});
+		$property = new ReflectionProperty('CI_Cache_file', '_cache_path');
+		$property->setAccessible(TRUE);
+		$this->assertSame(APPPATH.'cache/', $property->getValue($null_driver));
+
+		$this->ci_instance_var('config', $old_config);
+		$this->ci_set_config('cache_path', '');
+		$empty_driver = $this->ci_call_without_php_errors(function ()
+		{
+			return new CI_Cache_file();
+		});
+		$this->assertSame(APPPATH.'cache/', $property->getValue($empty_driver));
 	}
 
 	// --------------------------------------------------------------------

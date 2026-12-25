@@ -66,7 +66,7 @@ class CI_Cache_file extends CI_Driver {
 		$CI =& get_instance();
 		$CI->load->helper('file');
 		$path = $CI->config->item('cache_path');
-		$this->_cache_path = ($path === '') ? APPPATH.'cache/' : $path;
+		$this->_cache_path = ($path === '' OR $path === NULL) ? APPPATH.'cache/' : $path;
 	}
 
 	// ------------------------------------------------------------------------
@@ -96,6 +96,12 @@ class CI_Cache_file extends CI_Driver {
 	 */
 	public function save($id, $data, $ttl = 60, $raw = FALSE)
 	{
+		$id = (string) $id;
+		if ($id === '')
+		{
+			return FALSE;
+		}
+
 		$contents = array(
 			'time'		=> time(),
 			'ttl'		=> $ttl,
@@ -121,6 +127,12 @@ class CI_Cache_file extends CI_Driver {
 	 */
 	public function delete($id)
 	{
+		$id = (string) $id;
+		if ($id === '')
+		{
+			return FALSE;
+		}
+
 		return is_file($this->_cache_path.$id) ? unlink($this->_cache_path.$id) : FALSE;
 	}
 
@@ -217,7 +229,8 @@ class CI_Cache_file extends CI_Driver {
 	 */
 	public function get_metadata($id)
 	{
-		if ( ! is_file($this->_cache_path.$id))
+		$id = (string) $id;
+		if ($id === '' OR ! is_file($this->_cache_path.$id))
 		{
 			return FALSE;
 		}
@@ -268,7 +281,8 @@ class CI_Cache_file extends CI_Driver {
 	 */
 	protected function _get($id)
 	{
-		if ( ! is_file($this->_cache_path.$id))
+		$id = (string) $id;
+		if ($id === '' OR ! is_file($this->_cache_path.$id))
 		{
 			return FALSE;
 		}

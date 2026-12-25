@@ -1747,4 +1747,74 @@ PHP;
 		$this->assertFalse($data['result']);
 		$this->assertSame(array('imglib_gd_required_for_props'), $data['errors']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_string_inputs_are_handled_without_php_errors()
+	{
+		$gif = $this->gif;
+
+		$missing = new CI_Image_lib();
+		$result = $this->ci_call_without_php_errors(function () use ($missing)
+		{
+			return $missing->initialize(array(
+				'source_image' => NULL,
+				'wm_font_color' => NULL,
+				'wm_shadow_color' => NULL
+			));
+		});
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_source_image_required'), $missing->error_msg);
+
+		$color_img = new CI_Image_lib();
+		$color_ok = $this->ci_call_without_php_errors(function () use ($color_img, $gif)
+		{
+			return $color_img->initialize(array(
+				'source_image' => $gif,
+				'wm_font_color' => NULL,
+				'wm_shadow_color' => NULL
+			));
+		});
+		$this->assertTrue($color_ok);
+		$this->assertSame('#ffffff', $this->_get_property($color_img, 'wm_font_color'));
+		$this->assertSame('', $this->_get_property($color_img, 'wm_shadow_color'));
+
+		$library_img = new CI_Image_lib();
+		$library_ok = $this->ci_call_without_php_errors(function () use ($library_img, $gif)
+		{
+			return $library_img->initialize(array(
+				'source_image' => $gif,
+				'image_library' => NULL
+			));
+		});
+		$this->assertTrue($library_ok);
+		$this->assertSame('', $library_img->image_library);
+
+		$props_img = new CI_Image_lib();
+		$props_img->full_src_path = NULL;
+		$props_img->error_msg = array();
+		$invalid = $this->ci_call_without_php_errors(function () use ($props_img)
+		{
+			return $props_img->get_image_properties(NULL);
+		});
+		$this->assertFalse($invalid);
+		$this->assertSame(array('imglib_invalid_path'), $props_img->error_msg);
+
+		$props_img->full_src_path = $gif;
+		$props_img->error_msg = array();
+		$valid = $this->ci_call_without_php_errors(function () use ($props_img)
+		{
+			return $props_img->get_image_properties(NULL);
+		});
+		$this->assertTrue($valid);
+		$this->assertSame(1, $props_img->orig_width);
+
+		$img = new CI_Image_lib();
+		$exploded = $this->ci_call_without_php_errors(function () use ($img)
+		{
+			return array($img->explode_name(NULL), $img->explode_name(123));
+		});
+		$this->assertSame(array('ext' => FALSE, 'name' => ''), $exploded[0]);
+		$this->assertSame(array('ext' => FALSE, 'name' => '123'), $exploded[1]);
+	}
 }

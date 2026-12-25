@@ -795,7 +795,7 @@ class CI_Upload {
 	{
 		$this->allowed_types = (is_array($types) OR $types === '*')
 			? $types
-			: explode('|', $types);
+			: explode('|', (string) $types);
 		return $this;
 	}
 
@@ -1024,6 +1024,7 @@ class CI_Upload {
 	 */
 	public function get_extension($filename)
 	{
+		$filename = (string) $filename;
 		$x = explode('.', $filename);
 
 		if (count($x) === 1)
@@ -1046,6 +1047,8 @@ class CI_Upload {
 	 */
 	public function limit_filename_length($filename, $length)
 	{
+		$filename = (string) $filename;
+
 		if (strlen($filename) < $length)
 		{
 			return $filename;

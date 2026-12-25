@@ -476,7 +476,7 @@ class CI_Image_lib {
 				{
 					if (in_array($key, array('wm_font_color', 'wm_shadow_color'), TRUE))
 					{
-						if (preg_match('/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i', $val, $matches))
+						if (preg_match('/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i', (string) $val, $matches))
 						{
 							/* $matches[1] contains our hex color value, but it might be
 							 * both in the full 6-length format or the shortened 3-length
@@ -507,6 +507,7 @@ class CI_Image_lib {
 		}
 
 		// Is there a source image? If not, there's no reason to continue
+		$this->source_image = (string) $this->source_image;
 		if ($this->source_image === '')
 		{
 			$this->set_error('imglib_source_image_required');
@@ -525,7 +526,7 @@ class CI_Image_lib {
 			return FALSE;
 		}
 
-		$this->image_library = strtolower($this->image_library);
+		$this->image_library = strtolower((string) $this->image_library);
 
 		/* Set the full server path
 		 *
@@ -1648,9 +1649,10 @@ class CI_Image_lib {
 		// For now we require GD but we should
 		// find a way to determine this using IM or NetPBM
 
+		$path = (string) $path;
 		if ($path === '')
 		{
-			$path = $this->full_src_path;
+			$path = (string) $this->full_src_path;
 		}
 
 		if ( ! file_exists($path))
@@ -1759,6 +1761,7 @@ class CI_Image_lib {
 	 */
 	public function explode_name($source_image)
 	{
+		$source_image = (string) $source_image;
 		$ext = strrchr($source_image, '.');
 		$name = ($ext === FALSE) ? $source_image : substr($source_image, 0, -strlen($ext));
 

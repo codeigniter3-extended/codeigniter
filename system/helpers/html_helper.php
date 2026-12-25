@@ -192,6 +192,8 @@ if ( ! function_exists('img'))
 
 		foreach ($src as $k => $v)
 		{
+			$v = (string) $v;
+
 			if ($k === 'src' && ! preg_match('#^(data:[a-z,;])|(([a-z]+:)?(?<!data:)//)#i', $v))
 			{
 				if ($index_page === TRUE)
@@ -284,6 +286,8 @@ if ( ! function_exists('link_tag'))
 		{
 			foreach ($href as $k => $v)
 			{
+				$v = (string) $v;
+
 				if ($k === 'href' && ! preg_match('#^([a-z]+:)?//#i', $v))
 				{
 					if ($index_page === TRUE)
@@ -303,6 +307,8 @@ if ( ! function_exists('link_tag'))
 		}
 		else
 		{
+			$href = (string) $href;
+
 			if (preg_match('#^([a-z]+:)?//#i', $href))
 			{
 				$link .= 'href="'.$href.'" ';
@@ -403,7 +409,7 @@ if ( ! function_exists('br'))
 	 */
 	function br($count = 1)
 	{
-		return str_repeat('<br />', $count);
+		return str_repeat('<br />', (int) $count);
 	}
 }
 
@@ -420,6 +426,6 @@ if ( ! function_exists('nbs'))
 	 */
 	function nbs($num = 1)
 	{
-		return str_repeat('&nbsp;', $num);
+		return str_repeat('&nbsp;', (int) $num);
 	}
 }

@@ -253,6 +253,85 @@ class Url_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_null_and_empty_url_helper_inputs_without_php_errors()
+	{
+		$anchor = $this->ci_call_without_php_errors(function ()
+		{
+			return anchor(NULL);
+		});
+		$anchor_popup = $this->ci_call_without_php_errors(function ()
+		{
+			return anchor_popup(NULL);
+		});
+		$mailto = $this->ci_call_without_php_errors(function ()
+		{
+			return mailto(NULL);
+		});
+		$safe_mailto_null = $this->ci_call_without_php_errors(function ()
+		{
+			return safe_mailto(NULL, NULL, NULL);
+		});
+		$safe_mailto_array = $this->ci_call_without_php_errors(function ()
+		{
+			return safe_mailto('me@example.com', 'Mail', array('class' => NULL));
+		});
+		$safe_mailto_empty = $this->ci_call_without_php_errors(function ()
+		{
+			return safe_mailto('me@example.com', 'Mail', array('class' => ''));
+		});
+		$auto_link = $this->ci_call_without_php_errors(function ()
+		{
+			return auto_link(NULL);
+		});
+		$prep_url = $this->ci_call_without_php_errors(function ()
+		{
+			return prep_url(NULL);
+		});
+		$url_title_null = $this->ci_call_without_php_errors(function ()
+		{
+			return url_title(NULL, NULL);
+		});
+		$url_title_empty_separator = $this->ci_call_without_php_errors(function ()
+		{
+			return url_title('Hello World', NULL);
+		});
+
+		$this->assertSame(
+			'<a href="http://example.com/index.php">http://example.com/index.php</a>',
+			$anchor
+		);
+		$this->assertSame(
+			'<a href="http://example.com/index.php" onclick="window.open(\'http://example.com/index.php\', \'_blank\'); return false;">http://example.com/index.php</a>',
+			$anchor_popup
+		);
+		$this->assertSame('<a href="mailto:"></a>', $mailto);
+		$this->assertTrue(is_string($safe_mailto_null));
+		$this->assertSame($safe_mailto_empty, $safe_mailto_array);
+		$this->assertSame('', $auto_link);
+		$this->assertSame('', $prep_url);
+		$this->assertSame('', $url_title_null);
+		$this->assertSame('HelloWorld', $url_title_empty_separator);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redirect_null_uri_without_php_errors()
+	{
+		$response = $this->_run_redirect_script(NULL);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(307, $response['status'], $response['raw'].$response['stderr']);
+		$this->assertSame(array('http://example.com/index.php/'), $response['headers']['location']);
+		$this->assertSame('', (string) $response['body']);
+		$this->assertSame('', $response['stderr']);
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _run_redirect_script($uri, $method = 'auto', $code = NULL, $env = array())
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

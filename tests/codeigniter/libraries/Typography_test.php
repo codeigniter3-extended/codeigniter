@@ -183,4 +183,25 @@ EOH;
 		$this->assertEquals($expect, $this->type->auto_typography($str));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_inputs_are_handled_without_php_errors()
+	{
+		$type = $this->type;
+		$method = new ReflectionMethod($type, '_format_newlines');
+		$method->setAccessible(TRUE);
+
+		$result = $this->ci_call_without_php_errors(function () use ($type, $method)
+		{
+			return array(
+				$type->auto_typography(NULL),
+				$type->format_characters(NULL),
+				$type->nl2br_except_pre(NULL),
+				$method->invoke($type, NULL)
+			);
+		});
+
+		$this->assertSame(array('', '', '', ''), $result);
+	}
+
 }

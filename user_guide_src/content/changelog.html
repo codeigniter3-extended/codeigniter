@@ -9,8 +9,8 @@ next:
 ---
 <div class="section" id="change-log">
 <h1>Change Log<a class="headerlink" href="#change-log" title="Permalink to this headline">¶</a></h1>
-<div class="section" id="version-3-2-0">
-<h2>Version 3.2.0<a class="headerlink" href="#version-3-2-0" title="Permalink to this headline">¶</a></h2>
+<div class="section" id="version-3-1-16">
+<h2>Version 3.1.16<a class="headerlink" href="#version-3-1-16" title="Permalink to this headline">¶</a></h2>
 <p>Release Date: Not Released</p>
 <ul class="simple">
 <li>General Changes<ul>
@@ -19,8 +19,8 @@ preserving compatibility with PHP 5.3.7 through 8.1.</li>
 </ul>
 </li>
 </ul>
-<div class="section" id="bug-fixes-for-3-2-0">
-<h3>Bug fixes for 3.2.0<a class="headerlink" href="#bug-fixes-for-3-2-0" title="Permalink to this headline">¶</a></h3>
+<div class="section" id="bug-fixes-for-3-1-16">
+<h3>Bug fixes for 3.1.16<a class="headerlink" href="#bug-fixes-for-3-1-16" title="Permalink to this headline">¶</a></h3>
 <ul class="simple">
 <li>Fixed a bug (CIE) - classes that intentionally accept dynamic
 properties, including <a class="reference internal" href="general/controllers.html"><span class="doc">Controller</span></a>,
@@ -95,6 +95,149 @@ request method to <code class="docutils literal"><span class="pre">strtoupper()<
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/text_helper.html"><span class="doc">Text Helper</span></a>
 functions now treat <code class="docutils literal"><span class="pre">NULL</span></code> string arguments as empty strings before
 calling string, regular expression, or multibyte functions, avoiding PHP 8.1+ deprecations.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/config.html"><span class="doc">Config Class</span></a>
+automatic <code class="docutils literal"><span class="pre">base_url</span></code> detection could pass missing or
+<code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">SERVER_ADDR</span></code>,
+<code class="docutils literal"><span class="pre">SCRIPT_NAME</span></code>, or <code class="docutils literal"><span class="pre">SCRIPT_FILENAME</span></code>
+values to string functions on PHP 8.1+; those values are now normalized to strings before use.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="general/errors.html"><span class="doc">Error Handling</span></a>
+did not define labels for <code class="docutils literal"><span class="pre">E_RECOVERABLE_ERROR</span></code>,
+<code class="docutils literal"><span class="pre">E_DEPRECATED</span></code>, and <code class="docutils literal"><span class="pre">E_USER_DEPRECATED</span></code>,
+which could produce undefined index warnings when rendering those PHP errors.</li>
+<li>Fixed a bug (CIE) - core classes now normalize <code class="docutils literal"><span class="pre">NULL</span></code> and non-string
+inputs before passing them to string functions on PHP 8.1+:
+<a class="reference internal" href="libraries/input.html"><span class="doc">Input Library</span></a>
+returns early from <code class="docutils literal"><span class="pre">set_cookie()</span></code> for an empty cookie name and casts the
+<code class="docutils literal"><span class="pre">valid_ip()</span></code> method and request-header index,
+<a class="reference internal" href="libraries/language.html"><span class="doc">Language Class</span></a> casts line keys,
+<a class="reference internal" href="libraries/loader.html"><span class="doc">Loader</span></a> casts class names, helper names, and package paths,
+the logging class initializes its write result before the
+<code class="docutils literal"><span class="pre">fwrite()</span></code> loop and treats a failed or zero-byte write as failure,
+<a class="reference internal" href="libraries/output.html"><span class="doc">Output Library</span></a> casts MIME types and ignores non-array values in
+<code class="docutils literal"><span class="pre">set_profiler_sections()</span></code>,
+<a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a> casts directory, controller, and function trigger config and query values,
+<a class="reference internal" href="libraries/security.html"><span class="doc">Security Library</span></a> casts
+<code class="docutils literal"><span class="pre">entity_decode()</span></code> and <code class="docutils literal"><span class="pre">strip_image_tags()</span></code> input, and the
+<a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a> returns an empty string for empty relative-directory input.</li>
+<li>Fixed a bug (CIE) - the ‘mysqli’ <a class="reference internal" href="database/results.html"><span class="doc">Database Result</span></a>
+driver referenced <code class="docutils literal"><span class="pre">MYSQLI_TYPE_INTERVAL</span></code> unconditionally even when the
+constant is unavailable; it is now mapped only when defined.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/date_helper.html"><span class="doc">Date Helper</span></a>,
+<a class="reference internal" href="helpers/file_helper.html"><span class="doc">File Helper</span></a>,
+<a class="reference internal" href="helpers/form_helper.html"><span class="doc">Form Helper</span></a>, and
+<a class="reference internal" href="helpers/html_helper.html"><span class="doc">HTML Helper</span></a>
+functions normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string arguments before string, regular
+expression, <code class="docutils literal"><span class="pre">mktime()</span></code>, and <code class="docutils literal"><span class="pre">str_repeat()</span></code> operations.
+<code class="docutils literal"><span class="pre">mdate()</span></code>, <code class="docutils literal"><span class="pre">standard_date()</span></code>,
+<code class="docutils literal"><span class="pre">mysql_to_unix()</span></code>, and <code class="docutils literal"><span class="pre">human_to_unix()</span></code> now cast their inputs,
+<code class="docutils literal"><span class="pre">read_file()</span></code> and <code class="docutils literal"><span class="pre">get_file_info()</span></code> return
+<code class="docutils literal"><span class="pre">FALSE</span></code> for empty paths,
+<code class="docutils literal"><span class="pre">get_mime_by_extension()</span></code> casts its filename,
+<code class="docutils literal"><span class="pre">_parse_form_attributes()</span></code> casts a missing default name,
+<code class="docutils literal"><span class="pre">img()</span></code> and <code class="docutils literal"><span class="pre">link_tag()</span></code> cast attribute values, and
+<code class="docutils literal"><span class="pre">br()</span></code> and <code class="docutils literal"><span class="pre">nbs()</span></code> cast their repeat counts.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/inflector_helper.html"><span class="doc">Inflector Helper</span></a>,
+<a class="reference internal" href="helpers/number_helper.html"><span class="doc">Number Helper</span></a>,
+<a class="reference internal" href="helpers/security_helper.html"><span class="doc">Security Helper</span></a>, and
+<a class="reference internal" href="helpers/smiley_helper.html"><span class="doc">Smiley Helper</span></a>
+functions normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs.
+<code class="docutils literal"><span class="pre">camelize()</span></code> returns an empty string for empty input,
+<code class="docutils literal"><span class="pre">underscore()</span></code> and <code class="docutils literal"><span class="pre">humanize()</span></code> cast their inputs and a
+<code class="docutils literal"><span class="pre">NULL</span></code> or empty <code class="docutils literal"><span class="pre">$separator</span></code> in <code class="docutils literal"><span class="pre">humanize()</span></code> is
+ignored instead of producing a warning,
+<code class="docutils literal"><span class="pre">word_is_countable()</span></code> casts the word,
+<code class="docutils literal"><span class="pre">byte_format()</span></code> casts number and precision,
+<code class="docutils literal"><span class="pre">do_hash()</span></code> and <code class="docutils literal"><span class="pre">encode_php_tags()</span></code> cast their inputs, and
+<code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code> and <code class="docutils literal"><span class="pre">parse_smileys()</span></code> cast the
+image URL and string.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/path_helper.html"><span class="doc">Path Helper</span></a>,
+<a class="reference internal" href="helpers/string_helper.html"><span class="doc">String Helper</span></a>,
+<a class="reference internal" href="helpers/url_helper.html"><span class="doc">URL Helper</span></a>, and
+<a class="reference internal" href="helpers/xml_helper.html"><span class="doc">XML Helper</span></a>
+functions normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs.
+<code class="docutils literal"><span class="pre">set_realpath()</span></code>, <code class="docutils literal"><span class="pre">trim_slashes()</span></code>,
+<code class="docutils literal"><span class="pre">strip_slashes()</span></code>, <code class="docutils literal"><span class="pre">strip_quotes()</span></code>,
+<code class="docutils literal"><span class="pre">quotes_to_entities()</span></code>, <code class="docutils literal"><span class="pre">reduce_double_slashes()</span></code>,
+<code class="docutils literal"><span class="pre">increment_string()</span></code>, and <code class="docutils literal"><span class="pre">xml_convert()</span></code> cast their inputs,
+<code class="docutils literal"><span class="pre">reduce_multiples()</span></code> returns the string unchanged when its character is empty,
+<code class="docutils literal"><span class="pre">repeater()</span></code> casts the repeated data,
+<code class="docutils literal"><span class="pre">anchor()</span></code> accepts <code class="docutils literal"><span class="pre">NULL</span></code> or array URIs,
+<code class="docutils literal"><span class="pre">anchor_popup()</span></code>, <code class="docutils literal"><span class="pre">mailto()</span></code>, <code class="docutils literal"><span class="pre">safe_mailto()</span></code>,
+<code class="docutils literal"><span class="pre">auto_link()</span></code>, <code class="docutils literal"><span class="pre">prep_url()</span></code>, <code class="docutils literal"><span class="pre">url_title()</span></code>, and
+<code class="docutils literal"><span class="pre">redirect()</span></code> cast their URI, email, attribute, and string arguments, and
+<code class="docutils literal"><span class="pre">word_censor()</span></code> and <code class="docutils literal"><span class="pre">highlight_phrase()</span></code> cast their replacement,
+bad-word, phrase, and tag arguments.</li>
+<li>Fixed a bug (CIE) - the ‘file’ <a class="reference internal" href="libraries/caching.html"><span class="doc">Caching Driver</span></a>
+treated a <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">cache_path</span></code> as a literal path instead of
+the default <em>application/cache/</em> directory, and empty or <code class="docutils literal"><span class="pre">NULL</span></code> cache IDs could
+reach filesystem functions. Empty IDs are now rejected by
+<code class="docutils literal"><span class="pre">save()</span></code>, <code class="docutils literal"><span class="pre">delete()</span></code>, <code class="docutils literal"><span class="pre">get_metadata()</span></code>, and
+<code class="docutils literal"><span class="pre">get()</span></code>.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/calendar.html"><span class="doc">Calendar Library</span></a>
+<code class="docutils literal"><span class="pre">generate()</span></code> now falls back to the current year or month when given
+non-numeric or invalid values and casts year, month, day, and cell content values before date and string operations;
+<code class="docutils literal"><span class="pre">get_month_name()</span></code> returns an empty string for invalid months and
+<code class="docutils literal"><span class="pre">adjust_date()</span></code> casts its month before checking its length.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs in the constructor charset,
+<code class="docutils literal"><span class="pre">from()</span></code>, <code class="docutils literal"><span class="pre">reply_to()</span></code>, <code class="docutils literal"><span class="pre">subject()</span></code>,
+<code class="docutils literal"><span class="pre">message()</span></code>, <code class="docutils literal"><span class="pre">attach()</span></code>, <code class="docutils literal"><span class="pre">set_header()</span></code>,
+<code class="docutils literal"><span class="pre">_str_to_array()</span></code>, <code class="docutils literal"><span class="pre">set_priority()</span></code>,
+<code class="docutils literal"><span class="pre">valid_email()</span></code>, <code class="docutils literal"><span class="pre">clean_email()</span></code>,
+<code class="docutils literal"><span class="pre">word_wrap()</span></code>, and <code class="docutils literal"><span class="pre">_prep_q_encoding()</span></code> to avoid PHP 8.1+
+deprecations.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/encryption.html"><span class="doc">Encryption Library</span></a>
+<code class="docutils literal"><span class="pre">create_key()</span></code> now returns <code class="docutils literal"><span class="pre">FALSE</span></code> when its length is not
+positive, and <code class="docutils literal"><span class="pre">hkdf()</span></code> casts a <code class="docutils literal"><span class="pre">NULL</span></code> key to an empty string.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/ftp.html"><span class="doc">FTP Class</span></a>
+<code class="docutils literal"><span class="pre">initialize()</span></code> and <code class="docutils literal"><span class="pre">connect()</span></code> now safely ignore
+non-array configuration values, and a <code class="docutils literal"><span class="pre">NULL</span></code> hostname is cast to an empty
+string before URL parsing.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string values for source images, image library,
+colors, source paths, and filenames before string and regular expression operations; an empty
+<code class="docutils literal"><span class="pre">source_image</span></code> now reports <code class="docutils literal"><span class="pre">imglib_source_image_required</span></code>
+and an invalid <code class="docutils literal"><span class="pre">full_src_path</span></code> reports <code class="docutils literal"><span class="pre">imglib_invalid_path</span></code>
+without PHP warnings.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/javascript.html"><span class="doc">JavaScript Class</span></a>
+<code class="docutils literal"><span class="pre">_open_script()</span></code> casts a <code class="docutils literal"><span class="pre">NULL</span></code> configured
+<code class="docutils literal"><span class="pre">charset</span></code> to an empty string before calling <code class="docutils literal"><span class="pre">strtolower()</span></code>.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/migration.html"><span class="doc">Migration Library</span></a>
+now uses the default <em>application/migrations/</em> path when <code class="docutils literal"><span class="pre">migration_path</span></code>
+is <code class="docutils literal"><span class="pre">NULL</span></code> or empty instead of passing <code class="docutils literal"><span class="pre">NULL</span></code> to path
+functions.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/parser.html"><span class="doc">Template Parser Class</span></a>
+normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs: an empty template still returns
+<code class="docutils literal"><span class="pre">FALSE</span></code>, non-array data is treated as empty, and both delimiters are cast to strings
+by <code class="docutils literal"><span class="pre">set_delimiters()</span></code>.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="general/profiling.html"><span class="doc">Profiler Library</span></a>
+now declares its ten <code class="docutils literal"><span class="pre">_compile_*</span></code> section properties explicitly so constructing
+the profiler and calling <code class="docutils literal"><span class="pre">set_sections()</span></code> no longer emit PHP 8.2 dynamic property
+deprecation warnings.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/trackback.html"><span class="doc">Trackback Class</span></a>
+suppressed PHP 8.1+ warnings from non-string and <code class="docutils literal"><span class="pre">NULL</span></code> inputs across sending,
+receiving, URL extraction/validation, XML conversion, character limiting, ASCII conversion, and error recording.
+Invalid or hostless URLs now fail cleanly in <code class="docutils literal"><span class="pre">process()</span></code> and
+<code class="docutils literal"><span class="pre">get_id()</span></code> returns <code class="docutils literal"><span class="pre">FALSE</span></code> for empty or malformed URLs
+instead of emitting undefined array key warnings.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/typography.html"><span class="doc">Typography Class</span></a>
+methods <code class="docutils literal"><span class="pre">auto_typography()</span></code>, <code class="docutils literal"><span class="pre">format_characters()</span></code>,
+<code class="docutils literal"><span class="pre">nl2br_except_pre()</span></code>, and <code class="docutils literal"><span class="pre">_format_newlines()</span></code> cast
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs to strings before using string functions.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>
+<code class="docutils literal"><span class="pre">set_allowed_types()</span></code> casts <code class="docutils literal"><span class="pre">NULL</span></code> and non-array values
+before splitting them, and <code class="docutils literal"><span class="pre">get_extension()</span></code> and
+<code class="docutils literal"><span class="pre">limit_filename_length()</span></code> cast their filename inputs.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/user_agent.html"><span class="doc">User Agent Class</span></a>
+methods <code class="docutils literal"><span class="pre">accept_lang()</span></code> and <code class="docutils literal"><span class="pre">accept_charset()</span></code>
+cast <code class="docutils literal"><span class="pre">NULL</span></code> and non-string arguments before calling
+<code class="docutils literal"><span class="pre">strtolower()</span></code>.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+normalized <code class="docutils literal"><span class="pre">NULL</span></code> and non-string paths, filenames, directory names, and data.
+<code class="docutils literal"><span class="pre">read_dir()</span></code> and <code class="docutils literal"><span class="pre">archive()</span></code> now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> for empty paths, <code class="docutils literal"><span class="pre">read_file()</span></code> and
+<code class="docutils literal"><span class="pre">download()</span></code> cast their inputs, and <code class="docutils literal"><span class="pre">add_data()</span></code> and
+<code class="docutils literal"><span class="pre">add_dir()</span></code> safely handle <code class="docutils literal"><span class="pre">NULL</span></code> or empty entries.</li>
 </ul>
 </div>
 </div>

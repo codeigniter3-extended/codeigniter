@@ -918,6 +918,44 @@ class Loader_test extends CI_TestCase {
 		$this->assertTrue(function_exists('_loader_env_autoload_func'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_loader_arguments_are_normalized()
+	{
+		$load = $this->load;
+
+		$loaded = $this->ci_call_without_php_errors(function () use ($load)
+		{
+			return $load->is_loaded(NULL);
+		});
+		$this->assertFalse($loaded);
+
+		$this->ci_vfs_create(
+			'_helper',
+			'<?php function _loader_null_helper_func() { return TRUE; }',
+			$this->ci_app_root,
+			'helpers'
+		);
+		$this->ci_call_without_php_errors(function () use ($load)
+		{
+			$load->helper(array(NULL));
+		});
+		$this->assertTrue(function_exists('_loader_null_helper_func'));
+
+		$this->ci_call_without_php_errors(function () use ($load)
+		{
+			$load->add_package_path(NULL);
+		});
+		$paths = $load->get_package_paths(TRUE);
+		$this->assertContains('/', $paths);
+
+		$this->ci_call_without_php_errors(function () use ($load)
+		{
+			$load->remove_package_path(NULL);
+		});
+		$this->assertNotContains('/', $load->get_package_paths(TRUE));
+	}
+
 }
 
 class Loader_existing_plain_class {

@@ -180,9 +180,11 @@ class CI_Calendar {
 	public function generate($year = '', $month = '', $data = array())
 	{
 		$local_time = time();
+		$year = (string) $year;
+		$month = (string) $month;
 
 		// Set and validate the supplied month/year
-		if (empty($year))
+		if (empty($year) OR ! is_numeric($year))
 		{
 			$year = date('Y', $local_time);
 		}
@@ -194,8 +196,9 @@ class CI_Calendar {
 		{
 			$year = '20'.$year;
 		}
+		$year = (int) $year;
 
-		if (empty($month))
+		if (empty($month) OR ! is_numeric($month))
 		{
 			$month = date('m', $local_time);
 		}
@@ -217,7 +220,7 @@ class CI_Calendar {
 		$start_day	= isset($start_days[$this->start_day]) ? $start_days[$this->start_day] : 0;
 
 		// Set the starting day number
-		$local_date = mktime(12, 0, 0, $month, 1, $year);
+		$local_date = mktime(12, 0, 0, (int) $month, 1, (int) $year);
 		$date = getdate($local_date);
 		$day  = $start_day + 1 - $date['wday'];
 
@@ -294,7 +297,7 @@ class CI_Calendar {
 						// Cells with content
 						$temp = ($is_current_month === TRUE && $day == $cur_day) ?
 								$this->replacements['cal_cell_content_today'] : $this->replacements['cal_cell_content'];
-						$out .= str_replace(array('{content}', '{day}'), array($data[$day], $day), $temp);
+						$out .= str_replace(array('{content}', '{day}'), array((string) $data[$day], (string) $day), $temp);
 					}
 					else
 					{
@@ -353,6 +356,8 @@ class CI_Calendar {
 	 */
 	public function get_month_name($month)
 	{
+		$month = (string) $month;
+
 		if ($this->month_type === 'short')
 		{
 			$month_names = array('01' => 'cal_jan', '02' => 'cal_feb', '03' => 'cal_mar', '04' => 'cal_apr', '05' => 'cal_may', '06' => 'cal_jun', '07' => 'cal_jul', '08' => 'cal_aug', '09' => 'cal_sep', '10' => 'cal_oct', '11' => 'cal_nov', '12' => 'cal_dec');
@@ -360,6 +365,11 @@ class CI_Calendar {
 		else
 		{
 			$month_names = array('01' => 'cal_january', '02' => 'cal_february', '03' => 'cal_march', '04' => 'cal_april', '05' => 'cal_mayl', '06' => 'cal_june', '07' => 'cal_july', '08' => 'cal_august', '09' => 'cal_september', '10' => 'cal_october', '11' => 'cal_november', '12' => 'cal_december');
+		}
+
+		if ( ! isset($month_names[$month]))
+		{
+			return '';
 		}
 
 		return ($this->CI->lang->line($month_names[$month]) === FALSE)
@@ -439,7 +449,7 @@ class CI_Calendar {
 			$date['year']--;
 		}
 
-		if (strlen($date['month']) === 1)
+		if (strlen((string) $date['month']) === 1)
 		{
 			$date['month'] = '0'.$date['month'];
 		}

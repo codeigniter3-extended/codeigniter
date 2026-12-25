@@ -698,6 +698,8 @@ class CI_Security {
 	 */
 	public function entity_decode($str, $charset = NULL)
 	{
+		$str = (string) $str;
+
 		if (strpos($str, '&') === FALSE)
 		{
 			return $str;
@@ -803,6 +805,8 @@ class CI_Security {
 	 */
 	public function strip_image_tags($str)
 	{
+		$str = (string) $str;
+
 		return preg_replace(
 			array(
 				'#<img[\s/]+.*?src\s*=\s*(["\'])([^\\1]+?)\\1.*?\>#i',

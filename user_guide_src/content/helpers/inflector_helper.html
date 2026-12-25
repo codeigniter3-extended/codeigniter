@@ -103,7 +103,7 @@ next:
 </tbody>
 </table>
 <p>Changes a string of words separated by spaces or underscores to camel
-case. Example:</p>
+case. An empty or <code class="docutils literal"><span class="pre">NULL</span></code> string returns an empty string. Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">camelize</span><span class="p">(</span><span class="s1">&#39;my_dog_spot&#39;</span><span class="p">);</span> <span class="c1">// Prints &#39;myDogSpot&#39;</span>
 </pre></div>
 </div>
@@ -158,7 +158,8 @@ Example:</p>
 </tbody>
 </table>
 <p>Takes multiple words separated by underscores and adds spaces between
-them. Each word is capitalized.</p>
+them. Each word is capitalized. An empty or <code class="docutils literal"><span class="pre">NULL</span></code> separator is ignored
+and the input is capitalized without replacing separators.</p>
 <p>Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">humanize</span><span class="p">(</span><span class="s1">&#39;my_dog_spot&#39;</span><span class="p">);</span> <span class="c1">// Prints &#39;My Dog Spot&#39;</span>
 </pre></div>

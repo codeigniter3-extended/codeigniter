@@ -345,6 +345,7 @@ that commonly visit your site are missing from the list you can add them to your
 </tbody>
 </table>
 <p>Lets you determine if the user agent accepts a particular language. Example:</p>
+<p><code class="docutils literal"><span class="pre">NULL</span></code> and non-string arguments are cast to strings before comparison.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">agent</span><span class="o">-&gt;</span><span class="na">accept_lang</span><span class="p">(</span><span class="s1">&#39;en&#39;</span><span class="p">))</span>
 <span class="p">{</span>
         <span class="k">echo</span> <span class="s1">&#39;You accept English!&#39;</span><span class="p">;</span>
@@ -395,6 +396,7 @@ and even among those that do, it is not always accurate.</p>
 </tbody>
 </table>
 <p>Lets you determine if the user agent accepts a particular character set. Example:</p>
+<p><code class="docutils literal"><span class="pre">NULL</span></code> and non-string arguments are cast to strings before comparison.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">agent</span><span class="o">-&gt;</span><span class="na">accept_charset</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span>
 <span class="p">{</span>
         <span class="k">echo</span> <span class="s1">&#39;You browser supports UTF-8!&#39;</span><span class="p">;</span>

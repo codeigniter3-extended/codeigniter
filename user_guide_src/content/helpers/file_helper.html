@@ -54,7 +54,7 @@ next:
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$string</span> <span class="o">=</span> <span class="nx">read_file</span><span class="p">(</span><span class="s1">&#39;./path/to/file.php&#39;</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>The path can be a relative or full server path. Returns FALSE (boolean) on failure.</p>
+<p>The path can be a relative or full server path. Returns FALSE (boolean) on failure. An empty or <code class="docutils literal"><span class="pre">NULL</span></code> path returns <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">The path is relative to your main site index.php file, NOT your
@@ -252,7 +252,7 @@ operation.</p>
 </table>
 <p>Given a file and path, returns (optionally) the <em>name</em>, <em>path</em>, <em>size</em> and <em>date modified</em>
 information attributes for a file. Second parameter allows you to explicitly declare what
-information you want returned.</p>
+information you want returned. An empty or <code class="docutils literal"><span class="pre">NULL</span></code> path returns <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 <p>Valid <code class="docutils literal"><span class="pre">$returned_values</span></code> options are: <cite>name</cite>, <cite>size</cite>, <cite>date</cite>, <cite>readable</cite>, <cite>writeable</cite>,
 <cite>executable</cite> and <cite>fileperms</cite>.</p>
 </dd></dl>

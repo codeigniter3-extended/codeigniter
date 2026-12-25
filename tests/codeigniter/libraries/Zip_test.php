@@ -226,6 +226,16 @@ class Zip_test extends CI_TestCase {
 		$script = <<<PHP
 define('BASEPATH', {$project_base}.'system/');
 date_default_timezone_set('UTC');
+error_reporting(E_ALL);
+\$GLOBALS['errors'] = array();
+set_error_handler(function (\$severity, \$message)
+{
+	if (error_reporting() & \$severity)
+	{
+		\$GLOBALS['errors'][] = \$severity.': '.\$message;
+	}
+	return TRUE;
+});
 function log_message(\$level, \$message)
 {
 	return TRUE;
@@ -268,10 +278,12 @@ require BASEPATH.'libraries/Zip.php';
 \$zip->add_data('hello.txt', 'Hello');
 \$zip->download();
 \$zip->download('custom.zip');
+\$zip->download(NULL);
 \$ci =& get_instance();
 echo json_encode(array(
 	'downloads' => \$GLOBALS['downloads'],
-	'helpers' => \$ci->load->helpers
+	'helpers' => \$ci->load->helpers,
+	'errors' => \$GLOBALS['errors']
 ));
 PHP;
 
@@ -284,13 +296,68 @@ PHP;
 		$this->assertSame(0, $response['exit_code'], $response['stderr']);
 		$data = json_decode($response['output'], TRUE);
 		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
-		$this->assertSame(array('download', 'download'), $data['helpers']);
-		$this->assertCount(2, $data['downloads']);
+		$this->assertSame(array('download', 'download', 'download'), $data['helpers']);
+		$this->assertSame(array(), $data['errors']);
+		$this->assertCount(3, $data['downloads']);
 		$this->assertSame('backup.zip', $data['downloads'][0]['filename']);
 		$this->assertSame('custom.zip', $data['downloads'][1]['filename']);
+		$this->assertSame('.zip', $data['downloads'][2]['filename']);
 		$this->assertSame('504b0304', $data['downloads'][0]['head']);
+		$this->assertSame('504b0304', $data['downloads'][2]['head']);
 		$this->assertTrue($data['downloads'][0]['size'] > 0);
 		$this->assertSame($data['downloads'][0]['size'], $data['downloads'][1]['size']);
+		$this->assertSame($data['downloads'][0]['size'], $data['downloads'][2]['size']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_and_empty_inputs_are_handled_without_php_errors()
+	{
+		$zip = $this->zip;
+		$result = $this->ci_call_without_php_errors(function () use ($zip)
+		{
+			return array(
+				$zip->read_dir(NULL),
+				$zip->read_dir(''),
+				$zip->read_file(NULL),
+				$zip->archive(NULL),
+				$zip->archive('')
+			);
+		});
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE, FALSE), $result);
+		$this->assertSame(0, $zip->entries);
+		$this->assertSame(0, $zip->file_num);
+
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_dir(NULL);
+		});
+		$this->assertSame(0, $zip->entries);
+
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_dir(array(NULL));
+		});
+		$this->assertSame(1, $zip->entries);
+		$this->assertSame(0, $zip->file_num);
+
+		$zip->clear_data();
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_data(NULL, NULL);
+		});
+		$this->assertSame(1, $zip->entries);
+		$this->assertSame(1, $zip->file_num);
+
+		$zip->clear_data();
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_data(array(NULL => NULL));
+		});
+		$this->assertSame(1, $zip->entries);
+		$this->assertSame(1, $zip->file_num);
+		$data = $zip->get_zip();
+		$this->assertSame(0, strncmp($data, "PK\x03\x04", 4));
 	}
 
 	// --------------------------------------------------------------------

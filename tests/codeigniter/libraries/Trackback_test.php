@@ -16,6 +16,14 @@ class Trackback_test_Lang {
 	}
 }
 
+class Trackback_test_Stringable {
+
+	public function __toString()
+	{
+		return 'UTF-8';
+	}
+}
+
 class Trackback_test_Trackback extends CI_Trackback {
 
 	public $processed = array();
@@ -634,6 +642,88 @@ PHP;
 			'stdout' => $stdout,
 			'stderr' => $stderr
 		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_string_inputs_are_handled_without_php_errors()
+	{
+		$trackback = new Trackback_test_Trackback();
+		$result = $this->ci_call_without_php_errors(function () use ($trackback)
+		{
+			$url = NULL;
+			$trackback->validate_url($url);
+			$trackback->send(array(
+				'url' => 123,
+				'title' => 456,
+				'excerpt' => 789,
+				'blog_name' => 0,
+				'ping_url' => 'http://tb.example/1',
+				'charset' => FALSE
+			));
+			$trackback->set_error(NULL);
+
+			return array(
+				'extract_null' => $trackback->extract_urls(NULL),
+				'extract_empty' => $trackback->extract_urls(''),
+				'url' => $url,
+				'xml' => $trackback->convert_xml(NULL),
+				'limit_null' => $trackback->limit_characters(NULL),
+				'limit_custom' => $trackback->limit_characters('one two', 1, NULL),
+				'ascii' => $trackback->convert_ascii(NULL),
+				'id_null' => $trackback->get_id(NULL),
+				'id_empty' => $trackback->get_id(''),
+				'processed' => $trackback->processed,
+				'errors' => $trackback->error_msg
+			);
+		});
+
+		$this->assertSame($result['extract_empty'], $result['extract_null']);
+		$this->assertSame('http://', $result['url']);
+		$this->assertSame('', $result['xml']);
+		$this->assertSame('', $result['limit_null']);
+		$this->assertSame('one', $result['limit_custom']);
+		$this->assertSame('', $result['ascii']);
+		$this->assertFalse($result['id_null']);
+		$this->assertFalse($result['id_empty']);
+		$this->assertSame(
+			array(array(
+				'http://tb.example/1',
+				'url=123&title=456&blog_name=0&excerpt=789&charset='
+			)),
+			$result['processed']
+		);
+		$this->assertSame(array(''), $result['errors']);
+
+		$_POST = array(
+			'url' => 123,
+			'title' => 456,
+			'blog_name' => 789,
+			'excerpt' => 321,
+			'charset' => new Trackback_test_Stringable()
+		);
+		$receiver = new CI_Trackback();
+		$received = $this->ci_call_without_php_errors(function () use ($receiver)
+		{
+			return array($receiver->receive(), $receiver->data);
+		});
+		$this->assertTrue($received[0]);
+		$this->assertSame(array(
+			'url' => '123',
+			'title' => '456',
+			'excerpt' => '321',
+			'blog_name' => '789',
+			'charset' => 'UTF-8'
+		), $received[1]);
+
+		$base = new CI_Trackback();
+		$base->error_msg = array();
+		$processed = $this->ci_call_without_php_errors(function () use ($base)
+		{
+			return $base->process(NULL, NULL);
+		});
+		$this->assertFalse($processed);
+		$this->assertSame(array('Invalid Connection: '), $base->error_msg);
 	}
 
 }

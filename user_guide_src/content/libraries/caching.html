@@ -367,7 +367,9 @@ specific adapter to the driver loader as follows:</p>
 <p>Unlike caching from the Output Class, the driver file-based caching
 allows for pieces of view files to be cached. Use this with care, and
 make sure to benchmark your application, as a point can come where disk
-I/O will negate positive gains by caching.</p>
+I/O will negate positive gains by caching. A <code class="docutils literal"><span class="pre">NULL</span></code> or empty
+<code class="docutils literal"><span class="pre">cache_path</span></code> configuration uses the default
+<em>application/cache/</em> directory, and empty cache IDs are rejected.</p>
 <p>All of the methods listed above can be accessed without passing a
 specific adapter to the driver loader as follows:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">load</span><span class="o">-&gt;</span><span class="na">driver</span><span class="p">(</span><span class="s1">&#39;cache&#39;</span><span class="p">);</span>

@@ -108,6 +108,34 @@ class Ftp_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_non_array_initialize_and_null_hostname_are_handled_without_php_errors()
+	{
+		$ftp = new Ftp_test_Ftp(array('hostname' => 'ftp://ftp.example.com', 'username' => 'user'));
+
+		$this->ci_call_without_php_errors(function () use ($ftp)
+		{
+			$ftp->initialize('not-an-array');
+			$ftp->initialize(NULL);
+		});
+
+		$this->assertSame('ftp.example.com', $ftp->hostname);
+		$this->assertSame('user', $ftp->username);
+
+		$null_host = $this->ci_call_without_php_errors(function ()
+		{
+			return new Ftp_test_Ftp(array('hostname' => NULL));
+		});
+		$this->assertSame('', $null_host->hostname);
+
+		$numeric_host = $this->ci_call_without_php_errors(function ()
+		{
+			return new Ftp_test_Ftp(array('hostname' => 123));
+		});
+		$this->assertSame('123', $numeric_host->hostname);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_getext()
 	{
 		$this->assertSame('txt', $this->ftp->getext('README'));
@@ -351,6 +379,20 @@ $ftp = new CI_FTP(array(
 $results['connect_success'] = $ftp->connect(array('hostname' => 'sftp://newhost', 'port' => 2021));
 $results['connect_success_calls'] = $GLOBALS['ftp_calls'];
 
+$ftp->initialize('not-an-array');
+$results['hostname_after_nonarray_initialize'] = $ftp->hostname;
+$GLOBALS['ftp_calls'] = array();
+$results['connect_nonarray'] = $ftp->connect('not-an-array');
+$results['connect_nonarray_calls'] = $GLOBALS['ftp_calls'];
+$GLOBALS['ftp_calls'] = array();
+$results['connect_null'] = $ftp->connect(NULL);
+$results['connect_null_calls'] = $GLOBALS['ftp_calls'];
+
+$nil_host = new CI_FTP(array('hostname' => NULL, 'username' => 'u', 'password' => 'p', 'debug' => FALSE));
+$GLOBALS['ftp_calls'] = array();
+$results['connect_null_hostname'] = $nil_host->connect();
+$results['connect_null_hostname_calls'] = $GLOBALS['ftp_calls'];
+
 $GLOBALS['ftp_beh'] = array();
 $GLOBALS['ftp_calls'] = array();
 $passive_false = new CI_FTP(array('hostname' => 'host', 'passive' => FALSE));
@@ -511,6 +553,17 @@ PHP
 			array('login', 'CONN', 'user', 'pass'),
 			array('pasv', 'CONN', TRUE)
 		), $data['connect_success_calls']);
+		$this->assertSame('newhost', $data['hostname_after_nonarray_initialize']);
+		$this->assertTrue($data['connect_nonarray']);
+		$this->assertSame($data['connect_success_calls'], $data['connect_nonarray_calls']);
+		$this->assertTrue($data['connect_null']);
+		$this->assertSame($data['connect_success_calls'], $data['connect_null_calls']);
+		$this->assertTrue($data['connect_null_hostname']);
+		$this->assertSame(array(
+			array('connect', '', 21),
+			array('login', 'CONN', 'u', 'p'),
+			array('pasv', 'CONN', TRUE)
+		), $data['connect_null_hostname_calls']);
 		$this->assertSame(array(
 			array('connect', 'host', 21),
 			array('login', 'CONN', '', '')

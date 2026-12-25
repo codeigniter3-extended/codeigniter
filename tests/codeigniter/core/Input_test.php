@@ -715,4 +715,47 @@ PHP;
 		$this->assertSame('web', $response['body']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_valid_ip_null_which_and_request_header_null_index()
+	{
+		$input = $this->input;
+
+		$valid = $this->ci_call_without_php_errors(function () use ($input)
+		{
+			return $input->valid_ip('127.0.0.1', NULL);
+		});
+		$header = $this->ci_call_without_php_errors(function () use ($input)
+		{
+			return $input->get_request_header(NULL);
+		});
+
+		$this->assertTrue($valid);
+		$this->assertNull($header);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_cookie_ignores_null_and_empty_names()
+	{
+		$response = $this->_run_set_cookie_script(<<<'PHP'
+header('Set-Cookie: prior=1');
+$input->set_cookie(NULL);
+$input->set_cookie('');
+$input->set_cookie(array('name' => NULL, 'value' => 'null_name'));
+$input->set_cookie(array('name' => '', 'value' => 'empty_name'));
+PHP
+		);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame('', (string) $response['body']);
+		$this->assertArrayHasKey('set-cookie', $response['headers']);
+		$this->assertSame(array('prior=1'), $response['headers']['set-cookie']);
+	}
+
 }

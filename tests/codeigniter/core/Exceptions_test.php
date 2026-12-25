@@ -322,4 +322,25 @@ PHP;
 		return $response;
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_show_php_error_known_php_82_severities()
+	{
+		$exceptions = new CI_Exceptions();
+		$severities = array(
+			E_RECOVERABLE_ERROR => 'Recoverable Error',
+			E_DEPRECATED => 'Deprecated',
+			E_USER_DEPRECATED => 'User Deprecated'
+		);
+
+		foreach ($severities as $severity => $label)
+		{
+			ob_start();
+			$exceptions->show_php_error($severity, 'Message', '/var/www/app/file.php', 10);
+			$output = ob_get_clean();
+
+			$this->assertStringContains('<p>Severity: '.$label.'</p>', $output);
+		}
+	}
+
 }

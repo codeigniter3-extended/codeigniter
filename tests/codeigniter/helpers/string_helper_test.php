@@ -212,4 +212,61 @@ class String_helper_test extends CI_TestCase {
 		alternator();
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_empty_string_helper_inputs_without_php_errors()
+	{
+		$trim_slashes = $this->ci_call_without_php_errors(function ()
+		{
+			return trim_slashes(NULL);
+		});
+		$strip_slashes = $this->ci_call_without_php_errors(function ()
+		{
+			return strip_slashes(NULL);
+		});
+		$strip_quotes = $this->ci_call_without_php_errors(function ()
+		{
+			return strip_quotes(NULL);
+		});
+		$quotes_to_entities = $this->ci_call_without_php_errors(function ()
+		{
+			return quotes_to_entities(NULL);
+		});
+		$reduce_double_slashes = $this->ci_call_without_php_errors(function ()
+		{
+			return reduce_double_slashes(NULL);
+		});
+		$reduce_multiples_null = $this->ci_call_without_php_errors(function ()
+		{
+			return reduce_multiples(NULL);
+		});
+		$reduce_multiples_empty_character = $this->ci_call_without_php_errors(function ()
+		{
+			return reduce_multiples('a,,b', NULL);
+		});
+		$increment_null = $this->ci_call_without_php_errors(function ()
+		{
+			return increment_string(NULL);
+		});
+		$increment_empty_separator = $this->ci_call_without_php_errors(function ()
+		{
+			return increment_string('file', NULL);
+		});
+		$repeater_null = $this->ci_call_without_php_errors(function ()
+		{
+			return repeater(NULL, 3);
+		});
+
+		$this->assertSame('', $trim_slashes);
+		$this->assertSame('', $strip_slashes);
+		$this->assertSame('', $strip_quotes);
+		$this->assertSame('', $quotes_to_entities);
+		$this->assertSame('', $reduce_double_slashes);
+		$this->assertSame('', $reduce_multiples_null);
+		$this->assertSame('a,,b', $reduce_multiples_empty_character);
+		$this->assertSame('_1', $increment_null);
+		$this->assertSame('file1', $increment_empty_separator);
+		$this->assertSame('', $repeater_null);
+	}
+
 }

@@ -870,7 +870,8 @@ on the optional parameters.</p>
 </tbody>
 </table>
 <p>Creates a cryptographic key by fetching random data from
-the operating system’s sources (i.e. /dev/urandom).</p>
+the operating system’s sources (i.e. /dev/urandom). A non-positive
+<code class="docutils literal"><span class="pre">$length</span></code> returns <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 </dd></dl>
 
 <dl class="method">

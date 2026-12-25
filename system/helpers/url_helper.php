@@ -159,6 +159,7 @@ if ( ! function_exists('anchor'))
 	function anchor($uri = '', $title = '', $attributes = '')
 	{
 		$title = (string) $title;
+		$uri = is_array($uri) ? $uri : (string) $uri;
 
 		$site_url = is_array($uri)
 			? site_url($uri)
@@ -196,6 +197,7 @@ if ( ! function_exists('anchor_popup'))
 	function anchor_popup($uri = '', $title = '', $attributes = FALSE)
 	{
 		$title = (string) $title;
+		$uri = (string) $uri;
 		$site_url = preg_match('#^(\w+:)?//#i', $uri) ? $uri : site_url($uri);
 
 		if ($title === '')
@@ -253,6 +255,7 @@ if ( ! function_exists('mailto'))
 	 */
 	function mailto($email, $title = '', $attributes = '')
 	{
+		$email = (string) $email;
 		$title = (string) $title;
 
 		if ($title === '')
@@ -280,6 +283,7 @@ if ( ! function_exists('safe_mailto'))
 	 */
 	function safe_mailto($email, $title = '', $attributes = '')
 	{
+		$email = (string) $email;
 		$title = (string) $title;
 
 		if ($title === '')
@@ -302,6 +306,7 @@ if ( ! function_exists('safe_mailto'))
 			{
 				foreach ($attributes as $key => $val)
 				{
+					$val = (string) $val;
 					$x[] = ' '.$key.'="';
 					for ($i = 0, $l = strlen($val); $i < $l; $i++)
 					{
@@ -312,6 +317,7 @@ if ( ! function_exists('safe_mailto'))
 			}
 			else
 			{
+				$attributes = (string) $attributes;
 				for ($i = 0, $l = strlen($attributes); $i < $l; $i++)
 				{
 					$x[] = $attributes[$i];
@@ -393,6 +399,8 @@ if ( ! function_exists('auto_link'))
 	 */
 	function auto_link($str, $type = 'both', $popup = FALSE)
 	{
+		$str = (string) $str;
+
 		// Find and replace any URLs.
 		if ($type !== 'email' && preg_match_all('#(\w*://|www\.)[a-z0-9]+(-+[a-z0-9]+)*(\.[a-z0-9]+(-+[a-z0-9]+)*)+(/([^\s()<>;]+\w)?/?)?#i', $str, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER))
 		{
@@ -444,6 +452,8 @@ if ( ! function_exists('prep_url'))
 	 */
 	function prep_url($str = '')
 	{
+		$str = (string) $str;
+
 		if ($str === 'http://' OR $str === '')
 		{
 			return '';
@@ -480,6 +490,9 @@ if ( ! function_exists('url_title'))
 	 */
 	function url_title($str, $separator = '-', $lowercase = FALSE)
 	{
+		$str = (string) $str;
+		$separator = (string) $separator;
+
 		if ($separator === 'dash')
 		{
 			$separator = '-';
@@ -532,6 +545,8 @@ if ( ! function_exists('redirect'))
 	 */
 	function redirect($uri = '', $method = 'auto', $code = NULL)
 	{
+		$uri = (string) $uri;
+
 		if ( ! preg_match('#^(\w+:)?//#i', $uri))
 		{
 			$uri = site_url($uri);

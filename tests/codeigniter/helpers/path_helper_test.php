@@ -38,4 +38,21 @@ class Path_helper_test extends CI_TestCase {
 		set_realpath('http://example.com/path');
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_set_realpath_null_and_empty_without_php_errors()
+	{
+		$null = $this->ci_call_without_php_errors(function ()
+		{
+			return set_realpath(NULL, FALSE);
+		});
+		$empty = $this->ci_call_without_php_errors(function ()
+		{
+			return set_realpath('', FALSE);
+		});
+
+		$this->assertSame($empty, $null);
+		$this->assertTrue(is_string($null));
+	}
+
 }

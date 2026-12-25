@@ -184,6 +184,13 @@ if ( ! function_exists('camelize'))
 	 */
 	function camelize($str)
 	{
+		$str = (string) $str;
+
+		if ($str === '')
+		{
+			return '';
+		}
+
 		return strtolower($str[0]).substr(str_replace(' ', '', ucwords(preg_replace('/[\s_]+/', ' ', $str))), 1);
 	}
 }
@@ -202,6 +209,8 @@ if ( ! function_exists('underscore'))
 	 */
 	function underscore($str)
 	{
+		$str = (string) $str;
+
 		return preg_replace('/[\s]+/', '_', trim(MB_ENABLED ? mb_strtolower($str) : strtolower($str)));
 	}
 }
@@ -221,7 +230,15 @@ if ( ! function_exists('humanize'))
 	 */
 	function humanize($str, $separator = '_')
 	{
-		return ucwords(preg_replace('/['.preg_quote($separator).']+/', ' ', trim(MB_ENABLED ? mb_strtolower($str) : strtolower($str))));
+		$str = trim(MB_ENABLED ? mb_strtolower((string) $str) : strtolower((string) $str));
+		$separator = (string) $separator;
+
+		if ($separator === '')
+		{
+			return ucwords($str);
+		}
+
+		return ucwords(preg_replace('/['.preg_quote($separator).']+/', ' ', $str));
 	}
 }
 
@@ -238,7 +255,7 @@ if ( ! function_exists('word_is_countable'))
 	function word_is_countable($word)
 	{
 		return ! in_array(
-			strtolower($word),
+			strtolower((string) $word),
 			array(
 				'audio',
 				'bison',

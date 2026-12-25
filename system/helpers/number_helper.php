@@ -61,6 +61,9 @@ if ( ! function_exists('byte_format'))
 	 */
 	function byte_format($num, $precision = 1)
 	{
+		$num = (float) $num;
+		$precision = (int) $precision;
+
 		$CI =& get_instance();
 		$CI->lang->load('number');
 

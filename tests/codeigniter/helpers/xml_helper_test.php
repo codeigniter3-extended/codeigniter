@@ -14,4 +14,14 @@ class Xml_helper_test extends CI_TestCase {
 		$this->assertSame('&#38; &#60;', xml_convert('&#38; &#60;', TRUE));
 	}
 
+	public function test_xml_convert_null_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return xml_convert(NULL);
+		});
+
+		$this->assertSame('', $result);
+	}
+
 }

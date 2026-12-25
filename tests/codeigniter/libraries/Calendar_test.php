@@ -473,4 +473,37 @@ class Calendar_test extends CI_TestCase {
 		);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_numeric_inputs_are_handled_without_php_errors()
+	{
+		$calendar = $this->calendar;
+		$calendar->template = $this->_simple_template();
+
+		$result = $this->ci_call_without_php_errors(function () use ($calendar)
+		{
+			return array(
+				'generate_invalid' => $calendar->generate('bad', 'wrong'),
+				'generate_null_data' => $calendar->generate(2011, 9, array(1 => NULL)),
+				'generate_empty_data' => $calendar->generate(2011, 9),
+				'generate_content_data' => $calendar->generate(2011, 9, array(1 => 0)),
+				'month_null' => $calendar->get_month_name(NULL),
+				'month_invalid' => $calendar->get_month_name('13'),
+				'month_alpha' => $calendar->get_month_name('abc'),
+				'adjust_null' => $calendar->adjust_date(NULL, 2012)
+			);
+		});
+
+		$this->assertStringContains(
+			'<th colspan="7">'.date('F').'&nbsp;'.date('Y').'</th>',
+			$result['generate_invalid']
+		);
+		$this->assertSame($result['generate_empty_data'], $result['generate_null_data']);
+		$this->assertStringContains('<a href="0">1</a>', $result['generate_content_data']);
+		$this->assertSame('', $result['month_null']);
+		$this->assertSame('', $result['month_invalid']);
+		$this->assertSame('', $result['month_alpha']);
+		$this->assertSame(array('month' => 12, 'year' => 2011), $result['adjust_null']);
+	}
+
 }

@@ -338,7 +338,9 @@ using a view fragment:</p>
 </tbody>
 </table>
 <p>This method works exactly like <code class="docutils literal"><span class="pre">parse()</span></code>, only it accepts
-the template as a string instead of loading a view file.</p>
+the template as a string instead of loading a view file. An empty or
+<code class="docutils literal"><span class="pre">NULL</span></code> template returns <code class="docutils literal"><span class="pre">FALSE</span></code>, and non-array
+template data is treated as an empty array.</p>
 </dd></dl>
 
 <dl class="method">

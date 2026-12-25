@@ -140,6 +140,8 @@ class CI_Zip {
 	{
 		foreach ((array) $directory as $dir)
 		{
+			$dir = (string) $dir;
+
 			if ( ! preg_match('|.+/$|', $dir))
 			{
 				$dir .= '/';
@@ -162,6 +164,8 @@ class CI_Zip {
 	 */
 	protected function _get_mod_time($dir)
 	{
+		$dir = (string) $dir;
+
 		// filemtime() may return false, but raises an error for non-existing files
 		$date = file_exists($dir) ? getdate(filemtime($dir)) : getdate($this->now);
 
@@ -263,7 +267,8 @@ class CI_Zip {
 	 */
 	protected function _add_data($filepath, $data, $file_mtime, $file_mdate)
 	{
-		$filepath = str_replace('\\', '/', $filepath);
+		$filepath = str_replace('\\', '/', (string) $filepath);
+		$data = (string) $data;
 
 		$uncompressed_size = self::strlen($data);
 		$crc32  = crc32($data);
@@ -314,6 +319,8 @@ class CI_Zip {
 	 */
 	public function read_file($path, $archive_filepath = FALSE)
 	{
+		$path = (string) $path;
+
 		if (file_exists($path) && FALSE !== ($data = file_get_contents($path)))
 		{
 			if (is_string($archive_filepath))
@@ -353,6 +360,12 @@ class CI_Zip {
 	 */
 	public function read_dir($path, $preserve_filepath = TRUE, $root_path = NULL)
 	{
+		$path = (string) $path;
+		if ($path === '')
+		{
+			return FALSE;
+		}
+
 		$path = rtrim($path, '/\\').DIRECTORY_SEPARATOR;
 		if ( ! $fp = @opendir($path))
 		{
@@ -429,7 +442,9 @@ class CI_Zip {
 	 */
 	public function archive($filepath)
 	{
-		if ( ! ($fp = @fopen($filepath, 'w+b')))
+		$filepath = (string) $filepath;
+
+		if ($filepath === '' OR ! ($fp = @fopen($filepath, 'w+b')))
 		{
 			return FALSE;
 		}
@@ -460,6 +475,8 @@ class CI_Zip {
 	 */
 	public function download($filename = 'backup.zip')
 	{
+		$filename = (string) $filename;
+
 		if ( ! preg_match('|.+?\.zip$|', $filename))
 		{
 			$filename .= '.zip';

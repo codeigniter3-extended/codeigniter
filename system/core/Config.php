@@ -91,17 +91,21 @@ class CI_Config {
 		{
 			if (isset($_SERVER['SERVER_ADDR']))
 			{
-				if (strpos($_SERVER['SERVER_ADDR'], ':') !== FALSE)
+				$server_addr = (string) $_SERVER['SERVER_ADDR'];
+
+				if (strpos($server_addr, ':') !== FALSE)
 				{
-					$server_addr = '['.$_SERVER['SERVER_ADDR'].']';
-				}
-				else
-				{
-					$server_addr = $_SERVER['SERVER_ADDR'];
+					$server_addr = '['.$server_addr.']';
 				}
 
-				$base_url = (is_https() ? 'https' : 'http').'://'.$server_addr
-					.substr($_SERVER['SCRIPT_NAME'], 0, strpos($_SERVER['SCRIPT_NAME'], basename($_SERVER['SCRIPT_FILENAME'])));
+				$script_name = isset($_SERVER['SCRIPT_NAME']) ? (string) $_SERVER['SCRIPT_NAME'] : '';
+				$script_filename = isset($_SERVER['SCRIPT_FILENAME']) ? (string) $_SERVER['SCRIPT_FILENAME'] : '';
+				$script_basename = ($script_filename === '') ? '' : basename($script_filename);
+				$script_path = ($script_name === '' OR $script_basename === '')
+					? ''
+					: substr($script_name, 0, strpos($script_name, $script_basename));
+
+				$base_url = (is_https() ? 'https' : 'http').'://'.$server_addr.$script_path;
 			}
 			else
 			{

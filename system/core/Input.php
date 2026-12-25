@@ -373,6 +373,17 @@ class CI_Input {
 					$$item = $name[$item];
 				}
 			}
+
+			if (is_array($name))
+			{
+				$name = '';
+			}
+		}
+
+		$name = (string) $name;
+		if ($name === '')
+		{
+			return;
 		}
 
 		if ($prefix === '' && config_item('cookie_prefix') !== '')
@@ -598,7 +609,7 @@ class CI_Input {
 	 */
 	public function valid_ip($ip, $which = '')
 	{
-		switch (strtolower($which))
+		switch (strtolower((string) $which))
 		{
 			case 'ipv4':
 				$which = FILTER_FLAG_IPV4;
@@ -852,7 +863,7 @@ class CI_Input {
 			}
 		}
 
-		$index = strtolower($index);
+		$index = strtolower((string) $index);
 
 		if ( ! isset($headers[$index]))
 		{

@@ -2392,4 +2392,76 @@ PHP;
 		$this->assertStringContains('email_smtp_data_failure', $email->print_debugger());
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_and_non_string_inputs_are_handled_without_php_errors()
+	{
+		$email = new Email_test_Email();
+		$empty_wrap = $email->word_wrap('');
+		$empty_q = $email->prep_q_encoding('');
+
+		$result = $this->ci_call_without_php_errors(function () use ($email, $empty_wrap, $empty_q)
+		{
+			$email->from(NULL, NULL);
+			$headers = $email->get_protected('_headers');
+			$from = array($headers['From'], $headers['Return-Path']);
+
+			$email->reply_to(NULL, NULL);
+			$headers = $email->get_protected('_headers');
+			$reply_to = $headers['Reply-To'];
+
+			$email->subject(NULL);
+			$headers = $email->get_protected('_headers');
+			$subject = $headers['Subject'];
+
+			$email->message(NULL);
+			$email->set_header('X-Null', NULL);
+			$headers = $email->get_protected('_headers');
+
+			$email->set_priority(5);
+			$email->set_priority(NULL);
+
+			$attach = $email->attach(NULL);
+			$debug = $email->print_debugger();
+
+			$null_charset = new Email_test_Email(array('charset' => NULL));
+
+			return array(
+				'from' => $from,
+				'reply_to' => $reply_to,
+				'subject' => $subject,
+				'body' => $email->get_protected('_body'),
+				'header' => $headers['X-Null'],
+				'str_to_array_null' => $email->str_to_array(NULL),
+				'str_to_array_int' => $email->str_to_array(123),
+				'priority' => $email->priority,
+				'valid_null' => $email->valid_email(NULL),
+				'clean_null' => $email->clean_email(NULL),
+				'clean_array' => $email->clean_email(array(NULL, 'Name <ok@example.com>')),
+				'word_wrap_same' => $email->word_wrap(NULL) === $empty_wrap,
+				'prep_q_same' => $email->prep_q_encoding(NULL) === $empty_q,
+				'attach' => $attach,
+				'debug_has_attachment' => strpos($debug, 'Missing attachment:') !== FALSE,
+				'charset' => $null_charset->charset
+			);
+		});
+
+		$this->assertSame(array(' <>', '<>'), $result['from']);
+		$this->assertSame(' <>', $result['reply_to']);
+		$this->assertSame('=?UTF-8?Q??=', $result['subject']);
+		$this->assertSame('', $result['body']);
+		$this->assertSame('', $result['header']);
+		$this->assertSame(array(''), $result['str_to_array_null']);
+		$this->assertSame(array('123'), $result['str_to_array_int']);
+		$this->assertSame(3, $result['priority']);
+		$this->assertFalse($result['valid_null']);
+		$this->assertSame('', $result['clean_null']);
+		$this->assertSame(array('', 'ok@example.com'), $result['clean_array']);
+		$this->assertTrue($result['word_wrap_same']);
+		$this->assertTrue($result['prep_q_same']);
+		$this->assertFalse($result['attach']);
+		$this->assertTrue($result['debug_has_attachment']);
+		$this->assertSame('', $result['charset']);
+	}
+
 }

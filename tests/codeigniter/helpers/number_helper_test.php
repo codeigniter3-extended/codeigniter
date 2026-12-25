@@ -60,4 +60,14 @@ class Number_helper_test extends CI_TestCase {
 		$this->assertEquals('112,283.3 TB', byte_format(123456789123456789));
 	}
 
+	public function test_null_format_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format(NULL, NULL);
+		});
+
+		$this->assertSame('0 Bytes', $result);
+	}
+
 }
