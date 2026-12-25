@@ -446,6 +446,13 @@ class CI_Session {
 
 	// ------------------------------------------------------------------------
 
+	protected function _is_valid_key($key)
+	{
+		return is_string($key) OR is_int($key);
+	}
+
+	// ------------------------------------------------------------------------
+
 	/**
 	 * Handle temporary variables
 	 *
@@ -458,23 +465,35 @@ class CI_Session {
 	{
 		if ( ! empty($_SESSION['__ci_vars']))
 		{
-			$current_time = time();
-
-			foreach ($_SESSION['__ci_vars'] as $key => &$value)
-			{
-				if ($value === 'new')
-				{
-					$_SESSION['__ci_vars'][$key] = 'old';
-				}
-				elseif ($value === 'old' || $value < $current_time)
-				{
-					unset($_SESSION[$key], $_SESSION['__ci_vars'][$key]);
-				}
-			}
-
-			if (empty($_SESSION['__ci_vars']))
+			if ( ! is_array($_SESSION['__ci_vars']))
 			{
 				unset($_SESSION['__ci_vars']);
+			}
+			else
+			{
+				$current_time = time();
+
+				foreach (array_keys($_SESSION['__ci_vars']) as $key)
+				{
+					$value = $_SESSION['__ci_vars'][$key];
+					if ($value === 'new')
+					{
+						$_SESSION['__ci_vars'][$key] = 'old';
+					}
+					elseif ($value === 'old' || (is_int($value) && $value < $current_time))
+					{
+						unset($_SESSION[$key], $_SESSION['__ci_vars'][$key]);
+					}
+					elseif ( ! is_string($value) && ! is_int($value))
+					{
+						unset($_SESSION['__ci_vars'][$key]);
+					}
+				}
+
+				if (empty($_SESSION['__ci_vars']))
+				{
+					unset($_SESSION['__ci_vars']);
+				}
 			}
 		}
 
@@ -495,7 +514,7 @@ class CI_Session {
 		{
 			for ($i = 0, $c = count($key); $i < $c; $i++)
 			{
-				if ( ! isset($_SESSION[$key[$i]]))
+				if ( ! $this->_is_valid_key($key[$i]) OR ! isset($_SESSION[$key[$i]]))
 				{
 					return FALSE;
 				}
@@ -503,16 +522,26 @@ class CI_Session {
 
 			$new = array_fill_keys($key, 'new');
 
-			$_SESSION['__ci_vars'] = isset($_SESSION['__ci_vars'])
-				? array_merge($_SESSION['__ci_vars'], $new)
-				: $new;
+			if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
+			{
+				$_SESSION['__ci_vars'] = $new;
+			}
+			else
+			{
+				$_SESSION['__ci_vars'] = array_merge($_SESSION['__ci_vars'], $new);
+			}
 
 			return TRUE;
 		}
 
-		if ( ! isset($_SESSION[$key]))
+		if ( ! $this->_is_valid_key($key) OR ! isset($_SESSION[$key]))
 		{
 			return FALSE;
+		}
+
+		if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
+		{
+			$_SESSION['__ci_vars'] = array();
 		}
 
 		$_SESSION['__ci_vars'][$key] = 'new';
@@ -528,7 +557,7 @@ class CI_Session {
 	 */
 	public function get_flash_keys()
 	{
-		if ( ! isset($_SESSION['__ci_vars']))
+		if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
 		{
 			return array();
 		}
@@ -552,8 +581,9 @@ class CI_Session {
 	 */
 	public function unmark_flash($key)
 	{
-		if (empty($_SESSION['__ci_vars']))
+		if (empty($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
 		{
+			unset($_SESSION['__ci_vars']);
 			return;
 		}
 
@@ -561,7 +591,11 @@ class CI_Session {
 
 		foreach ($key as $k)
 		{
-			if (isset($_SESSION['__ci_vars'][$k]) && ! is_int($_SESSION['__ci_vars'][$k]))
+			if ( ! $this->_is_valid_key($k))
+			{
+				continue;
+			}
+			elseif (isset($_SESSION['__ci_vars'][$k]) && ! is_int($_SESSION['__ci_vars'][$k]))
 			{
 				unset($_SESSION['__ci_vars'][$k]);
 			}
@@ -584,7 +618,7 @@ class CI_Session {
 	 */
 	public function mark_as_temp($key, $ttl = 300)
 	{
-		$ttl += time();
+		$ttl = (is_numeric($ttl) ? (int) $ttl : 0) + time();
 
 		if (is_array($key))
 		{
@@ -600,10 +634,10 @@ class CI_Session {
 				}
 				else
 				{
-					$v += time();
+					$v = (is_numeric($v) ? (int) $v : 0) + time();
 				}
 
-				if ( ! isset($_SESSION[$k]))
+				if ( ! $this->_is_valid_key($k) OR ! isset($_SESSION[$k]))
 				{
 					return FALSE;
 				}
@@ -611,16 +645,26 @@ class CI_Session {
 				$temp[$k] = $v;
 			}
 
-			$_SESSION['__ci_vars'] = isset($_SESSION['__ci_vars'])
-				? array_merge($_SESSION['__ci_vars'], $temp)
-				: $temp;
+			if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
+			{
+				$_SESSION['__ci_vars'] = $temp;
+			}
+			else
+			{
+				$_SESSION['__ci_vars'] = array_merge($_SESSION['__ci_vars'], $temp);
+			}
 
 			return TRUE;
 		}
 
-		if ( ! isset($_SESSION[$key]))
+		if ( ! $this->_is_valid_key($key) OR ! isset($_SESSION[$key]))
 		{
 			return FALSE;
+		}
+
+		if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
+		{
+			$_SESSION['__ci_vars'] = array();
 		}
 
 		$_SESSION['__ci_vars'][$key] = $ttl;
@@ -636,7 +680,7 @@ class CI_Session {
 	 */
 	public function get_temp_keys()
 	{
-		if ( ! isset($_SESSION['__ci_vars']))
+		if ( ! isset($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
 		{
 			return array();
 		}
@@ -660,8 +704,9 @@ class CI_Session {
 	 */
 	public function unmark_temp($key)
 	{
-		if (empty($_SESSION['__ci_vars']))
+		if (empty($_SESSION['__ci_vars']) OR ! is_array($_SESSION['__ci_vars']))
 		{
+			unset($_SESSION['__ci_vars']);
 			return;
 		}
 
@@ -669,7 +714,11 @@ class CI_Session {
 
 		foreach ($key as $k)
 		{
-			if (isset($_SESSION['__ci_vars'][$k]) && is_int($_SESSION['__ci_vars'][$k]))
+			if ( ! $this->_is_valid_key($k))
+			{
+				continue;
+			}
+			elseif (isset($_SESSION['__ci_vars'][$k]) && is_int($_SESSION['__ci_vars'][$k]))
 			{
 				unset($_SESSION['__ci_vars'][$k]);
 			}
@@ -691,6 +740,11 @@ class CI_Session {
 	 */
 	public function __get($key)
 	{
+		if ( ! $this->_is_valid_key($key))
+		{
+			return NULL;
+		}
+
 		// Note: Keep this order the same, just in case somebody wants to
 		//       use 'session_id' as a session data key, for whatever reason
 		if (isset($_SESSION[$key]))
@@ -715,9 +769,15 @@ class CI_Session {
 	 */
 	public function __isset($key)
 	{
-		if ($key === 'session_id')
+		if ( ! $this->_is_valid_key($key))
 		{
-			return (session_status() === PHP_SESSION_ACTIVE);
+			return FALSE;
+		}
+		elseif ($key === 'session_id')
+		{
+			return is_php('5.4')
+				? (session_status() === PHP_SESSION_ACTIVE)
+				: (session_id() !== '');
 		}
 
 		return isset($_SESSION[$key]);
@@ -734,7 +794,10 @@ class CI_Session {
 	 */
 	public function __set($key, $value)
 	{
-		$_SESSION[$key] = $value;
+		if ($this->_is_valid_key($key))
+		{
+			$_SESSION[$key] = $value;
+		}
 	}
 
 	// ------------------------------------------------------------------------
@@ -795,7 +858,7 @@ class CI_Session {
 	{
 		if (isset($key))
 		{
-			return isset($_SESSION[$key]) ? $_SESSION[$key] : NULL;
+			return ($this->_is_valid_key($key) && isset($_SESSION[$key])) ? $_SESSION[$key] : NULL;
 		}
 		elseif (empty($_SESSION))
 		{
@@ -835,15 +898,18 @@ class CI_Session {
 	{
 		if (is_array($data))
 		{
-			foreach ($data as $key => &$value)
+			foreach ($data as $key => $val)
 			{
-				$_SESSION[$key] = $value;
+				$_SESSION[$key] = $val;
 			}
 
 			return;
 		}
 
-		$_SESSION[$data] = $value;
+		if ($this->_is_valid_key($data))
+		{
+			$_SESSION[$data] = $value;
+		}
 	}
 
 	// ------------------------------------------------------------------------
@@ -862,13 +928,19 @@ class CI_Session {
 		{
 			foreach ($key as $k)
 			{
-				unset($_SESSION[$k]);
+				if ($this->_is_valid_key($k))
+				{
+					unset($_SESSION[$k]);
+				}
 			}
 
 			return;
 		}
 
-		unset($_SESSION[$key]);
+		if ($this->_is_valid_key($key))
+		{
+			unset($_SESSION[$key]);
+		}
 	}
 
 	// ------------------------------------------------------------------------
@@ -897,7 +969,7 @@ class CI_Session {
 	 */
 	public function has_userdata($key)
 	{
-		return isset($_SESSION[$key]);
+		return $this->_is_valid_key($key) && isset($_SESSION[$key]);
 	}
 
 	// ------------------------------------------------------------------------
@@ -914,18 +986,25 @@ class CI_Session {
 	{
 		if (isset($key))
 		{
-			return (isset($_SESSION['__ci_vars'], $_SESSION['__ci_vars'][$key], $_SESSION[$key]) && ! is_int($_SESSION['__ci_vars'][$key]))
+			return ($this->_is_valid_key($key)
+				&& isset($_SESSION['__ci_vars'])
+				&& is_array($_SESSION['__ci_vars'])
+				&& isset($_SESSION['__ci_vars'][$key], $_SESSION[$key])
+				&& ! is_int($_SESSION['__ci_vars'][$key]))
 				? $_SESSION[$key]
 				: NULL;
 		}
 
 		$flashdata = array();
 
-		if ( ! empty($_SESSION['__ci_vars']))
+		if ( ! empty($_SESSION['__ci_vars']) && is_array($_SESSION['__ci_vars']))
 		{
 			foreach ($_SESSION['__ci_vars'] as $key => &$value)
 			{
-				is_int($value) OR $flashdata[$key] = $_SESSION[$key];
+				if ( ! is_int($value) && array_key_exists($key, $_SESSION))
+				{
+					$flashdata[$key] = $_SESSION[$key];
+				}
 			}
 		}
 
@@ -978,18 +1057,25 @@ class CI_Session {
 	{
 		if (isset($key))
 		{
-			return (isset($_SESSION['__ci_vars'], $_SESSION['__ci_vars'][$key], $_SESSION[$key]) && is_int($_SESSION['__ci_vars'][$key]))
+			return ($this->_is_valid_key($key)
+				&& isset($_SESSION['__ci_vars'])
+				&& is_array($_SESSION['__ci_vars'])
+				&& isset($_SESSION['__ci_vars'][$key], $_SESSION[$key])
+				&& is_int($_SESSION['__ci_vars'][$key]))
 				? $_SESSION[$key]
 				: NULL;
 		}
 
 		$tempdata = array();
 
-		if ( ! empty($_SESSION['__ci_vars']))
+		if ( ! empty($_SESSION['__ci_vars']) && is_array($_SESSION['__ci_vars']))
 		{
 			foreach ($_SESSION['__ci_vars'] as $key => &$value)
 			{
-				is_int($value) && $tempdata[$key] = $_SESSION[$key];
+				if (is_int($value) && array_key_exists($key, $_SESSION))
+				{
+					$tempdata[$key] = $_SESSION[$key];
+				}
 			}
 		}
 

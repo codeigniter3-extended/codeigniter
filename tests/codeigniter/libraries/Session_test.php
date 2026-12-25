@@ -5,63 +5,22 @@
  */
 class Session_test extends CI_TestCase {
 
-	protected $settings = array(
-		'use_cookies' => 0,
-		'use_only_cookies' => 0,
-		'cache_limiter' => FALSE
-	);
-	protected $setting_vals = array();
-	protected $cookie_vals;
 	protected $session;
+	protected $session_backup = array();
+	protected $cookie_backup = array();
 
 	/**
 	 * Set up test framework
 	 */
 	public function set_up()
 	{
-return;
-		// Override settings
-		foreach ($this->settings as $name => $value) {
-			$this->setting_vals[$name] = ini_get('session.'.$name);
-			ini_set('session.'.$name, $value);
-		}
-
-		// Start with clean environment
-		$this->cookie_vals = $_COOKIE;
+		$this->session_backup = isset($_SESSION) ? $_SESSION : array();
+		$this->cookie_backup = $_COOKIE;
+		$_SESSION = array();
 		$_COOKIE = array();
 
-		// Set subclass prefix to match our mock
 		$this->ci_set_config('subclass_prefix', 'Mock_Libraries_');
-
-		// Establish necessary support classes
-		$ci = $this->ci_instance();
-		$ldr = $this->ci_core_class('load');
-		$ci->load = new $ldr();
-		$ci->input = new Mock_Core_Input(NULL, NULL);
-
-		// Make sure string helper is available
-		$this->ci_vfs_clone('system/helpers/string_helper.php');
-
-		// Attach session instance locally
-		$config = array(
-			'sess_encrypt_cookie' => FALSE,
-			'sess_use_database' => FALSE,
-			'sess_table_name' => '',
-			'sess_expiration' => 7200,
-			'sess_expire_on_close' => FALSE,
-			'sess_match_ip' => FALSE,
-			'sess_match_useragent' => TRUE,
-			'sess_cookie_name' => 'ci_session',
-			'cookie_path' => '',
-			'cookie_domain' => '',
-			'cookie_secure' => FALSE,
-			'cookie_httponly' => FALSE,
-			'sess_time_to_update' => 300,
-			'time_reference' => 'local',
-			'cookie_prefix' => '',
-			'encryption_key' => 'foobar'
-		);
-		$this->session = new Mock_Libraries_Session($config);
+		$this->session = new Mock_Libraries_Session();
 	}
 
 	/**
@@ -69,372 +28,318 @@ return;
 	 */
 	public function tear_down()
 	{
-return;
-		// Restore environment
-		if (session_id()) session_destroy();
-		$_SESSION = array();
-		$_COOKIE = $this->cookie_vals;
-
-		// Restore settings
-		foreach ($this->settings as $name => $value) {
-			ini_set('session.'.$name, $this->setting_vals[$name]);
-		}
+		$_SESSION = $this->session_backup;
+		$_COOKIE = $this->cookie_backup;
 	}
 
-	/**
-	 * Test set_userdata() function
-	 */
-	public function test_set_userdata()
+	// --------------------------------------------------------------------
+
+	public function test_set_userdata_scalar_and_array()
 	{
-return;
-		// Set userdata values for each driver
-		$key1 = 'test1';
-		$ckey2 = 'test2';
-		$nkey2 = 'test3';
-		$cmsg1 = 'Some test data';
-		$cmsg2 = 42;
-		$nmsg1 = 'Other test data';
-		$nmsg2 = TRUE;
-		$this->session->cookie->set_userdata($key1, $cmsg1);
-		$this->session->set_userdata($ckey2, $cmsg2);
-		$this->session->native->set_userdata($key1, $nmsg1);
-		$this->session->set_userdata($nkey2, $nmsg2);
+		$this->assertNull($this->session->userdata('missing'));
 
-		// Verify independent messages
-		$this->assertEquals($cmsg1, $this->session->cookie->userdata($key1));
-		$this->assertEquals($nmsg1, $this->session->native->userdata($key1));
+		$this->session->set_userdata('name', 'CodeIgniter');
+		$this->session->set_userdata(array(
+			'one' => 'first',
+			'two' => 'second'
+		));
 
-		// Verify pre-selected driver sets
-		$this->assertEquals($cmsg2, $this->session->cookie->userdata($ckey2));
-		$this->assertEquals($nmsg2, $this->session->native->userdata($nkey2));
-
-		// Verify no crossover
-		$this->assertNull($this->session->cookie->userdata($nkey2));
-		$this->assertNull($this->session->native->userdata($ckey2));
+		$this->assertSame('CodeIgniter', $this->session->userdata('name'));
+		$this->assertSame('first', $this->session->userdata('one'));
+		$this->assertSame('second', $this->session->userdata('two'));
+		$this->assertSame(array(
+			'name' => 'CodeIgniter',
+			'one' => 'first',
+			'two' => 'second'
+		), $this->session->userdata());
 	}
 
-	/**
-	 * Test the has_userdata() function
-	 */
-	public function test_has_userdata()
+	// --------------------------------------------------------------------
+
+	public function test_has_userdata_and_get_userdata_reference()
 	{
-return;
-		// Set a userdata value for each driver
-		$key = 'hastest';
-		$cmsg = 'My test data';
-		$this->session->cookie->set_userdata($key, $cmsg);
-		$nmsg = 'Your test data';
-		$this->session->native->set_userdata($key, $nmsg);
+		$this->session->set_userdata('present', 'value');
 
-		// Verify values exist
-		$this->assertTrue($this->session->cookie->has_userdata($key));
-		$this->assertTrue($this->session->native->has_userdata($key));
+		$this->assertTrue($this->session->has_userdata('present'));
+		$this->assertFalse($this->session->has_userdata('missing'));
 
-		// Verify non-existent values
-		$nokey = 'hasnot';
-		$this->assertFalse($this->session->cookie->has_userdata($nokey));
-		$this->assertFalse($this->session->native->has_userdata($nokey));
+		$userdata =& $this->session->get_userdata();
+		$userdata['added'] = 'through-reference';
+		$this->assertSame('through-reference', $this->session->userdata('added'));
 	}
 
-	/**
-	 * Test the all_userdata() function
-	 */
-	public function test_all_userdata()
+	// --------------------------------------------------------------------
+
+	public function test_all_userdata_excludes_flash_and_temp_data()
 	{
-return;
-		// Set a specific series of data for each driver
-		$cdata = array(
+		$this->session->set_userdata('regular', 'visible');
+		$this->session->set_flashdata('flash', 'one-request');
+		$this->session->set_tempdata('temp', 'short-lived', 60);
+
+		$this->assertSame(array('regular' => 'visible'), $this->session->all_userdata());
+		$this->assertSame(array('regular' => 'visible'), $this->session->userdata());
+		$this->assertSame('one-request', $this->session->flashdata('flash'));
+		$this->assertSame('short-lived', $this->session->tempdata('temp'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_unset_userdata_scalar_and_array()
+	{
+		$this->session->set_userdata(array(
+			'one' => 1,
+			'two' => 2,
+			'three' => 3,
+			'four' => 4
+		));
+
+		$this->session->unset_userdata('one');
+		$this->assertFalse($this->session->has_userdata('one'));
+
+		$this->session->unset_userdata(array('two', 'three'));
+		$this->assertFalse($this->session->has_userdata('two'));
+		$this->assertFalse($this->session->has_userdata('three'));
+		$this->assertTrue($this->session->has_userdata('four'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_flashdata_lifecycle()
+	{
+		$this->session->set_flashdata('notice', 'hello');
+		$this->assertSame('hello', $this->session->flashdata('notice'));
+		$this->assertSame(array('notice' => 'hello'), $this->session->flashdata());
+		$this->assertSame(array('notice'), $this->session->get_flash_keys());
+
+		// First request after setting the data keeps it as old flashdata.
+		$this->session->reload();
+		$this->assertSame('hello', $this->session->flashdata('notice'));
+		$this->assertSame(array('notice' => 'hello'), $this->session->flashdata());
+
+		// Second request removes it.
+		$this->session->reload();
+		$this->assertNull($this->session->flashdata('notice'));
+		$this->assertSame(array(), $this->session->flashdata());
+		$this->assertSame(array(), $this->session->get_flash_keys());
+		$this->assertFalse($this->session->has_userdata('notice'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_flashdata_array_and_keep_flashdata()
+	{
+		$data = array(
 			'one' => 'first',
 			'two' => 'second',
-			'three' => 'third',
-			'foo' => 'bar',
-			'bar' => 'baz'
+			'three' => 'third'
 		);
-		$ndata = array(
-			'one' => 'gold',
-			'two' => 'silver',
-			'three' => 'bronze',
-			'foo' => 'baz',
-			'bar' => 'foo'
-		);
-		$this->session->cookie->set_userdata($cdata);
-		$this->session->native->set_userdata($ndata);
 
-		// Make sure all values are present
-		$call = $this->session->cookie->userdata();
-		foreach ($cdata as $key => $value) {
-			$this->assertEquals($value, $call[$key]);
-		}
-		$nall = $this->session->native->userdata();
-		foreach ($ndata as $key => $value) {
-			$this->assertEquals($value, $nall[$key]);
-		}
+		$this->session->set_flashdata($data);
+		$this->session->reload();
+		$this->assertSame($data, $this->session->flashdata());
+		$this->assertSame(array('one', 'two', 'three'), $this->session->get_flash_keys());
+
+		$this->session->keep_flashdata(array('one', 'three'));
+		$this->session->keep_flashdata('two');
+		$this->session->reload();
+		$this->assertSame($data, $this->session->flashdata());
+
+		$this->session->reload();
+		$this->assertSame(array(), $this->session->flashdata());
 	}
 
-	/**
-	 * Test the unset_userdata() function
-	 */
-	public function test_unset_userdata()
+	// --------------------------------------------------------------------
+
+	public function test_mark_flash_and_unmark_flash()
 	{
-return;
-		// Set a userdata message for each driver
-		$key = 'untest';
-		$cmsg = 'Other test data';
-		$this->session->cookie->set_userdata($key, $cmsg);
-		$nmsg = 'Sundry test data';
-		$this->session->native->set_userdata($key, $nmsg);
+		$this->session->set_userdata('marked', 'value');
 
-		// Verify independent messages
-		$this->assertEquals($this->session->cookie->userdata($key), $cmsg);
-		$this->assertEquals($this->session->native->userdata($key), $nmsg);
+		$this->assertTrue($this->session->mark_as_flash('marked'));
+		$this->assertSame('value', $this->session->flashdata('marked'));
 
-		// Unset them and verify absence
-		$this->session->cookie->unset_userdata($key);
-		$this->session->native->unset_userdata($key);
-		$this->assertNull($this->session->cookie->userdata($key));
-		$this->assertNull($this->session->native->userdata($key));
+		$this->session->unmark_flash('marked');
+		$this->assertNull($this->session->flashdata('marked'));
+		$this->assertSame('value', $this->session->userdata('marked'));
+
+		$this->assertFalse($this->session->mark_as_flash('missing'));
 	}
 
-	/**
-	 * Test the flashdata() functions
-	 */
-	public function test_flashdata()
+	// --------------------------------------------------------------------
+
+	public function test_tempdata_lifecycle_and_expiration()
 	{
-return;
-		// Set flashdata message for each driver
-		$key = 'fltest';
-		$cmsg = 'Some flash data';
-		$this->session->cookie->set_flashdata($key, $cmsg);
-		$nmsg = 'Other flash data';
-		$this->session->native->set_flashdata($key, $nmsg);
+		$this->session->set_tempdata('token', 'abc123', 60);
 
-		// Simulate page reload
-		$this->session->cookie->reload();
-		$this->session->native->reload();
+		$this->assertSame('abc123', $this->session->tempdata('token'));
+		$this->assertSame(array('token' => 'abc123'), $this->session->tempdata());
+		$this->assertSame(array('token'), $this->session->get_temp_keys());
 
-		// Verify independent messages
-		$this->assertEquals($cmsg, $this->session->cookie->flashdata($key));
-		$this->assertEquals($nmsg, $this->session->native->flashdata($key));
+		$this->session->reload();
+		$this->assertSame('abc123', $this->session->tempdata('token'));
 
-		// Simulate next page reload
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-
-		// Verify absence of messages
-		$this->assertNull($this->session->cookie->flashdata($key));
-		$this->assertNull($this->session->native->flashdata($key));
+		// Simulate expiration without sleeping.
+		$_SESSION['__ci_vars']['token'] = time() - 1;
+		$this->session->reload();
+		$this->assertNull($this->session->tempdata('token'));
+		$this->assertSame(array(), $this->session->tempdata());
+		$this->assertFalse($this->session->has_userdata('token'));
 	}
 
-	/**
-	 * Test the keep_flashdata() function
-	 */
-	public function test_keep_flashdata()
+	// --------------------------------------------------------------------
+
+	public function test_tempdata_array_mark_and_unset()
 	{
-return;
-		// Set flashdata message for each driver
-		$key = 'kfltest';
-		$cmsg = 'My flash data';
-		$this->session->cookie->set_flashdata($key, $cmsg);
-		$nmsg = 'Your flash data';
-		$this->session->native->set_flashdata($key, $nmsg);
-
-		// Simulate page reload and verify independent messages
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cmsg, $this->session->cookie->flashdata($key));
-		$this->assertEquals($nmsg, $this->session->native->flashdata($key));
-
-		// Keep messages
-		$this->session->cookie->keep_flashdata($key);
-		$this->session->native->keep_flashdata($key);
-
-		// Simulate next page reload and verify message persistence
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cmsg, $this->session->cookie->flashdata($key));
-		$this->assertEquals($nmsg, $this->session->native->flashdata($key));
-
-		// Simulate next page reload and verify absence of messages
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertNull($this->session->cookie->flashdata($key));
-		$this->assertNull($this->session->native->flashdata($key));
-	}
-
-	public function test_keep_flashdata_with_array()
-	{
-return;
-		// Set flashdata array for each driver
-		$cdata = array(
+		$this->session->set_tempdata(array(
 			'one' => 'first',
-			'two' => 'second',
-			'three' => 'third',
-			'foo' => 'bar',
-			'bar' => 'baz'
-		);
-		$ndata = array(
-			'one' => 'gold',
-			'two' => 'silver',
-			'three' => 'bronze',
-			'foo' => 'baz',
-			'bar' => 'foo'
-		);
-		$kdata = array(
-			'one',
-			'two',
-			'three',
-			'foo',
-			'bar'
-		);
-		$this->session->cookie->set_flashdata($cdata);
-		$this->session->native->set_flashdata($ndata);
+			'two' => 'second'
+		), NULL, 60);
 
-		// Simulate page reload and verify independent messages
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cdata, $this->session->cookie->flashdata());
-		$this->assertEquals($ndata, $this->session->native->flashdata());
-
-		// Keep messages
-		$this->session->cookie->keep_flashdata($kdata);
-		$this->session->native->keep_flashdata($kdata);
-
-		// Simulate next page reload and verify message persistence
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cdata, $this->session->cookie->flashdata());
-		$this->assertEquals($ndata, $this->session->native->flashdata());
-
-		// Simulate next page reload and verify absence of messages
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEmpty($this->session->cookie->flashdata());
-		$this->assertEmpty($this->session->native->flashdata());
-	}
-
-	/**
-	 * Test the all_flashdata() function
-	 */
-	public function test_all_flashdata()
-	{
-return;
-		// Set a specific series of data for each driver
-		$cdata = array(
+		$this->assertSame(array(
 			'one' => 'first',
-			'two' => 'second',
-			'three' => 'third',
-			'foo' => 'bar',
-			'bar' => 'baz'
+			'two' => 'second'
+		), $this->session->tempdata());
+		$this->assertSame(array('one', 'two'), $this->session->get_temp_keys());
+
+		$this->session->set_userdata('three', 'third');
+		$this->assertTrue($this->session->mark_as_temp(array(
+			'one' => 5,
+			'three' => 60
+		)));
+		$this->assertSame(array('one', 'two', 'three'), $this->session->get_temp_keys());
+
+		$this->session->unset_tempdata('one');
+		$this->assertNull($this->session->tempdata('one'));
+		$this->assertSame('first', $this->session->userdata('one'));
+
+		$this->session->unset_tempdata(array('three'));
+		$this->assertNull($this->session->tempdata('three'));
+		$this->assertSame(array('two'), $this->session->get_temp_keys());
+
+		$this->assertFalse($this->session->mark_as_temp('missing'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_session_corrupt_markers_and_invalid_keys_are_safe()
+	{
+		$this->session->set_userdata('valid', 'ok');
+		$_SESSION['__ci_vars'] = 'corrupt';
+
+		$this->assertSame(array(), $this->session->get_flash_keys());
+		$this->assertSame(array(), $this->session->get_temp_keys());
+		$this->assertSame(array(), $this->session->flashdata());
+		$this->assertNull($this->session->flashdata('valid'));
+		$this->assertSame(array(), $this->session->tempdata());
+		$this->assertNull($this->session->tempdata('valid'));
+
+		$this->session->reload();
+		$this->assertFalse(isset($_SESSION['__ci_vars']));
+
+		// Invalid marker values are discarded, while valid markers still work.
+		$_SESSION['__ci_vars'] = array(
+			'valid' => array('corrupt'),
+			'later' => 'new',
+			'expired' => 'old',
+			'stale' => time() - 1
 		);
-		$ndata = array(
-			'one' => 'gold',
-			'two' => 'silver',
-			'three' => 'bronze',
-			'foo' => 'baz',
-			'bar' => 'foo'
-		);
-		$this->session->cookie->set_flashdata($cdata);
-		$this->session->native->set_flashdata($ndata);
+		$_SESSION['later'] = 'later-value';
+		$_SESSION['expired'] = 'expired-value';
+		$_SESSION['stale'] = 'stale-value';
+		$this->session->reload();
+		$this->assertArrayNotHasKey('valid', $_SESSION['__ci_vars']);
+		$this->assertSame('old', $_SESSION['__ci_vars']['later']);
+		$this->assertFalse(isset($_SESSION['expired']));
+		$this->assertFalse(isset($_SESSION['stale']));
 
-		// Simulate page reload and make sure all values are present
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cdata, $this->session->cookie->flashdata());
-		$this->assertEquals($ndata, $this->session->native->flashdata());
+		// Non-array markers can be replaced safely by new markings.
+		$_SESSION['__ci_vars'] = 'corrupt';
+		$this->assertTrue($this->session->mark_as_flash('valid'));
+		$this->assertSame('ok', $this->session->flashdata('valid'));
+
+		$_SESSION['__ci_vars'] = 'corrupt';
+		$this->assertTrue($this->session->mark_as_temp('valid', 60));
+		$this->assertSame('ok', $this->session->tempdata('valid'));
+
+		// Invalid keys must not cause PHP warnings or TypeErrors.
+		$this->assertFalse($this->session->mark_as_flash(array(array('nested'))));
+		$this->assertFalse($this->session->mark_as_temp(array(array('nested'))));
+		$this->assertNull($this->session->userdata(array('invalid')));
+		$this->assertFalse($this->session->has_userdata(array('invalid')));
+		$this->session->unset_userdata(array(array('invalid')));
+		$this->session->unset_tempdata(array(array('invalid')));
+		$this->assertSame('ok', $this->session->userdata('valid'));
+
+		$this->session->__set(array('invalid'), 'ignored');
+		$this->assertNull($this->session->__get(array('invalid')));
+		$this->assertFalse($this->session->__isset(array('invalid')));
+		$this->assertSame('ok', $this->session->__get('valid'));
 	}
 
-	/**
-	 * Test the tempdata() functions
-	 */
-	public function test_set_tempdata()
+	// --------------------------------------------------------------------
+
+	public function test_magic_accessors_and_session_id_isset()
 	{
-return;
-		// Set tempdata message for each driver - 1 second timeout
-		$key = 'tmptest';
-		$cmsg = 'Some temp data';
-		$this->session->cookie->set_tempdata($key, $cmsg, 1);
-		$nmsg = 'Other temp data';
-		$this->session->native->set_tempdata($key, $nmsg, 1);
+		$this->session->{'dynamic'} = 'value';
+		$this->assertSame('value', $this->session->{'dynamic'});
+		$this->assertTrue(isset($this->session->{'dynamic'}));
+		$this->assertFalse(isset($this->session->{'missing'}));
 
-		// Simulate page reload and verify independent messages
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertEquals($cmsg, $this->session->cookie->tempdata($key));
-		$this->assertEquals($nmsg, $this->session->native->tempdata($key));
-
-		// Wait 2 seconds, simulate page reload and verify message absence
-		sleep(2);
-		$this->session->cookie->reload();
-		$this->session->native->reload();
-		$this->assertNull($this->session->cookie->tempdata($key));
-		$this->assertNull($this->session->native->tempdata($key));
+		$this->assertSame(session_id(), $this->session->session_id);
+		$this->assertFalse(isset($this->session->session_id));
 	}
 
-	/**
-	 * Test the unset_tempdata() function
-	 */
-	public function test_unset_tempdata()
+	// --------------------------------------------------------------------
+
+	public function test_sess_regenerate_and_destroy_with_active_session()
 	{
-return;
-		// Set tempdata message for each driver - 1 second timeout
-		$key = 'utmptest';
-		$cmsg = 'My temp data';
-		$this->session->cookie->set_tempdata($key, $cmsg, 1);
-		$nmsg = 'Your temp data';
-		$this->session->native->set_tempdata($key, $nmsg, 1);
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', {$project_base}.'system/');
+function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }
+require BASEPATH.'libraries/Session/Session.php';
+class Session_legacy_test_proxy extends CI_Session {
+	public function __construct() { \$this->userdata =& \$_SESSION; }
+}
+\$base = rtrim(sys_get_temp_dir(), '/\\\\').DIRECTORY_SEPARATOR.'ci_session_'.uniqid('', TRUE);
+mkdir(\$base, 0777, TRUE);
+session_save_path(\$base);
+session_start();
+\$session = new Session_legacy_test_proxy();
+\$session->set_userdata('foo', 'bar');
+\$old_id = session_id();
+\$session->sess_regenerate(FALSE);
+\$new_id = session_id();
+\$result = array(
+	'regenerated' => (\$new_id !== '' && \$new_id !== \$old_id),
+	'data_kept' => \$session->userdata('foo'),
+	'last_regenerate_set' => isset(\$_SESSION['__ci_last_regenerate']),
+	'session_id_magic' => isset(\$session->session_id)
+);
+\$session->sess_destroy();
+\$result['destroyed'] = function_exists('session_status')
+	? (session_status() === PHP_SESSION_NONE)
+	: (session_id() === '');
+foreach (glob(\$base.DIRECTORY_SEPARATOR.'*') as \$file) { @unlink(\$file); }
+@rmdir(\$base);
+echo json_encode(\$result);
+PHP;
+		$response = $this->run_php_cli($script);
 
-		// Verify independent messages
-		$this->assertEquals($cmsg, $this->session->cookie->tempdata($key));
-		$this->assertEquals($nmsg, $this->session->native->tempdata($key));
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
 
-		// Unset data and verify message absence
-		$this->session->cookie->unset_tempdata($key);
-		$this->session->native->unset_tempdata($key);
-		$this->assertNull($this->session->cookie->tempdata($key));
-		$this->assertNull($this->session->native->tempdata($key));
-	}
-
-	/**
-	 * Test the sess_regenerate() function
-	 */
-	public function test_sess_regenerate()
-	{
-return;
-		// Get current session id, regenerate, and compare
-		// Cookie driver
-		$oldid = $this->session->cookie->userdata('session_id');
-		$this->session->cookie->sess_regenerate();
-		$newid = $this->session->cookie->userdata('session_id');
-		$this->assertNotEquals($oldid, $newid);
-
-		// Native driver - bug #55267 (https://bugs.php.net/bug.php?id=55267) prevents testing this
-		// $oldid = session_id();
-		// $this->session->native->sess_regenerate();
-		// $oldid = session_id();
-		// $this->assertNotEquals($oldid, $newid);
-	}
-
-	/**
-	 * Test the sess_destroy() function
-	 */
-	public function test_sess_destroy()
-	{
-return;
-		// Set a userdata message, destroy session, and verify absence
-		$key = 'dsttest';
-		$msg = 'More test data';
-
-		// Cookie driver
-		$this->session->cookie->set_userdata($key, $msg);
-		$this->assertEquals($msg, $this->session->cookie->userdata($key));
-		$this->session->cookie->sess_destroy();
-		$this->assertNull($this->session->cookie->userdata($key));
-
-		// Native driver
-		$this->session->native->set_userdata($key, $msg);
-		$this->assertEquals($msg, $this->session->native->userdata($key));
-		$this->session->native->sess_destroy();
-		$this->assertNull($this->session->native->userdata($key));
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertTrue($data['regenerated']);
+		$this->assertSame('bar', $data['data_kept']);
+		$this->assertTrue($data['last_regenerate_set']);
+		$this->assertTrue($data['session_id_magic']);
+		$this->assertTrue($data['destroyed']);
 	}
 
 	// --------------------------------------------------------------------

@@ -468,12 +468,12 @@ class CI_Pagination {
 
 		// Put together our base and first URLs.
 		// Note: DO NOT append to the properties as that would break successive calls
-		$base_url = trim($this->base_url);
-		$first_url = $this->first_url;
+		$base_url = trim((string) $this->base_url);
+		$first_url = (string) $this->first_url;
 
 		$query_string = '';
 		$query_string_sep = (strpos($base_url, '?') === FALSE) ? '?' : '&amp;';
-		$suffix = $this->suffix;
+		$suffix = (string) $this->suffix;
 
 		// Are we using query strings?
 		if ($this->page_query_string === TRUE)

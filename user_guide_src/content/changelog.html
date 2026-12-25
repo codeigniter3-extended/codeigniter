@@ -16,6 +16,11 @@ next:
 <li>General Changes<ul>
 <li>Added support for PHP 8.2 to the framework, tests, and CI matrix while
 preserving compatibility with PHP 5.3.7 through 8.1.</li>
+<li>Expanded PHP 8.2 and PHP 5.3 test coverage for the legacy
+<a class="reference internal" href="libraries/encrypt.html"><span class="doc">Encrypt Class</span></a>
+without mcrypt, the modern <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>,
+server-side MySQL and PostgreSQL SQL generation, and MySQL, PostgreSQL, and PDO
+database test configurations.</li>
 </ul>
 </li>
 </ul>
@@ -59,7 +64,9 @@ method <code class="docutils literal"><span class="pre">set_rules()</span></code
 label instead of falling back to the field name, and its
 <code class="docutils literal"><span class="pre">alpha()</span></code> and <code class="docutils literal"><span class="pre">valid_url()</span></code> rules passed
 non-string values to <code class="docutils literal"><span class="pre">ctype_alpha()</span></code> or
-<code class="docutils literal"><span class="pre">ctype_digit()</span></code>; these could trigger PHP 8.1+ deprecations.</li>
+<code class="docutils literal"><span class="pre">ctype_digit()</span></code>; these could trigger PHP 8.1+ deprecations.
+Non-string, non-callable rule elements are now ignored instead of being passed to
+<code class="docutils literal"><span class="pre">preg_match()</span></code> and rule lookup functions.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/encryption.html"><span class="doc">Encryption Library</span></a>
 methods <code class="docutils literal"><span class="pre">encrypt()</span></code> and <code class="docutils literal"><span class="pre">decrypt()</span></code>
 passed <code class="docutils literal"><span class="pre">NULL</span></code> data to OpenSSL or <code class="docutils literal"><span class="pre">base64_decode()</span></code>
@@ -71,14 +78,26 @@ methods <code class="docutils literal"><span class="pre">select()</span></code>,
 <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a> method
 <code class="docutils literal"><span class="pre">escape_identifiers()</span></code>, and the ‘oci8’ and ‘postgre’ drivers could pass
 non-string values to <code class="docutils literal"><span class="pre">trim()</span></code>, <code class="docutils literal"><span class="pre">strpos()</span></code>,
-<code class="docutils literal"><span class="pre">strrchr()</span></code> or <code class="docutils literal"><span class="pre">ctype_digit()</span></code>; they now normalize those values to strings to avoid PHP 8.1+ deprecations.</li>
+<code class="docutils literal"><span class="pre">strrchr()</span></code> or <code class="docutils literal"><span class="pre">ctype_digit()</span></code>; they now normalize those values to strings to avoid PHP 8.1+ deprecations.
+The ‘postgre’ and ‘pdo/pgsql’ drivers also normalize a <code class="docutils literal"><span class="pre">NULL</span></code>
+<code class="docutils literal"><span class="pre">order_by()</span></code> direction to an empty string before trimming it.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
 quality validation and <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
 hash-function detection now cast values to strings before calling
 <code class="docutils literal"><span class="pre">ctype_digit()</span></code>.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/pagination.html"><span class="doc">Pagination Library</span></a>
 method <code class="docutils literal"><span class="pre">create_links()</span></code> passed a missing URI segment as
-<code class="docutils literal"><span class="pre">NULL</span></code> to <code class="docutils literal"><span class="pre">str_replace()</span></code> when a prefix or suffix was configured.</li>
+<code class="docutils literal"><span class="pre">NULL</span></code> to <code class="docutils literal"><span class="pre">str_replace()</span></code> when a prefix or suffix was configured.
+It now also casts <code class="docutils literal"><span class="pre">NULL</span></code> values for
+<code class="docutils literal"><span class="pre">base_url</span></code>, <code class="docutils literal"><span class="pre">first_url</span></code>, and
+<code class="docutils literal"><span class="pre">suffix</span></code> to strings before trimming or concatenating them.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+methods now ignore non-string, non-integer keys in userdata, flashdata, tempdata,
+and magic accessor operations. Malformed <code class="docutils literal"><span class="pre">__ci_vars</span></code> metadata
+is discarded instead of producing warnings or notices, missing marker targets are
+skipped, and <code class="docutils literal"><span class="pre">session_id</span></code> magic
+<code class="docutils literal"><span class="pre">isset()</span></code> checks work on PHP 5.3 without
+<code class="docutils literal"><span class="pre">session_status()</span></code>. Non-numeric tempdata TTLs are treated as zero.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
 ‘redis’ driver passed <code class="docutils literal"><span class="pre">NULL</span></code> as the port and timeout to
 <code class="docutils literal"><span class="pre">Redis::connect()</span></code> when <code class="docutils literal"><span class="pre">sess_save_path</span></code> omitted them.

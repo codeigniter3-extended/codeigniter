@@ -531,6 +531,53 @@ class Pagination_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_create_links_null_url_config_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			$pagination = $this->_new_pagination(array(
+				'base_url' => 'http://example.com/index.php/controller/method',
+				'first_url' => NULL,
+				'suffix' => NULL,
+				'total_rows' => 30,
+				'per_page' => 10,
+				'cur_page' => 10,
+				'uri_segment' => 3
+			));
+			$links = $pagination->create_links();
+
+			$pagination = $this->_new_pagination(array(
+				'base_url' => NULL,
+				'first_url' => NULL,
+				'suffix' => NULL,
+				'total_rows' => 30,
+				'per_page' => 10,
+				'uri_segment' => 3
+			));
+			$null_base_links = $pagination->create_links();
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertStringContains('href="http://example.com/index.php/controller/method"', $links);
+		$this->assertNotEmpty($null_base_links);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_create_links_rejects_negative_num_links()
 	{
 		$pagination = $this->_new_pagination(array(

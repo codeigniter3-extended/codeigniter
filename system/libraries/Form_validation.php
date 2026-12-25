@@ -540,7 +540,7 @@ class CI_Form_validation {
 				$callbacks[] = $rule;
 			}
 			// Everything else goes at the end of the queue
-			else
+			elseif (is_string($rule))
 			{
 				$new_rules[] = $rule;
 			}

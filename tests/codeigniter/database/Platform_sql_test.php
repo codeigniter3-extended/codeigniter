@@ -1,0 +1,788 @@
+<?php
+
+// Load the shared mock bootstrap that defines CI_DB for driver subclasses
+class_exists('Mock_Database_DB_Driver', TRUE);
+
+class Platform_sql_test_Fake_Db {
+
+	public $db_debug = FALSE;
+	public $dbprefix = '';
+	public $char_set = 'utf8';
+	public $dbcollat = 'utf8_general_ci';
+	public $database = 'ci_test';
+	public $data_cache = array();
+	public $queries = array();
+	public $query_result = NULL;
+	public $display_errors = array();
+	public $table_exists_result = FALSE;
+	public $version = '13.0';
+	public $escape_char = '"';
+	public $list_tables = array();
+
+	public function version()
+	{
+		return $this->version;
+	}
+
+	public function query($sql)
+	{
+		$this->queries[] = $sql;
+
+		if ($this->query_result === NULL)
+		{
+			return new Platform_sql_test_Result(array());
+		}
+
+		return $this->query_result;
+	}
+
+	public function escape_identifiers($item)
+	{
+		if (is_array($item))
+		{
+			foreach ($item as $key => $value)
+			{
+				$item[$key] = $this->escape_identifiers($value);
+			}
+			return $item;
+		}
+
+		return $this->escape_char.$item.$this->escape_char;
+	}
+
+	public function escape($str)
+	{
+		if (is_array($str))
+		{
+			foreach ($str as $key => $value)
+			{
+				$str[$key] = $this->escape($value);
+			}
+			return $str;
+		}
+		elseif (is_string($str) OR (is_object($str) && method_exists($str, '__toString')))
+		{
+			return "'".str_replace("'", "''", $str)."'";
+		}
+		elseif (is_bool($str))
+		{
+			return ($str) ? 'TRUE' : 'FALSE';
+		}
+		elseif ($str === NULL)
+		{
+			return 'NULL';
+		}
+
+		return $str;
+	}
+
+	public function table_exists($table)
+	{
+		return $this->table_exists_result;
+	}
+
+	public function display_error($error = '')
+	{
+		$this->display_errors[] = $error;
+		return 'display_error:'.$error;
+	}
+
+	public function list_tables()
+	{
+		return $this->list_tables;
+	}
+
+}
+
+class Platform_sql_test_Result {
+
+	protected $rows;
+
+	public function __construct($rows)
+	{
+		$this->rows = $rows;
+	}
+
+	public function result_array()
+	{
+		return $this->rows;
+	}
+
+}
+
+class Platform_sql_test_Mysqli_Driver extends CI_DB_mysqli_driver {
+
+	public function __construct()
+	{
+		parent::__construct(array(
+			'hostname' => 'localhost',
+			'username' => 'user',
+			'password' => 'pass',
+			'database' => 'ci_test',
+			'dbprefix' => '',
+			'db_debug' => FALSE,
+			'char_set' => 'utf8',
+			'dbcollat' => 'utf8_general_ci'
+		));
+	}
+
+	protected function _escape_str($str)
+	{
+		return addslashes($str);
+	}
+
+	public function list_tables_sql($prefix_limit = FALSE)
+	{
+		return $this->_list_tables($prefix_limit);
+	}
+
+	public function list_columns_sql($table = '')
+	{
+		return $this->_list_columns($table);
+	}
+
+	public function prep_query_sql($sql)
+	{
+		return $this->_prep_query($sql);
+	}
+
+	public function from_tables_sql()
+	{
+		return $this->_from_tables();
+	}
+
+	public function set_qb_state($from, $join)
+	{
+		$this->qb_from = $from;
+		$this->qb_join = $join;
+	}
+
+}
+
+class Platform_sql_test_Postgre_Driver extends CI_DB_postgre_driver {
+
+	public function __construct()
+	{
+		parent::__construct(array(
+			'hostname' => 'localhost',
+			'username' => 'user',
+			'password' => 'pass',
+			'database' => 'ci_test',
+			'dbprefix' => '',
+			'db_debug' => FALSE,
+			'char_set' => 'utf8',
+			'dbcollat' => 'utf8_general_ci'
+		));
+	}
+
+	protected function _escape_str($str)
+	{
+		return str_replace("'", "''", $str);
+	}
+
+	public function escape($str)
+	{
+		if (is_bool($str))
+		{
+			return ($str) ? 'TRUE' : 'FALSE';
+		}
+		elseif (is_array($str))
+		{
+			foreach ($str as $key => $value)
+			{
+				$str[$key] = $this->escape($value);
+			}
+			return $str;
+		}
+		elseif (is_string($str) OR (is_object($str) && method_exists($str, '__toString')))
+		{
+			return "'".$this->escape_str($str)."'";
+		}
+		elseif ($str === NULL)
+		{
+			return 'NULL';
+		}
+
+		return $str;
+	}
+
+	public function list_tables_sql($prefix_limit = FALSE)
+	{
+		return $this->_list_tables($prefix_limit);
+	}
+
+	public function list_columns_sql($table = '')
+	{
+		return $this->_list_columns($table);
+	}
+
+	public function limit_sql($sql, $limit, $offset = 0)
+	{
+		$this->qb_limit = $limit;
+		$this->qb_offset = $offset;
+		return $this->_limit($sql);
+	}
+
+	public function update_batch_sql($table, $values, $index)
+	{
+		return $this->_update_batch($table, $values, $index);
+	}
+
+}
+
+class Platform_sql_test_Pdo_Mysql_Driver extends CI_DB_pdo_mysql_driver {
+
+	public function __construct()
+	{
+		parent::__construct(array(
+			'dsn' => '',
+			'hostname' => 'db.example',
+			'port' => 3307,
+			'username' => 'user',
+			'password' => 'pass',
+			'database' => 'ci_test',
+			'dbprefix' => '',
+			'db_debug' => FALSE,
+			'char_set' => 'utf8',
+			'dbcollat' => 'utf8_general_ci'
+		));
+	}
+
+	protected function _escape_str($str)
+	{
+		return addslashes($str);
+	}
+
+	public function list_tables_sql($prefix_limit = FALSE)
+	{
+		return $this->_list_tables($prefix_limit);
+	}
+
+	public function truncate_sql($table)
+	{
+		return $this->_truncate($table);
+	}
+
+	public function from_tables_sql()
+	{
+		return $this->_from_tables();
+	}
+
+	public function set_qb_state($from, $join)
+	{
+		$this->qb_from = $from;
+		$this->qb_join = $join;
+	}
+
+}
+
+class Platform_sql_test_Pdo_Pgsql_Driver extends CI_DB_pdo_pgsql_driver {
+
+	public function __construct()
+	{
+		parent::__construct(array(
+			'dsn' => '',
+			'hostname' => 'db.example',
+			'port' => 5433,
+			'username' => 'user',
+			'password' => 'pass',
+			'database' => 'ci_test',
+			'dbprefix' => '',
+			'db_debug' => FALSE,
+			'char_set' => 'utf8',
+			'dbcollat' => 'utf8_general_ci'
+		));
+	}
+
+	protected function _escape_str($str)
+	{
+		return str_replace("'", "''", $str);
+	}
+
+	public function escape($str)
+	{
+		if (is_bool($str))
+		{
+			return ($str) ? 'TRUE' : 'FALSE';
+		}
+		elseif (is_array($str))
+		{
+			foreach ($str as $key => $value)
+			{
+				$str[$key] = $this->escape($value);
+			}
+			return $str;
+		}
+		elseif (is_string($str) OR (is_object($str) && method_exists($str, '__toString')))
+		{
+			return "'".$this->escape_str($str)."'";
+		}
+		elseif ($str === NULL)
+		{
+			return 'NULL';
+		}
+
+		return $str;
+	}
+
+	public function list_tables_sql($prefix_limit = FALSE)
+	{
+		return $this->_list_tables($prefix_limit);
+	}
+
+	public function limit_sql($sql, $limit, $offset = 0)
+	{
+		$this->qb_limit = $limit;
+		$this->qb_offset = $offset;
+		return $this->_limit($sql);
+	}
+
+}
+
+class Platform_sql_test_Mysqli_Forge extends CI_DB_mysqli_forge {
+
+	public function create_table_sql($table, $if_not_exists, $attributes = array())
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+	public function process_fields($create_table = FALSE)
+	{
+		return $this->_process_fields($create_table);
+	}
+
+	public function alter_table_sql($alter_type, $table, $field)
+	{
+		return $this->_alter_table($alter_type, $table, $field);
+	}
+
+}
+
+class Platform_sql_test_Pdo_Mysql_Forge extends CI_DB_pdo_mysql_forge {
+
+	public function create_table_sql($table, $if_not_exists, $attributes = array())
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+}
+
+class Platform_sql_test_Postgre_Forge extends CI_DB_postgre_forge {
+
+	public function create_table_sql($table, $if_not_exists, $attributes = array())
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+	public function process_fields($create_table = FALSE)
+	{
+		return $this->_process_fields($create_table);
+	}
+
+	public function process_indexes($table)
+	{
+		return $this->_process_indexes($table);
+	}
+
+	public function alter_table_sql($alter_type, $table, $field)
+	{
+		return $this->_alter_table($alter_type, $table, $field);
+	}
+
+}
+
+class Platform_sql_test_Pdo_Pgsql_Forge extends CI_DB_pdo_pgsql_forge {
+
+	public function create_table_sql($table, $if_not_exists, $attributes = array())
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+}
+
+class Platform_sql_test extends CI_TestCase {
+
+	protected function _mysql_config()
+	{
+		return array(
+			'hostname' => 'localhost',
+			'username' => 'user',
+			'password' => 'pass',
+			'database' => 'ci_test',
+			'dbprefix' => '',
+			'db_debug' => FALSE
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	protected function _compact_sql($sql)
+	{
+		return preg_replace('/\s+/', ' ', trim($sql));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_and_postgre_identifier_escaping()
+	{
+		$mysql = new Platform_sql_test_Mysqli_Driver();
+		$pdo_mysql = new Platform_sql_test_Pdo_Mysql_Driver();
+		$postgre = new Platform_sql_test_Postgre_Driver();
+		$pdo_pgsql = new Platform_sql_test_Pdo_Pgsql_Driver();
+
+		foreach (array($mysql, $pdo_mysql) as $driver)
+		{
+			$this->assertSame('`jobs`.`id`', $driver->escape_identifiers('jobs.id'));
+			$this->assertSame('`jobs`.`name` AS `label`', $driver->protect_identifiers('jobs.name AS label'));
+		}
+
+		foreach (array($postgre, $pdo_pgsql) as $driver)
+		{
+			$this->assertSame('"jobs"."id"', $driver->escape_identifiers('jobs.id'));
+			$this->assertSame('"jobs"."name" AS "label"', $driver->protect_identifiers('jobs.name AS label'));
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_query_builder_sql_generation()
+	{
+		$db = new Platform_sql_test_Mysqli_Driver();
+
+		$select = $db->select('id, name')
+			->from('jobs')
+			->where('status', 'active')
+			->where('id >', 10)
+			->order_by('id', 'DESC')
+			->limit(5, 10)
+			->get_compiled_select();
+
+		$this->assertSame(
+			"SELECT `id`, `name` FROM `jobs` WHERE `status` = 'active' AND `id` > 10 ORDER BY `id` DESC LIMIT 10, 5",
+			$this->_compact_sql($select)
+		);
+
+		$random = $db->order_by('id', 'RANDOM')->get_compiled_select('jobs');
+		$this->assertStringContains('ORDER BY RAND()', $random);
+
+		$insert = $db->set('name', "O'Reilly")->get_compiled_insert('jobs');
+		$this->assertSame("INSERT INTO `jobs` (`name`) VALUES ('O\\'Reilly')", $insert);
+
+		$update = $db->set('name', 'Updated')
+			->where('id', 1)
+			->order_by('id', 'DESC')
+			->limit(1)
+			->get_compiled_update('jobs');
+		$this->assertStringContains('UPDATE `jobs` SET `name` = \'Updated\'', $update);
+		$this->assertStringContains('WHERE `id` = 1', $update);
+		$this->assertStringContains('ORDER BY `id` DESC', $update);
+		$this->assertStringContains('LIMIT 1', $update);
+
+		$delete = $db->where('id', 1)->limit(1)->get_compiled_delete('jobs');
+		$this->assertSame('DELETE FROM `jobs` WHERE `id` = 1 LIMIT 1', $this->_compact_sql($delete));
+
+		$db->delete_hack = TRUE;
+		$this->assertSame('DELETE FROM jobs WHERE 1=1', $db->prep_query_sql('DELETE FROM jobs'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_query_builder_sql_generation()
+	{
+		$db = new Platform_sql_test_Postgre_Driver();
+
+		$select = $db->select('id, name')
+			->from('jobs')
+			->where('status', 'active')
+			->where('id >', 10)
+			->order_by('id', 'DESC')
+			->limit(5, 10)
+			->get_compiled_select();
+
+		$this->assertSame(
+			"SELECT \"id\", \"name\" FROM \"jobs\" WHERE \"status\" = 'active' AND \"id\" > 10 ORDER BY \"id\" DESC LIMIT 5 OFFSET 10",
+			$this->_compact_sql($select)
+		);
+
+		$random = $db->order_by('id', 'RANDOM')->get_compiled_select('jobs');
+		$this->assertStringContains('ORDER BY RANDOM()', $random);
+
+		$insert = $db->set('name', "O'Reilly")->get_compiled_insert('jobs');
+		$this->assertSame('INSERT INTO "jobs" ("name") VALUES (\'O\'\'Reilly\')', $insert);
+
+		$update = $db->set('name', 'Updated')
+			->where('id', 1)
+			->order_by('id', 'DESC')
+			->limit(1)
+			->get_compiled_update('jobs');
+		$this->assertSame('UPDATE "jobs" SET "name" = \'Updated\' WHERE "id" = 1', $this->_compact_sql($update));
+
+		$delete = $db->where('id', 1)->limit(1)->get_compiled_delete('jobs');
+		$this->assertSame('DELETE FROM "jobs" WHERE "id" = 1', $this->_compact_sql($delete));
+
+		$this->assertTrue($db->escape(TRUE) === 'TRUE');
+		$this->assertTrue($db->escape(FALSE) === 'FALSE');
+		$this->assertStringContains('LIMIT 5 OFFSET 10', $db->limit_sql('SELECT 1', 5, 10));
+
+		$batch = $db->update_batch_sql('jobs', array(
+			array(
+				'id' => array('field' => 'id', 'value' => 1),
+				'name' => array('field' => 'name', 'value' => "'One'")
+			),
+			array(
+				'id' => array('field' => 'id', 'value' => 2),
+				'name' => array('field' => 'name', 'value' => "'Two'")
+			)
+		), 'id');
+		$this->assertStringContains('UPDATE jobs SET name = (CASE id', $batch);
+		$this->assertStringContains('WHEN 1 THEN \'One\'', $batch);
+		$this->assertStringContains('WHEN 2 THEN \'Two\'', $batch);
+		$this->assertStringContains('WHERE id IN(1,2)', $batch);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_mysql_and_pgsql_platform_details()
+	{
+		$mysql = new Platform_sql_test_Pdo_Mysql_Driver();
+		$this->assertSame('mysql:host=db.example;port=3307;dbname=ci_test;charset=utf8', $mysql->dsn);
+		$this->assertSame('`ci_test`', $mysql->escape_identifiers('ci_test'));
+		$this->assertSame('TRUNCATE jobs', $mysql->truncate_sql('jobs'));
+		$this->assertSame('SHOW TABLES FROM `ci_test`', $mysql->list_tables_sql());
+		$mysql->dbprefix = 'pre_';
+		$this->assertSame('SHOW TABLES FROM `ci_test` LIKE \'pre!_%\'', $mysql->list_tables_sql(TRUE));
+
+		$pgsql = new Platform_sql_test_Pdo_Pgsql_Driver();
+		$this->assertSame(
+			'pgsql:host=db.example;port=5433;dbname=ci_test;user=user;password=pass',
+			$pgsql->dsn
+		);
+		$this->assertSame('"ci_test"', $pgsql->escape_identifiers('ci_test'));
+		$this->assertTrue($pgsql->escape(TRUE) === 'TRUE');
+		$this->assertTrue($pgsql->escape(FALSE) === 'FALSE');
+		$this->assertSame('SELECT 1 LIMIT 5 OFFSET 10', $pgsql->limit_sql('SELECT 1', 5, 10));
+		$this->assertStringContains('"table_schema" = \'public\'', $pgsql->list_tables_sql());
+		$this->assertStringContains('information_schema', $pgsql->list_tables_sql(TRUE));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_driver_metadata_and_from_table_sql()
+	{
+		$db = new Platform_sql_test_Mysqli_Driver();
+		$db->database = 'ci_test';
+		$db->dbprefix = 'pre_';
+
+		$this->assertSame('SHOW TABLES FROM `ci_test`', $db->list_tables_sql());
+		$this->assertSame(
+			'SHOW TABLES FROM `ci_test` LIKE \'pre!_%\'',
+			$db->list_tables_sql(TRUE)
+		);
+		$this->assertSame('SHOW COLUMNS FROM `pre_jobs`', $db->list_columns_sql('jobs'));
+		$this->assertSame('`pre_jobs`', $db->escape_identifiers('pre_jobs'));
+		$this->assertSame('`jobs`', $db->protect_identifiers('jobs'));
+		$this->assertSame('`pre_jobs`', $db->protect_identifiers('jobs', TRUE));
+
+		$db->set_qb_state(array('jobs', 'users'), array());
+		$this->assertSame('jobs, users', $db->from_tables_sql());
+		$db->set_qb_state(array('jobs', 'users'), array('users' => array('users.id = jobs.id', 'INNER')));
+		$this->assertSame('(jobs, users)', $db->from_tables_sql());
+
+		$pdo = new Platform_sql_test_Pdo_Mysql_Driver();
+		$pdo->database = 'ci_test';
+		$pdo->dbprefix = 'pre_';
+		$pdo->set_qb_state(array('jobs', 'users'), array());
+		$this->assertSame('jobs, users', $pdo->from_tables_sql());
+		$pdo->set_qb_state(array('jobs', 'users'), array('users' => array('users.id = jobs.id', 'INNER')));
+		$this->assertSame('(jobs, users)', $pdo->from_tables_sql());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_driver_metadata_sql()
+	{
+		$db = new Platform_sql_test_Postgre_Driver();
+		$db->dbprefix = 'pre_';
+
+		$this->assertSame(
+			'SELECT "table_name" FROM "information_schema"."tables" WHERE "table_schema" = \'public\'',
+			$db->list_tables_sql()
+		);
+		$prefixed = $db->list_tables_sql(TRUE);
+		$this->assertStringContains('"table_name" LIKE \'pre!_%\'', $prefixed);
+		$this->assertStringContains('ESCAPE \'!\'', $prefixed);
+
+		$columns = $db->list_columns_sql('Users');
+		$this->assertStringContains('FROM "information_schema"."columns"', $columns);
+		$this->assertStringContains('"table_schema" = \'public\'', $columns);
+		$this->assertStringContains('LOWER("table_name") = \'users\'', $columns);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_order_by_null_arguments_without_deprecation()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			$errors[] = $severity.': '.$message;
+			return TRUE;
+		});
+
+		try
+		{
+			foreach (array(new Platform_sql_test_Postgre_Driver(), new Platform_sql_test_Pdo_Pgsql_Driver()) as $db)
+			{
+				$random_sql = $db->order_by(NULL, 'RANDOM')->get_compiled_select('jobs');
+				$direction_sql = $db->order_by('id', NULL)->get_compiled_select('jobs');
+				$empty_sql = $db->order_by(NULL, NULL)->get_compiled_select('jobs');
+
+				$this->assertStringContains('ORDER BY', $random_sql);
+				$this->assertStringContains('ORDER BY', $direction_sql);
+				$this->assertFalse(strpos($empty_sql, 'ORDER BY') !== FALSE);
+			}
+		}
+		catch (Exception $e)
+		{
+			restore_error_handler();
+			throw $e;
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_forge_create_database_and_alter_sql()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$fake->escape_char = '`';
+		$forge = new Platform_sql_test_Mysqli_Forge($fake);
+
+		$forge->add_field(array(
+			'id' => array('type' => 'INT', 'constraint' => 11, 'auto_increment' => TRUE),
+			'name' => array('type' => 'VARCHAR', 'constraint' => 50, 'null' => FALSE),
+			'status' => array('type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active')
+		));
+		$forge->add_key('id', TRUE);
+		$forge->add_key('name');
+
+		$create = $forge->create_table_sql('jobs', TRUE, array('ENGINE' => 'InnoDB'));
+		$this->assertStringContains('CREATE TABLE IF NOT EXISTS `jobs`', $create);
+		$this->assertStringContains('`id` INT(11) NOT NULL AUTO_INCREMENT', $create);
+		$this->assertStringContains("`name` VARCHAR(50) NOT NULL", $create);
+		$this->assertStringContains("`status` VARCHAR(20) NOT NULL DEFAULT 'active'", $create);
+		$this->assertStringContains('CONSTRAINT `pk_jobs` PRIMARY KEY(`id`)', $create);
+		$this->assertStringContains('KEY `name` (`name`)', $create);
+		$this->assertStringContains('ENGINE = InnoDB', $create);
+		$this->assertStringContains('DEFAULT CHARACTER SET = utf8', $create);
+		$this->assertStringContains('COLLATE = utf8_general_ci', $create);
+
+		$alter_forge = new Platform_sql_test_Mysqli_Forge($fake);
+		$alter_forge->add_field(array('note' => array('type' => 'VARCHAR', 'constraint' => 20)));
+		$alter = $alter_forge->alter_table_sql('ADD', 'jobs', $alter_forge->process_fields(TRUE));
+		$this->assertTrue(is_array($alter));
+		$this->assertStringContains('ALTER TABLE `jobs`', $alter[0]);
+		$this->assertStringContains('ADD `note` VARCHAR(20)', $alter[0]);
+
+		$pdo_fake = new Platform_sql_test_Fake_Db();
+		$pdo_mysql = new Platform_sql_test_Pdo_Mysql_Forge($pdo_fake);
+		$pdo_mysql->add_field(array(
+			'id' => array('type' => 'INT', 'constraint' => 11, 'auto_increment' => TRUE),
+			'name' => array('type' => 'VARCHAR', 'constraint' => 50)
+		));
+		$pdo_mysql->add_key('id', TRUE);
+		$pdo_mysql->add_key('name');
+		$pdo_sql = $pdo_mysql->create_table_sql('jobs', TRUE, array('ENGINE' => 'InnoDB'));
+		$this->assertStringContains('CREATE TABLE IF NOT EXISTS "jobs"', $pdo_sql);
+		$this->assertStringContains('PRIMARY KEY("id")', $pdo_sql);
+		$this->assertStringContains('KEY "name" ("name")', $pdo_sql);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_forge_create_and_alter_sql()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$forge = new Platform_sql_test_Postgre_Forge($fake);
+
+		$forge->add_field(array(
+			'id' => array('type' => 'INT', 'constraint' => 11, 'auto_increment' => TRUE),
+			'name' => array('type' => 'VARCHAR', 'constraint' => 50, 'null' => FALSE),
+			'notes' => array('type' => 'TEXT', 'null' => TRUE)
+		));
+		$forge->add_key('id', TRUE);
+		$forge->add_key('name');
+
+		$create = $forge->create_table_sql('jobs', TRUE, array());
+		$this->assertStringContains('CREATE TABLE IF NOT EXISTS "jobs"', $create);
+		$this->assertStringContains('"name" VARCHAR(50) NOT NULL', $create);
+		$this->assertFalse(strpos($create, 'KEY "name"'));
+		$this->assertStringContains('CONSTRAINT "pk_jobs" PRIMARY KEY("id")', $create);
+
+		$indexes = $forge->process_indexes('jobs');
+		$this->assertTrue(is_array($indexes));
+		$this->assertSame(
+			'CREATE INDEX "jobs_name" ON "jobs" ("name");',
+			$indexes[0]
+		);
+
+		$alter_forge = new Platform_sql_test_Postgre_Forge($fake);
+		$alter_forge->add_field(array(
+			'name' => array('type' => 'VARCHAR', 'constraint' => 100, 'null' => TRUE, 'default' => 'fallback', 'name' => 'full_name'),
+			'notes' => array('type' => 'TEXT', 'null' => FALSE, 'comment' => 'a note')
+		));
+		$alter = $alter_forge->alter_table_sql('CHANGE', 'jobs', $alter_forge->process_fields());
+		$this->assertTrue(is_array($alter));
+		$alter_sql = $this->_compact_sql(implode("\n", $alter));
+		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "name" TYPE VARCHAR(100)', $alter_sql);
+		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "name" SET DEFAULT \'fallback\'', $alter_sql);
+		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "name" DROP NOT NULL', $alter_sql);
+		$this->assertStringContains('ALTER TABLE "jobs" RENAME COLUMN "name" TO "full_name"', $alter_sql);
+		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "notes" TYPE TEXT', $alter_sql);
+		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "notes" SET NOT NULL', $alter_sql);
+		$this->assertStringContains('COMMENT ON COLUMN "jobs"."notes" IS \'a note\'', $alter_sql);
+
+		$pdo_fake = new Platform_sql_test_Fake_Db();
+		$pdo = new Platform_sql_test_Pdo_Pgsql_Forge($pdo_fake);
+		$pdo->add_field(array('id' => array('type' => 'INT', 'constraint' => 11, 'auto_increment' => TRUE)));
+		$pdo_sql = $pdo->create_table_sql('jobs', TRUE, array());
+		$this->assertStringContains('CREATE TABLE IF NOT EXISTS "jobs"', $pdo_sql);
+		$this->assertStringContains('"id" SERIAL', $pdo_sql);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_and_postgre_utility_sql()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$fake->escape_char = '`';
+		$result = array(array('Table' => 'ci_test.jobs', 'Op' => 'optimize', 'Msg_type' => 'status', 'Msg_text' => 'OK'));
+		$fake->query_result = new Platform_sql_test_Result($result);
+		$mysql = new CI_DB_mysqli_utility($fake);
+
+		$this->assertTrue(is_array($mysql->optimize_table('jobs')));
+		$this->assertSame('OPTIMIZE TABLE `jobs`', $fake->queries[count($fake->queries) - 1]);
+		$this->assertTrue(is_array($mysql->repair_table('jobs')));
+		$this->assertSame('REPAIR TABLE `jobs`', $fake->queries[count($fake->queries) - 1]);
+
+		$fake->query_result = new Platform_sql_test_Result(array(array('Database' => 'ci_test')));
+		$fake->data_cache = array();
+		$this->assertSame(array('ci_test'), $mysql->list_databases());
+		$this->assertSame('SHOW DATABASES', $fake->queries[count($fake->queries) - 1]);
+
+		$fake = new Platform_sql_test_Fake_Db();
+		$pgsql = new CI_DB_postgre_utility($fake);
+		$fake->query_result = new Platform_sql_test_Result(array(array('datname' => 'ci_test')));
+		$this->assertSame(array('ci_test'), $pgsql->list_databases());
+		$this->assertSame('SELECT datname FROM pg_database', $fake->queries[0]);
+
+		$fake->query_result = new Platform_sql_test_Result(array(array('Table' => 'jobs', 'Op' => 'reindex', 'Msg_type' => 'status', 'Msg_text' => 'OK')));
+		$this->assertTrue(is_array($pgsql->optimize_table('jobs')));
+		$this->assertSame('REINDEX TABLE "jobs"', $fake->queries[1]);
+		$this->assertFalse($pgsql->repair_table('jobs'));
+	}
+
+}

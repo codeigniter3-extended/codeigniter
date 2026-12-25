@@ -64,6 +64,20 @@ returns an empty string for an empty relative-directory path, and
 <a class="reference internal" href="../libraries/config.html"><span class="doc">Config Class</span></a> handles missing server variables without warnings, and
 the ‘mysqli’ result driver only references <code class="docutils literal"><span class="pre">MYSQLI_TYPE_INTERVAL</span></code> when
 the constant is defined.</li>
+<li>The <a class="reference internal" href="../libraries/sessions.html"><span class="doc">Session Library</span></a>
+now ignores non-string, non-integer keys in userdata, flashdata, tempdata, and
+magic accessor operations. Malformed <code class="docutils literal"><span class="pre">__ci_vars</span></code>
+metadata is discarded, missing marker targets are skipped, and a non-numeric
+tempdata TTL is treated as zero. The
+<a class="reference internal" href="../libraries/pagination.html"><span class="doc">Pagination Library</span></a>
+treats <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">base_url</span></code>,
+<code class="docutils literal"><span class="pre">first_url</span></code>, and <code class="docutils literal"><span class="pre">suffix</span></code>
+values as empty strings. The
+<a class="reference internal" href="../libraries/form_validation.html"><span class="doc">Form Validation Library</span></a>
+ignores non-string, non-callable rule elements in rule arrays. The ‘postgre’ and
+‘pdo/pgsql’ drivers normalize a <code class="docutils literal"><span class="pre">NULL</span></code>
+<code class="docutils literal"><span class="pre">order_by()</span></code> direction to an empty string before
+trimming it.</li>
 <li>Framework helpers tolerate <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs in the
 <a class="reference internal" href="../helpers/date_helper.html"><span class="doc">Date</span></a>,
 <a class="reference internal" href="../helpers/file_helper.html"><span class="doc">File</span></a>,

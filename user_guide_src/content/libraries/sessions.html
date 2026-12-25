@@ -153,6 +153,12 @@ referred to as ‘userdata’. Have this in mind if that term is used
 elsewhere in the manual. Most of it is written to explain how
 the custom ‘userdata’ methods work.</p>
 </div>
+<p>Keys passed to session data methods must be strings or integers. Other key
+types are ignored by setter and removal helpers and return
+<code class="docutils literal"><span class="pre">NULL</span></code> or <code class="docutils literal"><span class="pre">FALSE</span></code> from
+lookup helpers. Flashdata and tempdata markers stored under the internal
+<code class="docutils literal"><span class="pre">__ci_vars</span></code> key are validated before use; malformed
+marker lists or entries are discarded instead of producing warnings.</p>
 </div>
 <div class="section" id="retrieving-session-data">
 <h3><a class="toc-backref" href="#id8">Retrieving Session Data</a><a class="headerlink" href="#retrieving-session-data" title="Permalink to this headline">¶</a></h3>

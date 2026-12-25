@@ -1,0 +1,124 @@
+<?php
+
+class Encrypt_non_mcrypt_test_Encrypt extends CI_Encrypt {
+
+	/**
+	 * Skip mcrypt requirement check so hash/key helpers can be tested everywhere
+	 */
+	public function __construct()
+	{
+	}
+
+	/**
+	 * Expose protected helper methods for tests
+	 */
+	public function __call($method, $params)
+	{
+		if (is_callable(array($this, '_'.$method)))
+		{
+			return call_user_func_array(array($this, '_'.$method), $params);
+		}
+
+		throw new BadMethodCallException('Method '.$method.' was not found');
+	}
+
+}
+
+class Encrypt_non_mcrypt_test extends CI_TestCase {
+
+	protected $encrypt;
+
+	public function set_up()
+	{
+		$this->encrypt = new Encrypt_non_mcrypt_test_Encrypt();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_key_handling_without_mcrypt()
+	{
+		$this->assertSame('', $this->encrypt->encryption_key);
+		$this->assertSame(md5('explicit-key'), $this->encrypt->get_key('explicit-key'));
+
+		$this->assertSame($this->encrypt, $this->encrypt->set_key('raw-key'));
+		$this->assertSame('raw-key', $this->encrypt->encryption_key);
+		$this->assertSame('raw-key', $this->encrypt->get_key());
+
+		$this->encrypt->set_key('');
+		$this->ci_set_config('encryption_key', 'configured-key');
+		$this->assertSame(md5('configured-key'), $this->encrypt->get_key());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_hash_helpers_without_mcrypt()
+	{
+		$this->assertSame(hash('sha1', 'test'), $this->encrypt->hash('test'));
+
+		$this->encrypt->set_hash('sha256');
+		$this->assertSame(hash('sha256', 'test'), $this->encrypt->hash('test'));
+
+		$this->encrypt->set_hash('not-a-real-algorithm');
+		$this->assertSame(hash('sha1', 'test'), $this->encrypt->hash('test'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cipher_and_mode_setters_without_mcrypt()
+	{
+		$this->assertSame($this->encrypt, $this->encrypt->set_cipher('custom-cipher'));
+		$this->assertSame('custom-cipher', $this->encrypt->get_cipher());
+
+		$this->assertSame($this->encrypt, $this->encrypt->set_mode('custom-mode'));
+		$this->assertSame('custom-mode', $this->encrypt->get_mode());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_decode_and_legacy_encoding_reject_invalid_input()
+	{
+		$this->assertFalse($this->encrypt->decode('not valid base64!'));
+		$this->assertFalse($this->encrypt->decode('***'));
+
+		// Pass an explicit mode so MCRYPT_MODE_ECB is not required on PHP 8.2.
+		$this->assertFalse($this->encrypt->encode_from_legacy('invalid!base64', 'ecb'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cipher_noise_helpers_are_reversible_without_mcrypt()
+	{
+		$data = 'binary-ish payload';
+		$key = 'noise-key';
+
+		$encoded = $this->encrypt->add_cipher_noise($data, $key);
+		$this->assertNotSame($data, $encoded);
+		$this->assertSame($data, $this->encrypt->remove_cipher_noise($encoded, $key));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_xor_merge_uses_configured_hash_algorithm()
+	{
+		$input = 'abc';
+		$expected = '';
+		$hash = hash('sha1', 'xor-key');
+		for ($i = 0, $length = strlen($input); $i < $length; $i++)
+		{
+			$expected .= $input[$i] ^ $hash[$i % strlen($hash)];
+		}
+
+		$this->assertSame($expected, $this->encrypt->xor_merge($input, 'xor-key'));
+
+		$this->encrypt->set_hash('sha256');
+		$hash = hash('sha256', 'xor-key');
+		$expected = '';
+		for ($i = 0, $length = strlen($input); $i < $length; $i++)
+		{
+			$expected .= $input[$i] ^ $hash[$i % strlen($hash)];
+		}
+
+		$this->assertSame($expected, $this->encrypt->xor_merge($input, 'xor-key'));
+	}
+
+}

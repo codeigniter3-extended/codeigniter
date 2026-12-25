@@ -1068,6 +1068,22 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_invalid_rule_elements_are_ignored_without_deprecation()
+	{
+		$rules = array(
+			array(
+				'field' => 'foo',
+				'label' => 'Foo',
+				'rules' => array('required', NULL, 42, array('not', 'callable'))
+			)
+		);
+
+		$this->assertTrue($this->run_rules($rules, array('foo' => 'bar')));
+		$this->assertFalse($this->run_rules($rules, array('foo' => '')));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_valid_url_ipv6_legacy_branch()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

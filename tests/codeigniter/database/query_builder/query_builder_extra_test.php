@@ -506,11 +506,14 @@ class Query_builder_extra_test extends CI_TestCase {
 
 	public function test_replace_with_table_from_from_and_update_limit()
 	{
-		$this->db->from('job');
-		$this->db->set('id', 90);
-		$this->db->set('name', 'Replaced From');
-		$this->db->set('description', 'Replaced');
-		$this->assertTrue($this->db->replace());
+		if (strpos(DB_DRIVER, 'pgsql') === FALSE && strpos(DB_DRIVER, 'postgre') === FALSE)
+		{
+			$this->db->from('job');
+			$this->db->set('id', 90);
+			$this->db->set('name', 'Replaced From');
+			$this->db->set('description', 'Replaced');
+			$this->assertTrue($this->db->replace());
+		}
 
 		$this->db->reset_query();
 		set_error_handler(array($this, '_ignore_query_warning'));

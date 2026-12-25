@@ -4,35 +4,45 @@
  * Mock library to add testing features to Session driver library
  */
 class Mock_Libraries_Session extends CI_Session {
+
+	/**
+	 * Skip environment initialization so in-process tests can operate on $_SESSION
+	 */
+	public function __construct(array $params = array())
+	{
+		$this->userdata =& $_SESSION;
+	}
+
 	/**
 	 * Simulate new page load
 	 */
 	public function reload()
 	{
-		$this->_flashdata_sweep();
-		$this->_flashdata_mark();
-		$this->_tempdata_sweep();
+		$this->_ci_init_vars();
 	}
-}
 
-/**
- * Mock cookie driver to overload cookie setting
- */
-class Mock_Libraries_Session_cookie extends CI_Session_cookie {
 	/**
-	 * Overload _setcookie to manage $_COOKIE values, since actual cookies can't be set in unit testing
+	 * Expose configuration handling for unit tests
 	 */
-	protected function _setcookie($name, $value = '', $expire = 0, $path = '', $domain = '', $secure = FALSE, $httponly = FALSE)
+	public function configure(&$params)
 	{
-		if (empty($value) OR $expire <= time())
-		{
-			unset($_COOKIE[$name]);
-		}
-		else
-		{
-			$_COOKIE[$name] = $value;
-		}
+		$this->_configure($params);
 	}
-}
 
-class Mock_Libraries_Session_native extends CI_Session_native {}
+	/**
+	 * Expose SID length configuration for unit tests
+	 */
+	public function configure_sid_length()
+	{
+		$this->_configure_sid_length();
+	}
+
+	/**
+	 * Expose SID regular expression for unit tests
+	 */
+	public function sid_regexp()
+	{
+		return $this->_sid_regexp;
+	}
+
+}

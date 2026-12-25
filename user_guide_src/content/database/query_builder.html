@@ -432,7 +432,9 @@ setting it to FALSE.</p>
 <p>Lets you set an ORDER BY clause.</p>
 <p>The first parameter contains the name of the column you would like to order by.</p>
 <p>The second parameter lets you set the direction of the result.
-Options are <strong>ASC</strong>, <strong>DESC</strong> AND <strong>RANDOM</strong>.</p>
+Options are <strong>ASC</strong>, <strong>DESC</strong> AND <strong>RANDOM</strong>.
+A <code class="docutils literal"><span class="pre">NULL</span></code> or empty direction is treated as an empty
+string, letting the database apply its default ordering.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">db</span><span class="o">-&gt;</span><span class="na">order_by</span><span class="p">(</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;DESC&#39;</span><span class="p">);</span>
 <span class="c1">// Produces: ORDER BY `title` DESC</span>
 </pre></div>

@@ -162,7 +162,10 @@ not want this link rendered, you can set its value to FALSE.</p>
 <p><strong>$config[‘first_tag_close’] = ‘&lt;/div&gt;’;</strong></p>
 <p>The closing tag for the “first” link.</p>
 <p><strong>$config[‘first_url’] = ‘’;</strong></p>
-<p>An alternative URL to use for the “first page” link.</p>
+<p>An alternative URL to use for the “first page” link. If
+<code class="docutils literal"><span class="pre">base_url</span></code>, <code class="docutils literal"><span class="pre">first_url</span></code>, or
+<code class="docutils literal"><span class="pre">suffix</span></code> is set to <code class="docutils literal"><span class="pre">NULL</span></code>,
+it is treated as an empty string when links are generated.</p>
 </div>
 <div class="section" id="customizing-the-last-link">
 <h2><a class="toc-backref" href="#id7">Customizing the Last Link</a><a class="headerlink" href="#customizing-the-last-link" title="Permalink to this headline">¶</a></h2>

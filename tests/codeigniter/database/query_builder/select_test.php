@@ -116,7 +116,9 @@ class Select_test extends CI_TestCase {
 			->get_compiled_select('job');
 
 		$this->assertSame(
-			'SELECT "name", CONCAT(name, \',\', id) AS label, COALESCE(NULLIF(note, \'x,y\'), \'a,b\') AS note'."\n".'FROM "job"',
+			'SELECT '.$this->db->escape_identifiers('name')
+				.', CONCAT(name, \',\', id) AS label, COALESCE(NULLIF(note, \'x,y\'), \'a,b\') AS note'."\n"
+				.'FROM '.$this->db->escape_identifiers('job'),
 			$sql
 		);
 	}
