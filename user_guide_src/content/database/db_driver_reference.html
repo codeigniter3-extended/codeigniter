@@ -130,7 +130,9 @@ server’s idle timeout.</p>
 </tr>
 </tbody>
 </table>
-<p>Select / switch the current database.</p>
+<p>Select / switch the current database. <code class="docutils literal"><span class="pre">NULL</span></code> and non-string
+database values are cast to strings; in the ‘mysqli’ driver an empty database name is passed to
+<code class="docutils literal"><span class="pre">select_db()</span></code> without PHP 8.1+ deprecation warnings.</p>
 </dd></dl>
 
 <dl class="method">
@@ -153,7 +155,9 @@ server’s idle timeout.</p>
 </tr>
 </tbody>
 </table>
-<p>Set client character set.</p>
+<p>Set client character set. <code class="docutils literal"><span class="pre">NULL</span></code> and non-string charset values
+are cast to strings; in the ‘mysqli’ driver an empty charset is passed to
+<code class="docutils literal"><span class="pre">set_charset()</span></code>.</p>
 </dd></dl>
 
 <dl class="method">

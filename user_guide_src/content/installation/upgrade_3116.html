@@ -157,6 +157,23 @@ normalizes a <code class="docutils literal"><span class="pre">NULL</span></code>
 <li>The <a class="reference internal" href="../libraries/migration.html"><span class="doc">Migration Library</span></a>
 now permits dynamic properties so extra configuration keys passed to its constructor are stored on
 matching underscore-prefixed properties without PHP 8.2 dynamic-property deprecation warnings.</li>
+<li>The <a class="reference internal" href="../general/core_classes.html"><span class="doc">Utf8 Class</span></a>,
+front controller, <a class="reference internal" href="../helpers/form_helper.html"><span class="doc">Form</span></a>,
+<a class="reference internal" href="../helpers/download_helper.html"><span class="doc">Download</span></a>, and
+<a class="reference internal" href="../helpers/directory_helper.html"><span class="doc">Directory</span></a> helpers,
+multibyte compatibility functions, and jQuery driver normalize <code class="docutils literal"><span class="pre">NULL</span></code>
+and non-string inputs as described in the Change Log. Observable results such as
+<code class="docutils literal"><span class="pre">clean_string(NULL) === NULL</span></code>,
+<code class="docutils literal"><span class="pre">is_ascii(NULL) === TRUE</span></code>, and
+<code class="docutils literal"><span class="pre">directory_map(NULL) === FALSE</span></code> are unchanged.</li>
+<li>Database Forge, Caching, and Utility classes along with the ‘mysqli’ driver and Session
+‘database’, ‘files’, and ‘memcached’ drivers handle <code class="docutils literal"><span class="pre">NULL</span></code>
+database, charset, cache-path, SQL, row-data, and save-path values as empty strings or empty lists.
+<code class="docutils literal"><span class="pre">backup(NULL)</span></code> uses default preferences, a
+<code class="docutils literal"><span class="pre">NULL</span></code> database cache entry is matched as an empty name,
+and <a class="reference internal" href="../libraries/encrypt.html"><span class="doc">Encrypt Class</span></a>
+stores an empty string for <code class="docutils literal"><span class="pre">set_key(NULL)</span></code> and casts
+nullable data, key, and hash inputs.</li>
 </ul>
 </div>
 </div>

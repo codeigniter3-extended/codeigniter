@@ -44,6 +44,15 @@ time CodeIgniter runs:</p>
 <li>URI</li>
 <li>Utf8</li>
 </ul>
+<p>The <code class="docutils literal"><span class="pre">Utf8</span></code> class casts
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string configuration charset values,
+relative-directory inputs, and string arguments before multibyte, iconv, and regular expression
+operations. The front controller likewise casts a <code class="docutils literal"><span class="pre">NULL</span></code>
+configured charset before calling <code class="docutils literal"><span class="pre">strtoupper()</span></code>.
+<code class="docutils literal"><span class="pre">clean_string(NULL)</span></code> still returns
+<code class="docutils literal"><span class="pre">NULL</span></code>, <code class="docutils literal"><span class="pre">convert_to_utf8(NULL)</span></code>
+returns an empty string, and <code class="docutils literal"><span class="pre">is_ascii(NULL)</span></code> returns
+<code class="docutils literal"><span class="pre">TRUE</span></code>.</p>
 </div>
 <div class="section" id="replacing-core-classes">
 <h2>Replacing Core Classes<a class="headerlink" href="#replacing-core-classes" title="Permalink to this headline">¶</a></h2>

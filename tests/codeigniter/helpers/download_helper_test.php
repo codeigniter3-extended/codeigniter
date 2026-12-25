@@ -248,4 +248,45 @@ PHP;
 		$this->assertSame('data', $legacy['body']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_force_download_handles_null_filename_without_php_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$errors_file = tempnam(sys_get_temp_dir(), 'ci_download_errors_');
+		$exported_errors_file = var_export($errors_file, TRUE);
+		register_shutdown_function(function () use ($errors_file)
+		{
+			@unlink($errors_file);
+		});
+
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function &get_mimes()
+{
+	static \$mimes = array();
+	return \$mimes;
+}
+\$errors = array();
+set_error_handler(function (\$severity, \$message) use (&\$errors)
+{
+	\$errors[] = \$severity.': '.\$message;
+	return TRUE;
+});
+register_shutdown_function(function () use (&\$errors)
+{
+	file_put_contents({$exported_errors_file}, json_encode(\$errors));
+});
+require BASEPATH.'helpers/download_helper.php';
+force_download(NULL, NULL);
+force_download(NULL, 'data');
+PHP;
+
+		list($response, $is_cgi) = $this->_run_script($script, array('REQUEST_METHOD' => 'GET'));
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('data', $response['body']);
+		$this->assertSame('[]', file_get_contents($errors_file));
+	}
+
 }

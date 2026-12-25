@@ -82,7 +82,8 @@ form elements.</p>
 <p>Creates an opening form tag with a base URL <strong>built from your config preferences</strong>.
 It will optionally let you add form attributes and hidden input fields, and
 will always add the <cite>accept-charset</cite> attribute based on the charset value in your
-config file.</p>
+config file. A <code class="docutils literal"><span class="pre">NULL</span></code> charset configuration value is
+treated as an empty string.</p>
 <p>The main benefit of using this tag rather than hard coding your own HTML is that
 it permits your site to be more portable in the event your URLs ever change.</p>
 <p>Here’s a simple example:</p>

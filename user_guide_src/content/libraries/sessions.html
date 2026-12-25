@@ -598,6 +598,10 @@ because it is the most safe choice and is expected to work everywhere
 line in your <strong>application/config/config.php</strong> file, if you chose to do so.
 Have it in mind though, every driver has different caveats, so be sure to
 get yourself familiar with them (below) before you make that choice.</p>
+<p>The ‘database’, ‘files’, and ‘memcached’ drivers cast <code class="docutils literal"><span class="pre">NULL</span></code>
+row data, save paths, and normalized path values to strings before decoding, hashing, regular
+expression, and filesystem operations. An empty or <code class="docutils literal"><span class="pre">NULL</span></code>
+save path is therefore handled as an empty string instead of producing PHP 8.1+ deprecation warnings.</p>
 <p>In addition, you may also create and use <a class="reference internal" href="#custom-drivers">Custom Drivers</a>, if the ones
 provided by default don’t satisfy your use case.</p>
 <div class="admonition note">

@@ -54,6 +54,10 @@ you want the downloaded file to be named</strong>, the second parameter is the
 file data.</p>
 <p>If you set the second parameter to NULL and <code class="docutils literal"><span class="pre">$filename</span></code> is an existing, readable
 file path, then its content will be read instead.</p>
+<p>The filename and source file path are cast to strings before filesystem, extension, MIME, and
+header operations, so <code class="docutils literal"><span class="pre">NULL</span></code> and non-string filename values
+are handled without PHP 8.1+ deprecation warnings. A <code class="docutils literal"><span class="pre">NULL</span></code> filename
+with <code class="docutils literal"><span class="pre">NULL</span></code> data still returns early because no file exists to read.</p>
 <p>If you set the third parameter to boolean TRUE, then the actual file MIME type
 (based on the filename extension) will be sent, so that if your browser has a
 handler for that type - it can use it.</p>

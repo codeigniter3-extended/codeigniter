@@ -132,7 +132,7 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 	 */
 	public function open($save_path, $name)
 	{
-		$save_path = $this->_normalize_save_path(rtrim($save_path, '/\\'));
+		$save_path = $this->_normalize_save_path(rtrim((string) $save_path, '/\\'));
 
 		if ( ! is_dir($save_path))
 		{
@@ -171,7 +171,7 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 	 */
 	protected function _normalize_save_path($save_path)
 	{
-		return preg_replace('/^[0-9]+;(?:[0-9]+;)?/', '', $save_path, 1);
+		return preg_replace('/^[0-9]+;(?:[0-9]+;)?/', '', (string) $save_path, 1);
 	}
 
 	// ------------------------------------------------------------------------

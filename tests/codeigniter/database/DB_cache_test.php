@@ -223,4 +223,26 @@ class DB_cache_test extends CI_TestCase {
 		$this->assertFalse(is_file($default_file));
 		$this->assertFalse(is_file($custom_file));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_null_path_and_sql_inputs_no_deprecation()
+	{
+		list($cache, $db) = $this->_new_cache($this->_base);
+
+		$results = $this->ci_call_without_php_errors(function () use ($cache, $db)
+		{
+			$read_before = $cache->read(NULL);
+			$write = $cache->write(NULL, array('value' => 1));
+			$read_after = $cache->read(NULL);
+			$db->cachedir = NULL;
+			$path_result = $cache->check_path(NULL);
+			return array($read_before, $write, $read_after, $path_result);
+		});
+
+		$this->assertFalse($results[0]);
+		$this->assertTrue($results[1]);
+		$this->assertSame(array('value' => 1), $results[2]);
+		$this->assertTrue(is_bool($results[3]));
+	}
 }

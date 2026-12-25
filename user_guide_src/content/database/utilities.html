@@ -210,6 +210,10 @@ use the <a class="reference internal" href="../helpers/file_helper.html"><span c
 <h3><a class="toc-backref" href="#id11">Database Backup Notes</a><a class="headerlink" href="#database-backup-notes" title="Permalink to this headline">¶</a></h3>
 <p>Permits you to backup your full database or individual tables. The
 backup data can be compressed in either Zip or Gzip format.</p>
+<p>Passing <code class="docutils literal"><span class="pre">NULL</span></code> as the first parameter uses the default backup
+preferences. A <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">tables</span></code>
+value is treated as an empty list, so all tables are selected just like when
+<code class="docutils literal"><span class="pre">tables</span></code> is omitted.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">This feature is only available for MySQL and Interbase/Firebird databases.</p>

@@ -7,6 +7,7 @@ class DB_forge_test_Fake_Db {
 	public $char_set = 'utf8';
 	public $dbcollat = 'utf8_general_ci';
 	public $database = 'test_db';
+	public $conn_id = NULL;
 	public $data_cache = array();
 	public $queries = array();
 	public $query_result = TRUE;
@@ -111,6 +112,16 @@ class DB_forge_test_No_Create_Forge extends DB_forge_test_Forge {
 	{
 		return FALSE;
 	}
+}
+
+class DB_forge_test_Ibase_Forge extends CI_DB_ibase_forge {
+
+	public $conn_id = NULL;
+}
+
+class DB_forge_test_Firebird_Forge extends CI_DB_pdo_firebird_forge {
+
+	public $conn_id = NULL;
 }
 
 class DB_forge_test extends CI_TestCase {
@@ -1005,6 +1016,94 @@ class DB_forge_test extends CI_TestCase {
 		$this->assertSame('display_error:db_unsupported_feature', $unsupported->add_column('items', array('note' => array('type' => 'TEXT'))));
 		$this->assertSame('display_error:db_unsupported_feature', $unsupported->drop_column('items', 'note'));
 		$this->assertSame('display_error:db_unsupported_feature', $unsupported->modify_column('items', array('note' => array('type' => 'TEXT'))));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_drop_database_with_null_name_and_cache_entry_no_deprecation()
+	{
+		$db = new DB_forge_test_Fake_Db();
+		$db->data_cache['db_names'] = array(NULL, 'Other');
+		$forge = new DB_forge_test_Forge($db);
+
+		$result = $this->ci_call_without_php_errors(function () use ($forge)
+		{
+			return $forge->drop_database(NULL);
+		});
+
+		$this->assertTrue($result);
+		$this->assertSame('DROP DATABASE ""', $db->queries[0]);
+		$this->assertSame(array(1 => 'Other'), $db->data_cache['db_names']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_file_forges_handle_null_database_no_deprecation()
+	{
+		require_once SYSTEM_PATH.'database/drivers/sqlite/sqlite_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/sqlite3/sqlite3_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/pdo_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_sqlite_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/ibase/ibase_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_firebird_forge.php';
+
+		$classes = array(
+			'CI_DB_sqlite_forge',
+			'CI_DB_sqlite3_forge',
+			'CI_DB_pdo_sqlite_forge'
+		);
+
+		$results = $this->ci_call_without_php_errors(function () use ($classes)
+		{
+			$out = array();
+			foreach ($classes as $class)
+			{
+				$db = new DB_forge_test_Fake_Db();
+				$db->database = NULL;
+				$db->db_debug = FALSE;
+				$db->data_cache['db_names'] = array(NULL, 'Other');
+				$forge = new $class($db);
+				$out[$class] = $forge->drop_database('ignored');
+			}
+			return $out;
+		});
+
+		foreach ($classes as $class)
+		{
+			$this->assertFalse($results[$class], $class);
+		}
+
+		if (function_exists('ibase_drop_db'))
+		{
+			$this->markTestSkipped('The Interbase/Firebird extension is loaded, so drop calls cannot be stubbed.');
+		}
+		else
+		{
+			function ibase_drop_db($conn_id)
+			{
+				return TRUE;
+			}
+		}
+
+		$db = new DB_forge_test_Fake_Db();
+		$db->database = NULL;
+		$db->data_cache['db_names'] = array(NULL, 'Other');
+		$firebird_db = clone $db;
+
+		$results = $this->ci_call_without_php_errors(function () use ($db, $firebird_db)
+		{
+			$ibase = new DB_forge_test_Ibase_Forge($db);
+			$firebird = new DB_forge_test_Firebird_Forge($firebird_db);
+			return array(
+				$ibase->drop_database(NULL),
+				$firebird->drop_database(NULL)
+			);
+		});
+
+		$this->assertTrue($results[0]);
+		$this->assertTrue($results[1]);
+		$this->assertSame(array(1 => 'Other'), $db->data_cache['db_names']);
+		$this->assertSame(array(1 => 'Other'), $firebird_db->data_cache['db_names']);
 	}
 
 }

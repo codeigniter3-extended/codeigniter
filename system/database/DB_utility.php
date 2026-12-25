@@ -329,6 +329,10 @@ abstract class CI_DB_utility {
 		{
 			$params = array('tables' => $params);
 		}
+		elseif ($params === NULL)
+		{
+			$params = array();
+		}
 
 		// Set up our default preferences
 		$prefs = array(
@@ -359,6 +363,10 @@ abstract class CI_DB_utility {
 		if (is_string($prefs['tables']))
 		{
 			$prefs['tables'] = $prefs['tables'] === '' ? array() : array($prefs['tables']);
+		}
+		elseif ($prefs['tables'] === NULL)
+		{
+			$prefs['tables'] = array();
 		}
 
 		if (count($prefs['tables']) === 0)

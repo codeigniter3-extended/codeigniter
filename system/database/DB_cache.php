@@ -102,9 +102,12 @@ class CI_DB_Cache {
 			$path = $this->db->cachedir;
 		}
 
+		$path = (string) $path;
+
 		// Add a trailing slash to the path if needed
-		$path = realpath($path)
-			? rtrim(realpath($path), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR
+		$realpath = ($path === '') ? FALSE : realpath($path);
+		$path = $realpath
+			? rtrim($realpath, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR
 			: rtrim($path, '/').'/';
 
 		if ( ! is_dir($path))
@@ -140,6 +143,7 @@ class CI_DB_Cache {
 	 */
 	public function read($sql)
 	{
+		$sql = (string) $sql;
 		$segment_one = ($this->CI->uri->segment(1) == FALSE) ? 'default' : $this->CI->uri->segment(1);
 		$segment_two = ($this->CI->uri->segment(2) == FALSE) ? 'index' : $this->CI->uri->segment(2);
 		$filepath = $this->db->cachedir.$segment_one.'+'.$segment_two.'/'.md5($sql);
@@ -163,6 +167,7 @@ class CI_DB_Cache {
 	 */
 	public function write($sql, $object)
 	{
+		$sql = (string) $sql;
 		$segment_one = ($this->CI->uri->segment(1) == FALSE) ? 'default' : $this->CI->uri->segment(1);
 		$segment_two = ($this->CI->uri->segment(2) == FALSE) ? 'index' : $this->CI->uri->segment(2);
 		$dir_path = $this->db->cachedir.$segment_one.'+'.$segment_two.'/';

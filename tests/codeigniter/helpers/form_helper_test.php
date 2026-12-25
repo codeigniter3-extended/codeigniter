@@ -528,6 +528,23 @@ EOH;
 
 	// ------------------------------------------------------------------------
 
+	public function test_form_open_with_null_charset_config()
+	{
+		$this->ci_set_config('charset', NULL);
+
+		$form = $this->ci_call_without_php_errors(function ()
+		{
+			return form_open('news/create');
+		});
+
+		$this->assertSame(
+			'<form action="http://example.com/index.php/news/create" method="post" accept-charset="">'."\n",
+			$form
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_form_open_multipart()
 	{
 		$this->assertSame(

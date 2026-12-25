@@ -70,13 +70,13 @@ if ( ! function_exists('force_download'))
 		}
 		elseif ($data === NULL)
 		{
-			if ( ! @is_file($filename) OR ($filesize = @filesize($filename)) === FALSE)
+			if ( ! @is_file((string) $filename) OR ($filesize = @filesize((string) $filename)) === FALSE)
 			{
 				return;
 			}
 
 			$filepath = $filename;
-			$filename = explode('/', str_replace(DIRECTORY_SEPARATOR, '/', $filename));
+			$filename = explode('/', str_replace(DIRECTORY_SEPARATOR, '/', (string) $filename));
 			$filename = end($filename);
 		}
 		else
@@ -87,7 +87,7 @@ if ( ! function_exists('force_download'))
 		// Set the default MIME type to send
 		$mime = 'application/octet-stream';
 
-		$x = explode('.', $filename);
+		$x = explode('.', (string) $filename);
 		$extension = end($x);
 
 		if ($set_mime === TRUE)
@@ -122,7 +122,7 @@ if ( ! function_exists('force_download'))
 			$filename = implode('.', $x);
 		}
 
-		if ($data === NULL && ($fp = @fopen($filepath, 'rb')) === FALSE)
+		if ($data === NULL && ($fp = @fopen((string) $filepath, 'rb')) === FALSE)
 		{
 			return;
 		}

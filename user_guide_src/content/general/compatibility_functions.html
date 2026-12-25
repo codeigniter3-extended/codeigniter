@@ -283,6 +283,11 @@ supported by iconv and in a format that it recognizes.</p>
 <p class="last">For you own dependency check on the actual mbstring
 extension, use the <code class="docutils literal"><span class="pre">MB_ENABLED</span></code> constant.</p>
 </div>
+<p>The compatibility fallbacks for <code class="docutils literal"><span class="pre">mb_strlen()</span></code>,
+<code class="docutils literal"><span class="pre">mb_strpos()</span></code>, and
+<code class="docutils literal"><span class="pre">mb_substr()</span></code> cast <code class="docutils literal"><span class="pre">NULL</span></code>
+and non-string arguments to strings before calling iconv or byte-string functions, so a
+<code class="docutils literal"><span class="pre">NULL</span></code> string is treated as an empty string.</p>
 </div>
 <div class="section" id="id4">
 <h3><a class="toc-backref" href="#id16">Function reference</a><a class="headerlink" href="#id4" title="Permalink to this headline">¶</a></h3>

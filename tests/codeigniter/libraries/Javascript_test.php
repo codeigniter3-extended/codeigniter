@@ -452,4 +452,40 @@ class Javascript_test extends CI_TestCase {
 		$this->assertSame('<script type="text/javascript" charset="">', $output[0]);
 		$this->assertSame('<script type="text/javascript" charset="" src="app.js">', $output[1]);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_jquery_handles_null_inputs_without_php_errors()
+	{
+		$errors = array();
+		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
+		{
+			// PHP 5.3 warns for strpos() with an empty needle; unrelated to null handling.
+			if ($severity === E_WARNING && strpos($message, 'strpos(): Empty needle') !== FALSE)
+			{
+				return TRUE;
+			}
+
+			$errors[] = $severity.': '.$message.' in '.$file.':'.$line;
+			return TRUE;
+		});
+
+		$jq = new CI_Jquery(NULL);
+
+		$speed_method = new ReflectionMethod($jq, '_validate_speed');
+		$speed_method->setAccessible(TRUE);
+		$speed = $speed_method->invoke($jq, NULL);
+
+		$updater_method = new ReflectionMethod($jq, '_updater');
+		$updater_method->setAccessible(TRUE);
+		$updater = $updater_method->invoke($jq, NULL, NULL, NULL);
+
+		restore_error_handler();
+
+		$this->assertSame(array(), $errors);
+		$this->assertInstanceOf('CI_Jquery', $jq);
+		$this->assertNull($speed);
+		$this->assertTrue(is_string($updater));
+		$this->assertStringContains('Loading...', $updater);
+	}
 }

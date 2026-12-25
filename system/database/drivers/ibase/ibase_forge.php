@@ -120,7 +120,7 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 		}
 		elseif ( ! empty($this->db->data_cache['db_names']))
 		{
-			$key = array_search(strtolower($this->db->database), array_map('strtolower', $this->db->data_cache['db_names']), TRUE);
+			$key = array_search(strtolower((string) $this->db->database), array_map('strtolower', array_map('strval', $this->db->data_cache['db_names'])), TRUE);
 			if ($key !== FALSE)
 			{
 				unset($this->db->data_cache['db_names'][$key]);

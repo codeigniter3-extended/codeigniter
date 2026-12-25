@@ -11,6 +11,7 @@ if ( ! defined('OCI_COMMIT_ON_SUCCESS'))
 }
 
 require_once SYSTEM_PATH.'database/drivers/pdo/pdo_driver.php';
+require_once SYSTEM_PATH.'database/drivers/mysqli/mysqli_driver.php';
 require_once SYSTEM_PATH.'database/drivers/cubrid/cubrid_driver.php';
 require_once SYSTEM_PATH.'database/drivers/mssql/mssql_driver.php';
 require_once SYSTEM_PATH.'database/drivers/oci8/oci8_driver.php';
@@ -36,6 +37,32 @@ if ( ! function_exists('cubrid_connect'))
 else
 {
 	$GLOBALS['db_null_test_cubrid_stub'] = FALSE;
+}
+
+class DB_null_test_Mysqli_Conn {
+
+	public $selected;
+	public $charset;
+
+	public function select_db($database)
+	{
+		$this->selected = $database;
+		return TRUE;
+	}
+
+	public function set_charset($charset)
+	{
+		$this->charset = $charset;
+		return TRUE;
+	}
+}
+
+class DB_null_test_Mysqli_Driver extends CI_DB_mysqli_driver {
+
+	public function set_db_charset($charset)
+	{
+		return $this->_db_set_charset($charset);
+	}
 }
 
 class DB_null_test_Result {
@@ -666,5 +693,82 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 		$this->assertSame(array(), $results[1]);
 		$this->assertCount(1, $results[2]);
 		$this->assertStringContains("UPPER(TABLE_NAME) = ''", $results[2][0]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysqli_null_database_and_charset_no_deprecation()
+	{
+		if ( ! extension_loaded('mysqli'))
+		{
+			$this->markTestSkipped('The mysqli extension is not available.');
+		}
+
+		$results = $this->ci_call_without_php_errors(function ()
+		{
+			$driver = new DB_null_test_Mysqli_Driver(array(
+				'dbdriver' => 'mysqli',
+				'hostname' => NULL,
+				'database' => NULL,
+				'username' => NULL,
+				'password' => NULL,
+				'db_debug' => FALSE
+			));
+			$conn = new DB_null_test_Mysqli_Conn();
+			$driver->conn_id = $conn;
+
+			return array(
+				$driver->db_select(),
+				$conn->selected,
+				$driver->set_db_charset(NULL),
+				$conn->charset
+			);
+		});
+
+		$this->assertTrue($results[0]);
+		$this->assertSame('', $results[1]);
+		$this->assertTrue($results[2]);
+		$this->assertSame('', $results[3]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysqli_null_hostname_no_deprecation()
+	{
+		if ( ! extension_loaded('mysqli'))
+		{
+			$this->markTestSkipped('The mysqli extension is not available.');
+		}
+
+		$driver = new DB_null_test_Mysqli_Driver(array(
+			'dbdriver' => 'mysqli',
+			'hostname' => NULL,
+			'database' => NULL,
+			'username' => NULL,
+			'password' => NULL,
+			'port' => 1,
+			'db_debug' => FALSE
+		));
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			if ($severity === E_DEPRECATED OR stripos($message, 'Passing null to parameter') !== FALSE)
+			{
+				$errors[] = $severity.': '.$message;
+			}
+			return TRUE;
+		});
+
+		$result = $driver->db_connect();
+		restore_error_handler();
+
+		if (is_object($result))
+		{
+			$result->close();
+		}
+
+		$this->assertSame(array(), $errors);
+		$this->assertTrue($result === FALSE OR is_object($result));
 	}
 }

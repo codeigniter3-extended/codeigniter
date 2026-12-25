@@ -60,4 +60,35 @@ class Directory_helper_test extends CI_TestCase {
 		$this->assertFalse(directory_map('/path/that/does/not/exist'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_directory_map_handles_null_source_without_php_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+\$errors = array();
+set_error_handler(function (\$severity, \$message) use (&\$errors)
+{
+	\$errors[] = \$severity.': '.\$message;
+	return TRUE;
+});
+require BASEPATH.'helpers/directory_helper.php';
+\$result = directory_map(NULL);
+echo json_encode(array('result' => \$result, 'errors' => \$errors));
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertFalse($data['result']);
+		$this->assertSame(array(), $data['errors']);
+	}
+
 }

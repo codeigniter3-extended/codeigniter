@@ -376,6 +376,37 @@ class DB_utility_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_backup_null_params_and_null_tables_no_type_error()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+
+		$results = $this->ci_call_without_php_errors(function () use ($utility)
+		{
+			$null_result = $utility->backup(NULL);
+			$null_params = $utility->last_params;
+			$table_result = $utility->backup(array('tables' => NULL, 'format' => 'txt'));
+			$table_params = $utility->last_params;
+			return array($null_result, $null_params, $table_result, $table_params);
+		});
+
+		if (function_exists('gzencode'))
+		{
+			$this->assertSame(gzencode('backup-body'), $results[0]);
+			$this->assertSame('gzip', $results[1]['format']);
+		}
+		else
+		{
+			$this->assertSame('backup-body', $results[0]);
+			$this->assertSame('txt', $results[1]['format']);
+		}
+		$this->assertTrue(in_array('job', $results[1]['tables'], TRUE));
+		$this->assertSame('backup-body', $results[2]);
+		$this->assertSame('txt', $results[3]['format']);
+		$this->assertTrue(in_array('job', $results[3]['tables'], TRUE));
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_backup_uses_list_tables_when_no_tables_given()
 	{
 		$utility = new DB_utility_test_BackupUtility($this->db);

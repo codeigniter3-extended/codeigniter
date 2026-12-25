@@ -57,6 +57,10 @@ and set:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;encryption_key&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;YOUR KEY&quot;</span><span class="p">;</span>
 </pre></div>
 </div>
+<p>Key, hash, encoded string, and legacy-encoding inputs are cast to strings before string, regular
+expression, and hash operations, so <code class="docutils literal"><span class="pre">NULL</span></code> is treated as an
+empty string. <code class="docutils literal"><span class="pre">set_key(NULL)</span></code> stores an empty key and
+<code class="docutils literal"><span class="pre">decode(NULL)</span></code> still returns <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 </div>
 <div class="section" id="message-length">
 <h3><a class="toc-backref" href="#id3">Message Length</a><a class="headerlink" href="#message-length" title="Permalink to this headline">¶</a></h3>

@@ -294,6 +294,46 @@ prefix constraint referenced undefined <code class="docutils literal"><span clas
 <code class="docutils literal"><span class="pre">_like_escape_str</span></code> and
 <code class="docutils literal"><span class="pre">_like_escape_chr</span></code> ones, causing PHP warnings and malformed
 LIKE escape SQL. Prefix-filtered table listings now emit <code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>.</li>
+<li>Fixed a bug (CIE) - the front controller and <a class="reference internal" href="general/core_classes.html"><span class="doc">Utf8 Class</span></a>
+cast <code class="docutils literal"><span class="pre">NULL</span></code> and non-string charset configuration values and
+string inputs before <code class="docutils literal"><span class="pre">strtoupper()</span></code>, multibyte, and
+<code class="docutils literal"><span class="pre">preg_match()</span></code> calls, while preserving
+<code class="docutils literal"><span class="pre">clean_string(NULL) === NULL</span></code> and
+<code class="docutils literal"><span class="pre">is_ascii(NULL) === TRUE</span></code>.
+<a class="reference internal" href="helpers/form_helper.html"><span class="doc">Form Helper</span></a> function
+<code class="docutils literal"><span class="pre">form_open()</span></code> casts a <code class="docutils literal"><span class="pre">NULL</span></code>
+configured charset for its <code class="docutils literal"><span class="pre">accept-charset</span></code> attribute,
+the <a class="reference internal" href="general/compatibility_functions.html"><span class="doc">Multibyte String compatibility functions</span></a>
+<code class="docutils literal"><span class="pre">mb_strlen()</span></code>, <code class="docutils literal"><span class="pre">mb_strpos()</span></code>, and
+<code class="docutils literal"><span class="pre">mb_substr()</span></code> cast their arguments,
+<a class="reference internal" href="helpers/download_helper.html"><span class="doc">Download Helper</span></a> function
+<code class="docutils literal"><span class="pre">force_download()</span></code> casts nullable filenames and file paths, and
+<a class="reference internal" href="helpers/directory_helper.html"><span class="doc">Directory Helper</span></a> function
+<code class="docutils literal"><span class="pre">directory_map()</span></code> casts its source directory and returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> for <code class="docutils literal"><span class="pre">NULL</span></code>.</li>
+<li>Fixed a bug (CIE) - database <a class="reference internal" href="database/forge.html"><span class="doc">Forge</span></a>,
+<a class="reference internal" href="database/caching.html"><span class="doc">Caching</span></a>, and
+<a class="reference internal" href="database/utilities.html"><span class="doc">Utility</span></a> classes and the
+<a class="reference internal" href="database/db_driver_reference.html"><span class="doc">mysqli driver</span></a>
+normalized non-string and <code class="docutils literal"><span class="pre">NULL</span></code> table, database, charset,
+cache path, cache SQL, and backup table values to strings or empty lists before filesystem,
+regular expression, string, and SQL operations. The ‘sqlite’, ‘sqlite3’, ‘pdo_sqlite’, ‘ibase’,
+and ‘pdo_firebird’ forge drivers also cast nullable database names when updating the database-name
+cache, and the ‘mysqli’ driver safely checks an empty hostname for socket paths.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+‘database’, ‘files’, and ‘memcached’ drivers cast nullable row data, save paths, and normalized path
+values to strings before <code class="docutils literal"><span class="pre">rtrim()</span></code>,
+<code class="docutils literal"><span class="pre">base64_decode()</span></code>, <code class="docutils literal"><span class="pre">md5()</span></code>,
+regular expression, and filesystem operations, avoiding PHP 8.1+ deprecations.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/encrypt.html"><span class="doc">Encrypt Class</span></a>
+methods <code class="docutils literal"><span class="pre">get_key()</span></code>, <code class="docutils literal"><span class="pre">set_key()</span></code>,
+<code class="docutils literal"><span class="pre">decode()</span></code>, <code class="docutils literal"><span class="pre">encode_from_legacy()</span></code>,
+<code class="docutils literal"><span class="pre">hash()</span></code>, and its string-length and substring helpers cast
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string values to strings, and the
+<a class="reference internal" href="libraries/javascript.html"><span class="doc">jQuery JavaScript driver</span></a>
+ignores non-array constructor parameters, defaults <code class="docutils literal"><span class="pre">autoload</span></code> to
+<code class="docutils literal"><span class="pre">FALSE</span></code>, and casts nullable controller, options, and speed values before
+string and regular expression operations.</li>
 </ul>
 </div>
 </div>

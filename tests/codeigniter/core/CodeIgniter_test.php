@@ -30,6 +30,43 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_null_charset_configuration_does_not_emit_php_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('ENVIRONMENT', 'testing');
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('VIEWPATH', APPPATH.'views/');
+define('SELF', 'index.php');
+define('FCPATH', {$project_base});
+define('SYSDIR', 'system');
+function config_item(\$item) { return NULL; }
+\$errors = array();
+set_error_handler(function (\$severity, \$message) use (&\$errors)
+{
+	\$errors[] = \$severity.': '.\$message;
+	return TRUE;
+});
+register_shutdown_function(function () use (&\$errors)
+{
+	echo "\nERRORS=".json_encode(\$errors);
+});
+require_once BASEPATH.'core/CodeIgniter.php';
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['output']);
+		$this->assertStringContains('ERRORS=[]', $response['output']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_version_is_3116_dev()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

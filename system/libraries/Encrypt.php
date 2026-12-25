@@ -123,13 +123,13 @@ class CI_Encrypt {
 
 			$key = config_item('encryption_key');
 
-			if ( ! self::strlen($key))
+			if ( ! self::strlen((string) $key))
 			{
 				show_error('In order to use the encryption class requires that you set an encryption key in your config file.');
 			}
 		}
 
-		return md5($key);
+		return md5((string) $key);
 	}
 
 	// --------------------------------------------------------------------
@@ -142,7 +142,7 @@ class CI_Encrypt {
 	 */
 	public function set_key($key = '')
 	{
-		$this->encryption_key = $key;
+		$this->encryption_key = (string) $key;
 		return $this;
 	}
 
@@ -181,12 +181,12 @@ class CI_Encrypt {
 	 */
 	public function decode($string, $key = '')
 	{
-		if (preg_match('/[^a-zA-Z0-9\/\+=]/', $string) OR base64_encode(base64_decode($string)) !== $string)
+		if (preg_match('/[^a-zA-Z0-9\/\+=]/', (string) $string) OR base64_encode(base64_decode((string) $string)) !== $string)
 		{
 			return FALSE;
 		}
 
-		return $this->mcrypt_decode(base64_decode($string), $this->get_key($key));
+		return $this->mcrypt_decode(base64_decode((string) $string), $this->get_key($key));
 	}
 
 	// --------------------------------------------------------------------
@@ -208,7 +208,7 @@ class CI_Encrypt {
 	 */
 	public function encode_from_legacy($string, $legacy_mode = MCRYPT_MODE_ECB, $key = '')
 	{
-		if (preg_match('/[^a-zA-Z0-9\/\+=]/', $string))
+		if (preg_match('/[^a-zA-Z0-9\/\+=]/', (string) $string))
 		{
 			return FALSE;
 		}
@@ -220,7 +220,7 @@ class CI_Encrypt {
 		$this->set_mode($legacy_mode);
 
 		$key = $this->get_key($key);
-		$dec = base64_decode($string);
+		$dec = base64_decode((string) $string);
 		if (($dec = $this->mcrypt_decode($dec, $key)) === FALSE)
 		{
 			$this->set_mode($current_mode);
@@ -477,7 +477,7 @@ class CI_Encrypt {
 	 */
 	public function hash($str)
 	{
-		return hash($this->_hash_type, $str);
+		return hash($this->_hash_type, (string) $str);
 	}
 
 	// --------------------------------------------------------------------
@@ -490,6 +490,8 @@ class CI_Encrypt {
 	 */
 	protected static function strlen($str)
 	{
+		$str = (string) $str;
+
 		return defined('MB_OVERLOAD_STRING')
 			? mb_strlen($str, '8bit')
 			: strlen($str);
@@ -507,6 +509,8 @@ class CI_Encrypt {
 	 */
 	protected static function substr($str, $start, $length = NULL)
 	{
+		$str = (string) $str;
+
 		if (defined('MB_OVERLOAD_STRING'))
 		{
 			// mb_substr($str, $start, null, '8bit') returns an empty

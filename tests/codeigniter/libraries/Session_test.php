@@ -1174,4 +1174,184 @@ PHP
 		$this->assertTrue($data['release_one']);
 		$this->assertFalse($data['release_lock_one']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_database_driver_read_handles_null_data_no_deprecation()
+	{
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function log_message($level, $message) { return TRUE; }
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_database_driver.php';
+class Session_database_null_test_DB {
+	public $row;
+	public function __construct($row) { $this->row = $row; }
+	public function reset_query() {}
+	public function select($fields) { return $this; }
+	public function from($table) { return $this; }
+	public function where($field, $value) { return $this; }
+	public function get() { return $this; }
+	public function row() { return $this->row; }
+}
+class Session_database_null_test_Driver extends CI_Session_database_driver {
+	public function __construct($db, $platform)
+	{
+		$this->_db = $db;
+		$this->_platform = $platform;
+		$this->_config = array('match_ip' => FALSE, 'save_path' => 'ci_sessions');
+		$this->_lock = FALSE;
+		$this->_success = TRUE;
+		$this->_failure = FALSE;
+	}
+	protected function _get_lock($session_id) { return TRUE; }
+	public function fingerprint() { return $this->_fingerprint; }
+}
+$errors = array();
+set_error_handler(function ($severity, $message) use (&$errors)
+{
+	$errors[] = $severity.': '.$message;
+	return TRUE;
+});
+$out = array();
+foreach (array('mysql', 'postgre') as $platform)
+{
+	$db = new Session_database_null_test_DB((object) array('data' => NULL));
+	$driver = new Session_database_null_test_Driver($db, $platform);
+	$out[$platform] = array($driver->read('abc'), $driver->fingerprint());
+}
+$out['errors'] = $errors;
+echo json_encode($out);
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertNull($data['mysql'][0]);
+		$this->assertSame(md5(''), $data['mysql'][1]);
+		$this->assertSame('', $data['postgre'][0]);
+		$this->assertSame(md5(''), $data['postgre'][1]);
+		$this->assertSame(array(), $data['errors']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_files_driver_handles_null_save_path_no_deprecation()
+	{
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+function log_message($level, $message) { return TRUE; }
+function norm($value)
+{
+	if ($value === TRUE || $value === 0) { return 'success'; }
+	if ($value === FALSE || $value === -1) { return 'failure'; }
+	return 'other';
+}
+$errors = array();
+set_error_handler(function ($severity, $message) use (&$errors)
+{
+	if (strpos($message, 'mkdir()') === FALSE)
+	{
+		$errors[] = $severity.': '.$message;
+	}
+	return TRUE;
+});
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_files_driver.php';
+$params = array(
+	'save_path' => '',
+	'match_ip' => FALSE,
+	'cookie_name' => 'ci_session',
+	'_sid_regexp' => '/^[a-zA-Z0-9,-]{22,256}$/'
+);
+$driver = new CI_Session_files_driver($params);
+$method = new ReflectionMethod($driver, '_normalize_save_path');
+$method->setAccessible(TRUE);
+$normalized = $method->invoke($driver, NULL);
+$open = $driver->open(NULL, 'ci_session');
+echo json_encode(array(
+	'normalized' => $normalized,
+	'open' => norm($open),
+	'errors' => $errors
+));
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertSame('', $data['normalized']);
+		$this->assertSame('failure', $data['open']);
+		$this->assertSame(array(), $data['errors']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_memcached_driver_handles_null_save_path_no_deprecation()
+	{
+		if (extension_loaded('memcached') OR extension_loaded('memcache'))
+		{
+			$this->markTestSkipped('Memcache extension is loaded, so client calls cannot be stubbed.');
+		}
+
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+function log_message($level, $message) { return TRUE; }
+function norm($value)
+{
+	if ($value === TRUE || $value === 0) { return 'success'; }
+	if ($value === FALSE || $value === -1) { return 'failure'; }
+	return 'other';
+}
+class Memcached {
+	const OPT_BINARY_PROTOCOL = 1;
+	public function setOption($key, $value) { return TRUE; }
+	public function getServerList() { return array(); }
+	public function addServer($host, $port, $weight = 0) { return TRUE; }
+}
+$errors = array();
+set_error_handler(function ($severity, $message) use (&$errors)
+{
+	$errors[] = $severity.': '.$message;
+	return TRUE;
+});
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_memcached_driver.php';
+$params = array('save_path' => NULL, 'match_ip' => FALSE, 'cookie_name' => 'ci_session');
+$driver = new CI_Session_memcached_driver($params);
+$open = $driver->open('', 'name');
+echo json_encode(array('open' => norm($open), 'errors' => $errors));
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertSame('failure', $data['open']);
+		$this->assertSame(array(), $data['errors']);
+	}
 }

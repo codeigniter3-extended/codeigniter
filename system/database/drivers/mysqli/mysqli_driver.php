@@ -125,7 +125,7 @@ class CI_DB_mysqli_driver extends CI_DB {
 		}
 
 		// Do we have a socket path?
-		if ($this->hostname[0] === '/')
+		if (isset($this->hostname[0]) && $this->hostname[0] === '/')
 		{
 			$hostname = NULL;
 			$port = NULL;
@@ -262,6 +262,8 @@ class CI_DB_mysqli_driver extends CI_DB {
 			$database = $this->database;
 		}
 
+		$database = (string) $database;
+
 		if ($this->conn_id->select_db($database))
 		{
 			$this->database = $database;
@@ -282,7 +284,7 @@ class CI_DB_mysqli_driver extends CI_DB {
 	 */
 	protected function _db_set_charset($charset)
 	{
-		return $this->conn_id->set_charset($charset);
+		return $this->conn_id->set_charset((string) $charset);
 	}
 
 	// --------------------------------------------------------------------

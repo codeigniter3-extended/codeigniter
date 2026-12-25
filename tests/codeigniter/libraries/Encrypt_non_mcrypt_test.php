@@ -121,4 +121,49 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 		$this->assertSame($expected, $this->encrypt->xor_merge($input, 'xor-key'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_null_inputs_do_not_emit_php_errors()
+	{
+		$this->ci_set_config('encryption_key', 'configured-key');
+
+		$output = $this->ci_call_without_php_errors(function ()
+		{
+			$encrypt = new Encrypt_null_input_Encrypt();
+			$set = $encrypt->set_key(NULL);
+			$noise = $encrypt->add_cipher_noise(NULL, NULL);
+			$denoised = $encrypt->remove_cipher_noise(NULL, NULL);
+			$encrypt->set_mode('cbc');
+			$legacy = $encrypt->encode_from_legacy(NULL, 'ecb');
+
+			return array(
+				$set === $encrypt,
+				$encrypt->encryption_key,
+				$encrypt->get_key(),
+				$encrypt->hash(NULL),
+				$encrypt->decode(NULL),
+				$noise,
+				$denoised,
+				$legacy
+			);
+		});
+
+		$this->assertTrue($output[0]);
+		$this->assertSame('', $output[1]);
+		$this->assertSame(md5('configured-key'), $output[2]);
+		$this->assertSame(hash('sha1', ''), $output[3]);
+		$this->assertFalse($output[4]);
+		$this->assertSame('', $output[5]);
+		$this->assertSame('', $output[6]);
+		$this->assertFalse($output[7]);
+	}
+
+}
+
+class Encrypt_null_input_Encrypt extends Encrypt_non_mcrypt_test_Encrypt {
+
+	public function mcrypt_decode($data, $key)
+	{
+		return FALSE;
+	}
 }

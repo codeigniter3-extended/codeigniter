@@ -73,6 +73,8 @@ if ( ! function_exists('mb_strlen'))
 	 */
 	function mb_strlen($str, $encoding = NULL)
 	{
+		$str = (string) $str;
+
 		if (ICONV_ENABLED === TRUE)
 		{
 			return iconv_strlen($str, isset($encoding) ? $encoding : config_item('charset'));
@@ -102,6 +104,9 @@ if ( ! function_exists('mb_strpos'))
 	 */
 	function mb_strpos($haystack, $needle, $offset = 0, $encoding = NULL)
 	{
+		$haystack = (string) $haystack;
+		$needle = (string) $needle;
+
 		if (ICONV_ENABLED === TRUE)
 		{
 			return iconv_strpos($haystack, $needle, $offset, isset($encoding) ? $encoding : config_item('charset'));
@@ -131,6 +136,8 @@ if ( ! function_exists('mb_substr'))
 	 */
 	function mb_substr($str, $start, $length = NULL, $encoding = NULL)
 	{
+		$str = (string) $str;
+
 		if (ICONV_ENABLED === TRUE)
 		{
 			isset($encoding) OR $encoding = config_item('charset');

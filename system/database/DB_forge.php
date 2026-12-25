@@ -219,7 +219,7 @@ abstract class CI_DB_forge {
 
 		if ( ! empty($this->db->data_cache['db_names']))
 		{
-			$key = array_search(strtolower($db_name), array_map('strtolower', $this->db->data_cache['db_names']), TRUE);
+			$key = array_search(strtolower((string) $db_name), array_map('strtolower', array_map('strval', $this->db->data_cache['db_names'])), TRUE);
 			if ($key !== FALSE)
 			{
 				unset($this->db->data_cache['db_names'][$key]);

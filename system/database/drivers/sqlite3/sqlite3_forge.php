@@ -106,17 +106,18 @@ class CI_DB_sqlite3_forge extends CI_DB_forge {
 	public function drop_database($db_name)
 	{
 		// In SQLite, a database is dropped when we delete a file
-		if (file_exists($this->db->database))
+		$database = (string) $this->db->database;
+		if (file_exists($database))
 		{
 			// We need to close the pseudo-connection first
 			$this->db->close();
-			if ( ! @unlink($this->db->database))
+			if ( ! @unlink($database))
 			{
 				return $this->db->db_debug ? $this->db->display_error('db_unable_to_drop') : FALSE;
 			}
 			elseif ( ! empty($this->db->data_cache['db_names']))
 			{
-				$key = array_search(strtolower($this->db->database), array_map('strtolower', $this->db->data_cache['db_names']), TRUE);
+				$key = array_search(strtolower($database), array_map('strtolower', array_map('strval', $this->db->data_cache['db_names'])), TRUE);
 				if ($key !== FALSE)
 				{
 					unset($this->db->data_cache['db_names'][$key]);

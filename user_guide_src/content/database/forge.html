@@ -89,6 +89,9 @@ Returns TRUE/FALSE based on success or failure:</p>
 <span class="p">}</span>
 </pre></div>
 </div>
+<p>Database names and cached database-name entries are normalized to strings before SQL and cache
+operations; a <code class="docutils literal"><span class="pre">NULL</span></code> database name is matched as an empty
+string, including in the ‘sqlite’, ‘sqlite3’, ‘pdo_sqlite’, ‘ibase’, and ‘pdo_firebird’ forge drivers.</p>
 </div>
 <div class="section" id="creating-and-dropping-tables">
 <h2><a class="toc-backref" href="#id4">Creating and Dropping Tables</a><a class="headerlink" href="#creating-and-dropping-tables" title="Permalink to this headline">¶</a></h2>

@@ -14,6 +14,10 @@ next:
 <h1>Database Caching Class<a class="headerlink" href="#database-caching-class" title="Permalink to this headline">¶</a></h1>
 <p>The Database Caching Class permits you to cache your queries as text
 files for reduced database load.</p>
+<p>Cache paths and SQL statements are cast to strings before filesystem and hashing operations. A
+<code class="docutils literal"><span class="pre">NULL</span></code> cache directory or SQL value is treated as an empty
+string, and an empty cache path skips <code class="docutils literal"><span class="pre">realpath()</span></code> before
+checking whether the path is a directory.</p>
 <div class="admonition important">
 <p class="first admonition-title">Important</p>
 <p class="last">This class is initialized automatically by the database

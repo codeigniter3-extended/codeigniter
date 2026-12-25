@@ -63,7 +63,7 @@ class CI_Utf8 {
 		if (
 			defined('PREG_BAD_UTF8_ERROR')				// PCRE must support UTF-8
 			&& (ICONV_ENABLED === TRUE OR MB_ENABLED === TRUE)	// iconv or mbstring must be installed
-			&& strtoupper(config_item('charset')) === 'UTF-8'	// Application charset must be UTF-8
+			&& strtoupper((string) config_item('charset')) === 'UTF-8'	// Application charset must be UTF-8
 			)
 		{
 			define('UTF8_ENABLED', TRUE);
@@ -94,11 +94,11 @@ class CI_Utf8 {
 		{
 			if (MB_ENABLED)
 			{
-				$str = mb_convert_encoding($str, 'UTF-8', 'UTF-8');
+				$str = mb_convert_encoding((string) $str, 'UTF-8', 'UTF-8');
 			}
 			elseif (ICONV_ENABLED)
 			{
-				$str = @iconv('UTF-8', 'UTF-8//IGNORE', $str);
+				$str = @iconv('UTF-8', 'UTF-8//IGNORE', (string) $str);
 			}
 		}
 
@@ -137,11 +137,11 @@ class CI_Utf8 {
 	{
 		if (MB_ENABLED)
 		{
-			return mb_convert_encoding($str, 'UTF-8', $encoding);
+			return mb_convert_encoding((string) $str, 'UTF-8', $encoding);
 		}
 		elseif (ICONV_ENABLED)
 		{
-			return @iconv($encoding, 'UTF-8', $str);
+			return @iconv($encoding, 'UTF-8', (string) $str);
 		}
 
 		return FALSE;
@@ -159,7 +159,7 @@ class CI_Utf8 {
 	 */
 	public function is_ascii($str)
 	{
-		return (preg_match('/[^\x00-\x7F]/S', $str) === 0);
+		return (preg_match('/[^\x00-\x7F]/S', (string) $str) === 0);
 	}
 
 }

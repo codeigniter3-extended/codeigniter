@@ -186,10 +186,10 @@ class CI_Session_database_driver extends CI_Session_driver implements CI_Session
 		// PITA to work with, so we use base64-encoded data in a TEXT
 		// field instead.
 		$result = ($this->_platform === 'postgre')
-			? base64_decode(rtrim($result->data))
+			? base64_decode(rtrim((string) $result->data))
 			: $result->data;
 
-		$this->_fingerprint = md5($result);
+		$this->_fingerprint = md5((string) $result);
 		$this->_row_exists = TRUE;
 		return $result;
 	}
