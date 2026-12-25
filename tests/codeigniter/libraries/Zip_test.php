@@ -358,6 +358,24 @@ PHP;
 		$this->assertSame(1, $zip->file_num);
 		$data = $zip->get_zip();
 		$this->assertSame(0, strncmp($data, "PK\x03\x04", 4));
+
+		$zip->clear_data();
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_dir(123);
+		});
+		$this->assertSame(1, $zip->entries);
+		$this->assertSame(0, $zip->file_num);
+
+		$zip->clear_data();
+		$this->ci_call_without_php_errors(function () use ($zip)
+		{
+			$zip->add_data(123, 456);
+		});
+		$this->assertSame(1, $zip->entries);
+		$this->assertSame(1, $zip->file_num);
+		$data = $zip->get_zip();
+		$this->assertSame(0, strncmp($data, "PK\x03\x04", 4));
 	}
 
 	// --------------------------------------------------------------------

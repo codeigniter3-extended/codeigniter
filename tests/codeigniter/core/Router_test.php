@@ -656,4 +656,104 @@ PHP;
 		$this->assertSame('index', $router->method);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_query_string_individual_null_triggers_are_handled_without_php_errors()
+	{
+		$this->ci_vfs_create('Home', '<?php', NULL, 'application/controllers/admin');
+
+		$cases = array(
+			array(
+				'config' => array(
+					'enable_query_strings' => TRUE,
+					'directory_trigger' => NULL,
+					'controller_trigger' => 'c',
+					'function_trigger' => 'f',
+					'subclass_prefix' => 'MY_'
+				),
+				'get' => array('c' => 'users', 'f' => 'list'),
+				'expected' => array('', 'users', 'list', array(1 => 'users', 2 => 'list'))
+			),
+			array(
+				'config' => array(
+					'enable_query_strings' => TRUE,
+					'directory_trigger' => 'd',
+					'controller_trigger' => NULL,
+					'function_trigger' => 'f',
+					'subclass_prefix' => 'MY_'
+				),
+				'get' => array('d' => 'admin'),
+				'expected' => array('admin/', 'home', 'index', array(1 => 'home', 2 => 'index'))
+			),
+			array(
+				'config' => array(
+					'enable_query_strings' => TRUE,
+					'directory_trigger' => 'd',
+					'controller_trigger' => 'c',
+					'function_trigger' => NULL,
+					'subclass_prefix' => 'MY_'
+				),
+				'get' => array('c' => 'users'),
+				'expected' => array('', 'users', 'index', array(1 => 'users', 2 => 'index'))
+			)
+		);
+
+		$method = new ReflectionMethod('CI_Router', '_set_routing');
+		$method->setAccessible(TRUE);
+
+		foreach ($cases as $case)
+		{
+			$router = $this->_routing_router(array());
+			$config = new CI_TestConfig();
+			$config->config = $case['config'];
+			$router->config = $config;
+			$router->enable_query_strings = TRUE;
+			$router->default_controller = 'home';
+			$router->routes = array();
+			$_GET = $case['get'];
+
+			$this->ci_call_without_php_errors(function () use ($method, $router)
+			{
+				$method->invoke($router);
+			});
+
+			$this->assertSame($case['expected'][0], $router->directory);
+			$this->assertSame($case['expected'][1], $router->class);
+			$this->assertSame($case['expected'][2], $router->method);
+			$this->assertSame($case['expected'][3], $router->uri->rsegments);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_query_string_scalar_trigger_values_are_cast_to_strings()
+	{
+		$router = $this->_routing_router(array());
+		$config = new CI_TestConfig();
+		$config->config = array(
+			'enable_query_strings' => TRUE,
+			'directory_trigger' => 'd',
+			'controller_trigger' => 'c',
+			'function_trigger' => 'f',
+			'subclass_prefix' => 'MY_'
+		);
+		$router->config = $config;
+		$router->enable_query_strings = TRUE;
+		$router->default_controller = 'home';
+		$router->routes = array();
+		$_GET = array('d' => 123, 'c' => 456, 'f' => 789);
+
+		$method = new ReflectionMethod($router, '_set_routing');
+		$method->setAccessible(TRUE);
+		$this->ci_call_without_php_errors(function () use ($method, $router)
+		{
+			$method->invoke($router);
+		});
+
+		$this->assertSame('123/', $router->directory);
+		$this->assertSame('456', $router->class);
+		$this->assertSame('789', $router->method);
+		$this->assertSame(array(1 => '456', 2 => '789'), $router->uri->rsegments);
+	}
+
 }

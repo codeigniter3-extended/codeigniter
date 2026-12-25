@@ -115,7 +115,7 @@ the logging class initializes its write result before the
 <code class="docutils literal"><span class="pre">fwrite()</span></code> loop and treats a failed or zero-byte write as failure,
 <a class="reference internal" href="libraries/output.html"><span class="doc">Output Library</span></a> casts MIME types and ignores non-array values in
 <code class="docutils literal"><span class="pre">set_profiler_sections()</span></code>,
-<a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a> casts directory, controller, and function trigger config and query values,
+<a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a> casts directory, controller, and function trigger config values and query-string controller/function values,
 <a class="reference internal" href="libraries/security.html"><span class="doc">Security Library</span></a> casts
 <code class="docutils literal"><span class="pre">entity_decode()</span></code> and <code class="docutils literal"><span class="pre">strip_image_tags()</span></code> input, and the
 <a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a> returns an empty string for empty relative-directory input.</li>
@@ -135,7 +135,7 @@ expression, <code class="docutils literal"><span class="pre">mktime()</span></co
 <code class="docutils literal"><span class="pre">get_mime_by_extension()</span></code> casts its filename,
 <code class="docutils literal"><span class="pre">_parse_form_attributes()</span></code> casts a missing default name,
 <code class="docutils literal"><span class="pre">img()</span></code> and <code class="docutils literal"><span class="pre">link_tag()</span></code> cast attribute values, and
-<code class="docutils literal"><span class="pre">br()</span></code> and <code class="docutils literal"><span class="pre">nbs()</span></code> cast their repeat counts.</li>
+<code class="docutils literal"><span class="pre">br()</span></code> and <code class="docutils literal"><span class="pre">nbs()</span></code> cast their repeat counts and return an empty string for non-positive counts.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/inflector_helper.html"><span class="doc">Inflector Helper</span></a>,
 <a class="reference internal" href="helpers/number_helper.html"><span class="doc">Number Helper</span></a>,
 <a class="reference internal" href="helpers/security_helper.html"><span class="doc">Security Helper</span></a>, and
@@ -160,7 +160,7 @@ functions normalized <code class="docutils literal"><span class="pre">NULL</span
 <code class="docutils literal"><span class="pre">quotes_to_entities()</span></code>, <code class="docutils literal"><span class="pre">reduce_double_slashes()</span></code>,
 <code class="docutils literal"><span class="pre">increment_string()</span></code>, and <code class="docutils literal"><span class="pre">xml_convert()</span></code> cast their inputs,
 <code class="docutils literal"><span class="pre">reduce_multiples()</span></code> returns the string unchanged when its character is empty,
-<code class="docutils literal"><span class="pre">repeater()</span></code> casts the repeated data,
+<code class="docutils literal"><span class="pre">repeater()</span></code> casts the repeated data and repeat count, returning an empty string for non-positive counts,
 <code class="docutils literal"><span class="pre">anchor()</span></code> accepts <code class="docutils literal"><span class="pre">NULL</span></code> or array URIs,
 <code class="docutils literal"><span class="pre">anchor_popup()</span></code>, <code class="docutils literal"><span class="pre">mailto()</span></code>, <code class="docutils literal"><span class="pre">safe_mailto()</span></code>,
 <code class="docutils literal"><span class="pre">auto_link()</span></code>, <code class="docutils literal"><span class="pre">prep_url()</span></code>, <code class="docutils literal"><span class="pre">url_title()</span></code>, and
@@ -213,7 +213,8 @@ by <code class="docutils literal"><span class="pre">set_delimiters()</span></cod
 <li>Fixed a bug (CIE) - <a class="reference internal" href="general/profiling.html"><span class="doc">Profiler Library</span></a>
 now declares its ten <code class="docutils literal"><span class="pre">_compile_*</span></code> section properties explicitly so constructing
 the profiler and calling <code class="docutils literal"><span class="pre">set_sections()</span></code> no longer emit PHP 8.2 dynamic property
-deprecation warnings.</li>
+deprecation warnings. Non-array constructor and <code class="docutils literal"><span class="pre">set_sections()</span></code>
+configuration values are ignored.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/trackback.html"><span class="doc">Trackback Class</span></a>
 suppressed PHP 8.1+ warnings from non-string and <code class="docutils literal"><span class="pre">NULL</span></code> inputs across sending,
 receiving, URL extraction/validation, XML conversion, character limiting, ASCII conversion, and error recording.

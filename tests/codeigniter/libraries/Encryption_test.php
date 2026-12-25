@@ -592,18 +592,27 @@ class Encryption_test extends CI_TestCase {
 		{
 			$this->markTestSkipped('No secure random source is available.');
 		}
+	}
 
+	// --------------------------------------------------------------------
+
+	public function test_create_key_rejects_non_positive_lengths_without_php_errors()
+	{
 		$encryption = $this->encryption;
 		$invalid = $this->ci_call_without_php_errors(function () use ($encryption)
 		{
 			return array(
 				$encryption->create_key(NULL),
+				$encryption->create_key(FALSE),
+				$encryption->create_key(''),
+				$encryption->create_key('0'),
 				$encryption->create_key(0),
 				$encryption->create_key(-1),
-				$encryption->create_key('0')
+				$encryption->create_key('-16')
 			);
 		});
-		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE), $invalid);
+
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE), $invalid);
 	}
 
 }

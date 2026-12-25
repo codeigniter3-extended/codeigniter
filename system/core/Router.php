@@ -205,14 +205,16 @@ class CI_Router {
 			$_c = trim((string) $this->config->item('controller_trigger'));
 			if ( ! empty($_GET[$_c]))
 			{
-				$this->uri->filter_uri($_GET[$_c]);
-				$this->set_class($_GET[$_c]);
+				$c = (string) $_GET[$_c];
+				$this->uri->filter_uri($c);
+				$this->set_class($c);
 
 				$_f = trim((string) $this->config->item('function_trigger'));
 				if ( ! empty($_GET[$_f]))
 				{
-					$this->uri->filter_uri($_GET[$_f]);
-					$this->set_method($_GET[$_f]);
+					$f = (string) $_GET[$_f];
+					$this->uri->filter_uri($f);
+					$this->set_method($f);
 				}
 
 				$this->uri->rsegments = array(

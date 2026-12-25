@@ -409,7 +409,8 @@ if ( ! function_exists('br'))
 	 */
 	function br($count = 1)
 	{
-		return str_repeat('<br />', (int) $count);
+		$count = (int) $count;
+		return ($count > 0) ? str_repeat('<br />', $count) : '';
 	}
 }
 
@@ -426,6 +427,7 @@ if ( ! function_exists('nbs'))
 	 */
 	function nbs($num = 1)
 	{
-		return str_repeat('&nbsp;', (int) $num);
+		$num = (int) $num;
+		return ($num > 0) ? str_repeat('&nbsp;', $num) : '';
 	}
 }

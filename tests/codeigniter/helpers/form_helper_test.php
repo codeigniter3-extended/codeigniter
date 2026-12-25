@@ -724,6 +724,20 @@ EOH;
 				return _parse_form_attributes(array('id' => 'x'), array('name' => NULL));
 			})
 		);
+		$this->assertSame(
+			'name="0" id="x" ',
+			$this->ci_call_without_php_errors(function ()
+			{
+				return _parse_form_attributes(array('id' => 'x'), array('name' => 0));
+			})
+		);
+		$this->assertSame(
+			'id="x" ',
+			$this->ci_call_without_php_errors(function ()
+			{
+				return _parse_form_attributes(array('id' => 'x'), array('name' => FALSE));
+			})
+		);
 	}
 
 }

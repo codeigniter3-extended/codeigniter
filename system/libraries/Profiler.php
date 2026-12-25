@@ -169,6 +169,11 @@ class CI_Profiler {
 	 */
 	public function __construct($config = array())
 	{
+		if ( ! is_array($config))
+		{
+			$config = array();
+		}
+
 		$this->CI =& get_instance();
 		$this->CI->load->language('profiler');
 
@@ -197,6 +202,11 @@ class CI_Profiler {
 	 */
 	public function set_sections($config)
 	{
+		if ( ! is_array($config))
+		{
+			return;
+		}
+
 		if (isset($config['query_toggle_count']))
 		{
 			$this->_query_toggle_count = (int) $config['query_toggle_count'];

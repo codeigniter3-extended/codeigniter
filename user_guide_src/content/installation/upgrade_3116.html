@@ -55,7 +55,7 @@ empty, <code class="docutils literal"><span class="pre">valid_ip()</span></code>
 <a class="reference internal" href="../libraries/output.html"><span class="doc">Output Library</span></a>
 <code class="docutils literal"><span class="pre">set_profiler_sections()</span></code> ignores non-array values,
 <a class="reference internal" href="../general/routing.html"><span class="doc">Routing Class</span></a>
-casts trigger configuration and query values,
+casts trigger configuration and query-string controller and function values,
 <a class="reference internal" href="../libraries/uri.html"><span class="doc">URI Library</span></a>
 returns an empty string for an empty relative-directory path, and
 <a class="reference internal" href="../general/errors.html"><span class="doc">error handling</span></a> now labels
@@ -82,7 +82,9 @@ Notable guard behavior: <code class="docutils literal"><span class="pre">read_fi
 <code class="docutils literal"><span class="pre">camelize()</span></code> returns an empty string for empty input,
 <code class="docutils literal"><span class="pre">humanize()</span></code> ignores an empty separator, and
 <code class="docutils literal"><span class="pre">reduce_multiples()</span></code> returns the original string when its character
-argument is empty.</li>
+argument is empty. The deprecated <code class="docutils literal"><span class="pre">br()</span></code>, <code class="docutils literal"><span class="pre">nbs()</span></code>, and
+<code class="docutils literal"><span class="pre">repeater()</span></code> helpers return an empty string for non-positive repeat counts,
+with <code class="docutils literal"><span class="pre">repeater()</span></code> casting its count to an integer.</li>
 <li><a class="reference internal" href="../libraries/caching.html"><span class="doc">File caching</span></a>
 falls back to <em>application/cache/</em> when <code class="docutils literal"><span class="pre">cache_path</span></code> is
 <code class="docutils literal"><span class="pre">NULL</span></code> or empty, and rejects empty cache IDs.
@@ -112,7 +114,8 @@ to <code class="docutils literal"><span class="pre">read_dir()</span></code> or 
 <code class="docutils literal"><span class="pre">FALSE</span></code>.</li>
 <li>The <a class="reference internal" href="../general/profiling.html"><span class="doc">Profiler Library</span></a>
 now declares all ten <code class="docutils literal"><span class="pre">_compile_*</span></code> section properties
-explicitly instead of creating them dynamically at runtime.</li>
+explicitly instead of creating them dynamically at runtime. Non-array
+constructor and <code class="docutils literal"><span class="pre">set_sections()</span></code> configuration values are ignored.</li>
 </ul>
 </div>
 </div>

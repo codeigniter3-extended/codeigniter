@@ -346,6 +346,29 @@ class Cache_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_file_driver_casts_numeric_ids()
+	{
+		$this->ci_set_config('cache_path', $this->cache_dir);
+
+		$driver = new CI_Cache_file();
+		$result = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return array(
+				$driver->save(123, 'numeric'),
+				$driver->get(123),
+				is_array($driver->get_metadata(123)),
+				$driver->delete(123),
+				$driver->get(123),
+				$driver->get_metadata(123),
+				$driver->delete(123)
+			);
+		});
+
+		$this->assertSame(array(TRUE, 'numeric', TRUE, TRUE, FALSE, FALSE, FALSE), $result);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_apc_driver_support_detection()
 	{
 		$driver = new CI_Cache_apc();

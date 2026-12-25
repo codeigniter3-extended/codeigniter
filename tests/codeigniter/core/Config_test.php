@@ -313,4 +313,114 @@ class Config_test extends CI_TestCase {
 		}
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_base_url_script_path_combinations()
+	{
+		$old_config = $this->config->config;
+		$old_server_addr = array_key_exists('SERVER_ADDR', $_SERVER) ? $_SERVER['SERVER_ADDR'] : NULL;
+		$had_server_addr = array_key_exists('SERVER_ADDR', $_SERVER);
+		$had_script_name = array_key_exists('SCRIPT_NAME', $_SERVER);
+		$had_script_filename = array_key_exists('SCRIPT_FILENAME', $_SERVER);
+		$old_script_name = $had_script_name ? $_SERVER['SCRIPT_NAME'] : NULL;
+		$old_script_filename = $had_script_filename ? $_SERVER['SCRIPT_FILENAME'] : NULL;
+
+		$this->ci_set_config('base_url', '');
+		$_SERVER['SERVER_ADDR'] = '127.0.0.1';
+
+		$cls =& $this->ci_core_class('cfg');
+		$cases = array(
+			array(
+				'script_name' => '/path/base_test.php',
+				'script_filename' => '/foo/bar/path/base_test.php',
+				'expected' => 'http://127.0.0.1/path/'
+			),
+			array(
+				'script_name' => '/base_test.php',
+				'script_filename' => '/foo/bar/base_test.php',
+				'expected' => 'http://127.0.0.1/'
+			),
+			array(
+				'script_name' => '/path/base_test.php',
+				'script_filename' => '',
+				'expected' => 'http://127.0.0.1/'
+			),
+			array(
+				'script_name' => '',
+				'script_filename' => '/foo/bar/index.php',
+				'expected' => 'http://127.0.0.1/'
+			),
+			array(
+				'script_name' => '/path/base_test.php',
+				'script_filename' => '/foo/bar/other.php',
+				'expected' => 'http://127.0.0.1/'
+			),
+			array(
+				'script_name' => '/sub/index.php',
+				'script_filename' => '/var/www/sub/index.php',
+				'expected' => 'http://127.0.0.1/sub/'
+			)
+		);
+
+		foreach ($cases as $case)
+		{
+			$_SERVER['SCRIPT_NAME'] = $case['script_name'];
+			$_SERVER['SCRIPT_FILENAME'] = $case['script_filename'];
+			$config = $this->ci_call_without_php_errors(function () use ($cls)
+			{
+				return new $cls;
+			});
+
+			$this->assertSame(
+				$case['expected'],
+				$config->base_url(),
+				$case['script_name'].' | '.$case['script_filename']
+			);
+		}
+
+		// Only SCRIPT_NAME is present.
+		unset($_SERVER['SCRIPT_FILENAME']);
+		$_SERVER['SCRIPT_NAME'] = '/path/base_test.php';
+		$config = $this->ci_call_without_php_errors(function () use ($cls)
+		{
+			return new $cls;
+		});
+		$this->assertSame('http://127.0.0.1/', $config->base_url());
+
+		// Only SCRIPT_FILENAME is present.
+		unset($_SERVER['SCRIPT_NAME']);
+		$_SERVER['SCRIPT_FILENAME'] = '/foo/bar/index.php';
+		$config = $this->ci_call_without_php_errors(function () use ($cls)
+		{
+			return new $cls;
+		});
+		$this->assertSame('http://127.0.0.1/', $config->base_url());
+
+		$config->config = $old_config;
+		if ($had_server_addr)
+		{
+			$_SERVER['SERVER_ADDR'] = $old_server_addr;
+		}
+		else
+		{
+			unset($_SERVER['SERVER_ADDR']);
+		}
+		if ($had_script_name)
+		{
+			$_SERVER['SCRIPT_NAME'] = $old_script_name;
+		}
+		else
+		{
+			unset($_SERVER['SCRIPT_NAME']);
+		}
+		if ($had_script_filename)
+		{
+			$_SERVER['SCRIPT_FILENAME'] = $old_script_filename;
+		}
+		else
+		{
+			unset($_SERVER['SCRIPT_FILENAME']);
+		}
+	}
+
 }

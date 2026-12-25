@@ -326,4 +326,55 @@ PHP;
 		$this->assertSame('', $nbs_null);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_br_nbs_and_link_helpers_with_scalar_and_non_positive_inputs()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'br_zero' => br(0),
+				'br_negative' => br(-1),
+				'br_string' => br('3'),
+				'br_float' => br(2.9),
+				'nbs_zero' => nbs(0),
+				'nbs_negative' => nbs(-2),
+				'nbs_string' => nbs('2'),
+				'nbs_float' => nbs(1.8),
+				'img_attributes' => img(array(
+					'src' => 'http://example.com/a.png',
+					'title' => 0,
+					'width' => NULL
+				)),
+				'link_attributes' => link_tag(array(
+					'href' => 'http://example.com/a.css',
+					'media' => 0,
+					'title' => NULL
+				)),
+				'link_scalar' => link_tag(123)
+			);
+		});
+
+		$this->assertSame('', $result['br_zero']);
+		$this->assertSame('', $result['br_negative']);
+		$this->assertSame('<br /><br /><br />', $result['br_string']);
+		$this->assertSame('<br /><br />', $result['br_float']);
+		$this->assertSame('', $result['nbs_zero']);
+		$this->assertSame('', $result['nbs_negative']);
+		$this->assertSame('&nbsp;&nbsp;', $result['nbs_string']);
+		$this->assertSame('&nbsp;', $result['nbs_float']);
+		$this->assertSame(
+			'<img src="http://example.com/a.png" title="0" width="" alt="" />',
+			$result['img_attributes']
+		);
+		$this->assertSame(
+			'<link href="http://example.com/a.css" media="0" title="" />'."\n",
+			$result['link_attributes']
+		);
+		$this->assertSame(
+			'<link href="http://localhost/123" rel="stylesheet" type="text/css" />'."\n",
+			$result['link_scalar']
+		);
+	}
+
 }

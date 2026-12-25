@@ -310,6 +310,7 @@ if ( ! function_exists('repeater'))
 	 */
 	function repeater($data, $num = 1)
 	{
+		$num = (int) $num;
 		return ($num > 0) ? str_repeat((string) $data, $num) : '';
 	}
 }

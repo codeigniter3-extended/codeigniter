@@ -506,4 +506,52 @@ class Calendar_test extends CI_TestCase {
 		$this->assertSame(array('month' => 12, 'year' => 2011), $result['adjust_null']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_generate_with_non_array_data_and_adjust_date_boundaries()
+	{
+		$calendar = $this->calendar;
+		$calendar->template = $this->_simple_template();
+
+		$result = $this->ci_call_without_php_errors(function () use ($calendar)
+		{
+			$empty = $calendar->generate(2011, 9);
+			$short_names = $calendar->get_month_name('12');
+			$calendar->month_type = 'short';
+			$short_december = $calendar->get_month_name('12');
+			$calendar->month_type = 'long';
+
+			return array(
+				'empty' => $empty,
+				'null_data' => $calendar->generate(2011, 9, NULL),
+				'int_data' => $calendar->generate(2011, 9, 123),
+				'false_data' => $calendar->generate(2011, 9, FALSE),
+				'adjust_zero' => $calendar->adjust_date(0, 2012),
+				'adjust_negative' => $calendar->adjust_date(-1, 2012),
+				'adjust_negative_year' => $calendar->adjust_date(-12, 2012),
+				'adjust_twentyfive' => $calendar->adjust_date(25, 2012),
+				'adjust_string_zero' => $calendar->adjust_date('0', 2012),
+				'adjust_string_thirteen' => $calendar->adjust_date('13', '2012'),
+				'month_zero' => $calendar->get_month_name(0),
+				'month_string_zero' => $calendar->get_month_name('0'),
+				'month_december' => $short_names,
+				'month_short_december' => $short_december
+			);
+		});
+
+		$this->assertSame($result['empty'], $result['null_data']);
+		$this->assertSame($result['empty'], $result['int_data']);
+		$this->assertSame($result['empty'], $result['false_data']);
+		$this->assertSame(array('month' => 12, 'year' => 2011), $result['adjust_zero']);
+		$this->assertSame(array('month' => 11, 'year' => 2011), $result['adjust_negative']);
+		$this->assertSame(array('month' => 12, 'year' => 2010), $result['adjust_negative_year']);
+		$this->assertSame(array('month' => '01', 'year' => 2014), $result['adjust_twentyfive']);
+		$this->assertSame(array('month' => 12, 'year' => 2011), $result['adjust_string_zero']);
+		$this->assertSame(array('month' => '01', 'year' => 2013), $result['adjust_string_thirteen']);
+		$this->assertSame('', $result['month_zero']);
+		$this->assertSame('', $result['month_string_zero']);
+		$this->assertSame('December', $result['month_december']);
+		$this->assertSame('Dec', $result['month_short_december']);
+	}
+
 }

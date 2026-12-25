@@ -2464,4 +2464,73 @@ PHP;
 		$this->assertSame('', $result['charset']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_numeric_and_scalar_inputs_are_handled_without_php_errors()
+	{
+		$email = new Email_test_Email();
+		$expected_subject = $email->prep_q_encoding('123');
+		$expected_wrap = $email->word_wrap('123');
+		$expected_q = $email->prep_q_encoding('123');
+
+		$result = $this->ci_call_without_php_errors(function () use ($email)
+		{
+			$email->from(123, 456);
+			$headers = $email->get_protected('_headers');
+			$from = array($headers['From'], $headers['Return-Path']);
+
+			$email->reply_to(789, 0);
+			$headers = $email->get_protected('_headers');
+			$reply_to = $headers['Reply-To'];
+
+			$email->subject(123);
+			$headers = $email->get_protected('_headers');
+			$subject = $headers['Subject'];
+
+			$email->message(456);
+			$email->set_header('X-Int', 789);
+			$headers = $email->get_protected('_headers');
+
+			$priorities = array();
+			foreach (array('1', '5', '3', 0, 6, TRUE, 2.0, NULL) as $priority)
+			{
+				$email->set_priority($priority);
+				$priorities[] = $email->priority;
+			}
+
+			$attach = $email->attach(123);
+			$debug = $email->print_debugger();
+
+			return array(
+				'from' => $from,
+				'reply_to' => $reply_to,
+				'subject' => $subject,
+				'body' => $email->get_protected('_body'),
+				'header' => $headers['X-Int'],
+				'priorities' => $priorities,
+				'valid_int' => $email->valid_email(123),
+				'clean_int' => $email->clean_email(123),
+				'word_wrap_same' => $email->word_wrap(123) === $email->word_wrap('123'),
+				'prep_q_same' => $email->prep_q_encoding(123) === $email->prep_q_encoding('123'),
+				'attach' => $attach,
+				'debug_has_attachment' => strpos($debug, 'Missing attachment: 123') !== FALSE
+			);
+		});
+
+		$this->assertSame(array('"456" <123>', '<123>'), $result['from']);
+		$this->assertSame('"0" <789>', $result['reply_to']);
+		$this->assertSame($expected_subject, $result['subject']);
+		$this->assertSame('456', $result['body']);
+		$this->assertSame('789', $result['header']);
+		$this->assertSame(array(1, 5, 3, 3, 3, 1, 2, 3), $result['priorities']);
+		$this->assertFalse($result['valid_int']);
+		$this->assertSame('123', $result['clean_int']);
+		$this->assertTrue($result['word_wrap_same']);
+		$this->assertTrue($result['prep_q_same']);
+		$this->assertFalse($result['attach']);
+		$this->assertTrue($result['debug_has_attachment']);
+		$this->assertSame($expected_wrap, $email->word_wrap('123'));
+		$this->assertSame($expected_q, $email->prep_q_encoding('123'));
+	}
+
 }

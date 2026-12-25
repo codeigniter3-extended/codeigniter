@@ -194,6 +194,51 @@ class Profiler_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_constructor_and_set_sections_ignore_non_array_config()
+	{
+		$sections = array(
+			'benchmarks', 'get', 'memory_usage', 'post', 'uri_string',
+			'controller_info', 'queries', 'http_headers', 'session_data', 'config'
+		);
+
+		$profiler = $this->ci_call_without_php_errors(function ()
+		{
+			return new Profiler_test_Profiler(NULL);
+		});
+		$invalid = $this->ci_call_without_php_errors(function ()
+		{
+			return new Profiler_test_Profiler('invalid');
+		});
+
+		$reflection = new ReflectionClass($profiler);
+		$property = $reflection->getProperty('_query_toggle_count');
+		$property->setAccessible(TRUE);
+
+		foreach (array($profiler, $invalid) as $instance)
+		{
+			foreach ($sections as $section)
+			{
+				$this->assertTrue($instance->{'_compile_'.$section});
+			}
+			$this->assertSame(25, $property->getValue($instance));
+		}
+
+		$this->ci_call_without_php_errors(function () use ($profiler)
+		{
+			$profiler->set_sections(NULL);
+			$profiler->set_sections('invalid');
+			$profiler->set_sections(array());
+		});
+
+		foreach ($sections as $section)
+		{
+			$this->assertTrue($profiler->{'_compile_'.$section});
+		}
+		$this->assertSame(25, $property->getValue($profiler));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_compile_benchmarks()
 	{
 		$this->benchmark->marker = array(

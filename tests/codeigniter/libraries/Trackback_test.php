@@ -726,4 +726,78 @@ PHP;
 		$this->assertSame(array('Invalid Connection: '), $base->error_msg);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_malformed_trackback_urls_and_ids_are_rejected_without_php_errors()
+	{
+		$trackback = new CI_Trackback();
+		$urls = array(
+			'http://example.com/trackback/123' => '123',
+			'http://example.com/trackback/123/?foo=bar' => '123',
+			'123' => '123',
+			'0' => '0',
+			123 => '123',
+			'abc' => FALSE,
+			'abc?x=1' => FALSE,
+			'?x=1' => FALSE,
+			'/' => FALSE,
+			'///' => FALSE,
+			'http://example.com/trackback/' => FALSE,
+			'http://example.com/trackback/abc' => FALSE
+		);
+		$invalid_process = array('', 'http://', '/path/only', 'example.com/trackback/123', 123, 0);
+
+		$result = $this->ci_call_without_php_errors(function () use ($trackback, $urls, $invalid_process)
+		{
+			$ids = array();
+			foreach ($urls as $url => $expected)
+			{
+				$ids[$url] = $trackback->get_id($url);
+			}
+
+			$processed = array();
+			foreach ($invalid_process as $url)
+			{
+				$trackback->error_msg = array();
+				$processed[] = array($trackback->process($url, 456), $trackback->error_msg);
+			}
+
+			return array('ids' => $ids, 'processed' => $processed);
+		});
+
+		foreach ($urls as $url => $expected)
+		{
+			$this->assertSame($expected, $result['ids'][$url], 'URL: '.$url);
+		}
+
+		$expected_processed = array(
+			array(FALSE, array('Invalid Connection: ')),
+			array(FALSE, array('Invalid Connection: http://')),
+			array(FALSE, array('Invalid Connection: /path/only')),
+			array(FALSE, array('Invalid Connection: example.com/trackback/123')),
+			array(FALSE, array('Invalid Connection: 123')),
+			array(FALSE, array('Invalid Connection: 0'))
+		);
+		$this->assertSame($expected_processed, $result['processed']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_extract_urls_and_limit_characters_with_scalar_inputs()
+	{
+		$trackback = new CI_Trackback();
+		$result = $this->ci_call_without_php_errors(function () use ($trackback)
+		{
+			return array(
+				'extract_int' => $trackback->extract_urls(123),
+				'limit_numeric_string' => $trackback->limit_characters('one two', '1', '.'),
+				'limit_end_null' => $trackback->limit_characters('one two', 4, NULL)
+			);
+		});
+
+		$this->assertSame(array('http://123'), $result['extract_int']);
+		$this->assertSame('one.', $result['limit_numeric_string']);
+		$this->assertSame('one', $result['limit_end_null']);
+	}
+
 }

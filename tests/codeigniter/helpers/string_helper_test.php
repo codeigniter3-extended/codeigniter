@@ -269,4 +269,42 @@ class String_helper_test extends CI_TestCase {
 		$this->assertSame('', $repeater_null);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_repeater_and_scalar_string_helper_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'repeater_non_numeric' => repeater('x', 'not-a-number'),
+				'repeater_array' => repeater('x', array()),
+				'repeater_negative' => repeater('x', -5),
+				'repeater_numeric_string' => repeater(0, '3'),
+				'repeater_float' => repeater('x', 2.9),
+				'repeater_true' => repeater('x', TRUE),
+				'trim_slashes' => trim_slashes(123),
+				'strip_quotes' => strip_quotes(123),
+				'quotes_to_entities' => quotes_to_entities(123),
+				'reduce_double_slashes' => reduce_double_slashes(123),
+				'reduce_multiples' => reduce_multiples(123),
+				'increment_string' => increment_string(123),
+				'increment_separator' => increment_string('file', 123)
+			);
+		});
+
+		$this->assertSame('', $result['repeater_non_numeric']);
+		$this->assertSame('', $result['repeater_array']);
+		$this->assertSame('', $result['repeater_negative']);
+		$this->assertSame('000', $result['repeater_numeric_string']);
+		$this->assertSame('xx', $result['repeater_float']);
+		$this->assertSame('x', $result['repeater_true']);
+		$this->assertSame('123', $result['trim_slashes']);
+		$this->assertSame('123', $result['strip_quotes']);
+		$this->assertSame('123', $result['quotes_to_entities']);
+		$this->assertSame('123', $result['reduce_double_slashes']);
+		$this->assertSame('123', $result['reduce_multiples']);
+		$this->assertSame('123_1', $result['increment_string']);
+		$this->assertSame('file1231', $result['increment_separator']);
+	}
+
 }
