@@ -188,6 +188,19 @@ class DB_driver_test_Plain_Driver extends CI_DB_driver {
 	}
 }
 
+class DB_driver_test_Null_Escape_Driver extends CI_DB_driver {
+
+	public function __construct($params = array())
+	{
+		parent::__construct($params);
+	}
+
+	protected function _escape_str($str)
+	{
+		return NULL;
+	}
+}
+
 class DB_driver_test_Operator_Driver extends CI_DB_driver {
 
 	public function __construct($like_escape_str = " ESCAPE '%s' ", $like_escape_chr = '!')
@@ -1079,6 +1092,35 @@ class DB_driver_test extends CI_TestCase {
 
 		$this->assertSame(123, $escaped);
 		$this->assertSame(array(), $errors);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_null_escape_and_identifier_inputs_are_normalized()
+	{
+		$null_escape = new DB_driver_test_Null_Escape_Driver(array('dbdriver' => 'null_escape'));
+		$plain = new DB_driver_test_Base_Driver(array('dbdriver' => 'base_test'));
+		$prefixed = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'base_test',
+			'dbprefix' => 'ci_'
+		));
+
+		$results = $this->ci_call_without_php_errors(function () use ($null_escape, $plain, $prefixed)
+		{
+			return array(
+				$null_escape->escape_str('value'),
+				$null_escape->escape_str('value', TRUE),
+				$null_escape->escape_str(array('first', 'second'), TRUE),
+				$plain->protect_identifiers(NULL),
+				$plain->protect_identifiers(123),
+				$prefixed->protect_identifiers(123, TRUE)
+			);
+		});
+
+		$this->assertSame(
+			array('', '', array('', ''), '', '123', '"ci_123"'),
+			$results
+		);
 	}
 
 	// --------------------------------------------------------------------

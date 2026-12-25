@@ -570,4 +570,22 @@ class Migration_test extends CI_TestCase {
 			$this->assertSame($default_path, $this->_get_property($migration, '_migration_path'));
 		}
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_unknown_config_keys_become_dynamic_properties_without_deprecation()
+	{
+		$this->db->exists = TRUE;
+		$config = $this->_config(array(
+			'custom_option' => 'custom_value'
+		));
+
+		$migration = $this->ci_call_without_php_errors(function () use ($config)
+		{
+			return new CI_Migration($config);
+		});
+
+		$this->assertTrue(property_exists($migration, '_custom_option'));
+		$this->assertSame('custom_value', $migration->_custom_option);
+	}
 }

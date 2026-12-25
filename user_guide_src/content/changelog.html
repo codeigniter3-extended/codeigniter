@@ -269,6 +269,31 @@ normalized <code class="docutils literal"><span class="pre">NULL</span></code> a
 <code class="docutils literal"><span class="pre">FALSE</span></code> for empty paths, <code class="docutils literal"><span class="pre">read_file()</span></code> and
 <code class="docutils literal"><span class="pre">download()</span></code> cast their inputs, and <code class="docutils literal"><span class="pre">add_data()</span></code> and
 <code class="docutils literal"><span class="pre">add_dir()</span></code> safely handle <code class="docutils literal"><span class="pre">NULL</span></code> or empty entries.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/migration.html"><span class="doc">Migration Library</span></a>
+now declares <code class="docutils literal"><span class="pre">#[\AllowDynamicProperties]</span></code>, so custom
+configuration keys assigned to dynamic underscore-prefixed properties by its constructor no longer emit
+PHP 8.2 dynamic-property deprecation warnings.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a>
+methods <code class="docutils literal"><span class="pre">escape_str()</span></code>, <code class="docutils literal"><span class="pre">escape_like_str()</span></code>,
+<code class="docutils literal"><span class="pre">escape_identifiers()</span></code>, and <code class="docutils literal"><span class="pre">protect_identifiers()</span></code>
+now cast <code class="docutils literal"><span class="pre">NULL</span></code> and non-string results or inputs to strings. A native escape
+routine that returns <code class="docutils literal"><span class="pre">NULL</span></code> now yields an empty string, and
+<code class="docutils literal"><span class="pre">protect_identifiers(NULL)</span></code> returns an empty string without PHP 8.1+
+deprecations.</li>
+<li>Fixed a bug (CIE) - database driver constructors, connection methods, and metadata queries now cast
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string <code class="docutils literal"><span class="pre">dsn</span></code>,
+<code class="docutils literal"><span class="pre">hostname</span></code>, <code class="docutils literal"><span class="pre">database</span></code>,
+<code class="docutils literal"><span class="pre">username</span></code>, schema or owner, table, and
+<code class="docutils literal"><span class="pre">char_set</span></code> values to strings before regular expression, DSN, or SQL
+operations in the ‘cubrid’, ‘mssql’, ‘oci8’, ‘pdo’ (including ‘ibm’, ‘informix’, ‘oci’, ‘pgsql’,
+‘sqlsrv’, and ‘dblib’ subdrivers), ‘postgre’, ‘sqlite3’, and ‘sqlsrv’ drivers. Empty values are
+matched or passed as empty strings, and NULL metadata comparisons use <code class="docutils literal"><span class="pre">= ''</span></code>.</li>
+<li>Fixed a bug (CIE) - the ‘sqlsrv’ driver’s <code class="docutils literal"><span class="pre">_list_tables()</span></code>
+prefix constraint referenced undefined <code class="docutils literal"><span class="pre">_escape_like_str</span></code> and
+<code class="docutils literal"><span class="pre">_escape_like_chr</span></code> properties instead of the configured
+<code class="docutils literal"><span class="pre">_like_escape_str</span></code> and
+<code class="docutils literal"><span class="pre">_like_escape_chr</span></code> ones, causing PHP warnings and malformed
+LIKE escape SQL. Prefix-filtered table listings now emit <code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>.</li>
 </ul>
 </div>
 </div>

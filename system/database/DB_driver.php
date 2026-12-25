@@ -1168,7 +1168,7 @@ abstract class CI_DB_driver {
 			return $str;
 		}
 
-		$str = $this->_escape_str($str);
+		$str = (string) $this->_escape_str($str);
 
 		// escape LIKE condition wildcards
 		if ($like === TRUE)
@@ -1862,6 +1862,8 @@ abstract class CI_DB_driver {
 
 			return $escaped_array;
 		}
+
+		$item = (string) $item;
 
 		// This is basically a bug fix for queries that use MAX, MIN, etc.
 		// If a parenthesis is found we know that we do not need to

@@ -122,7 +122,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 	 */
 	public function db_connect($pooling = FALSE)
 	{
-		$charset = in_array(strtolower($this->char_set), array('utf-8', 'utf8'), TRUE)
+		$charset = in_array(strtolower((string) $this->char_set), array('utf-8', 'utf8'), TRUE)
 			? 'UTF-8' : SQLSRV_ENC_CHAR;
 
 		$connection = array(
@@ -316,7 +316,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 		if ($prefix_limit === TRUE && $this->dbprefix !== '')
 		{
 			$sql .= ' AND '.$this->escape_identifiers('name')." LIKE '".$this->escape_like_str($this->dbprefix)."%' "
-				.sprintf($this->_escape_like_str, $this->_escape_like_chr);
+				.sprintf($this->_like_escape_str, $this->_like_escape_chr);
 		}
 
 		return $sql.' ORDER BY '.$this->escape_identifiers('name');
@@ -336,7 +336,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 	{
 		return 'SELECT COLUMN_NAME
 			FROM INFORMATION_SCHEMA.Columns
-			WHERE UPPER(TABLE_NAME) = '.$this->escape(strtoupper($table));
+			WHERE UPPER(TABLE_NAME) = '.$this->escape(strtoupper((string) $table));
 	}
 
 	// --------------------------------------------------------------------
@@ -351,7 +351,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 	{
 		$sql = 'SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, COLUMN_DEFAULT
 			FROM INFORMATION_SCHEMA.Columns
-			WHERE UPPER(TABLE_NAME) = '.$this->escape(strtoupper($table));
+			WHERE UPPER(TABLE_NAME) = '.$this->escape(strtoupper((string) $table));
 
 		if (($query = $this->query($sql)) === FALSE)
 		{

@@ -64,6 +64,13 @@ will try to build it with the rest of the provided settings.</p>
 database character set), which are present in the rest of the configuration
 fields, CodeIgniter will append them.</p>
 </div>
+<p>Affected database drivers normalize <code class="docutils literal"><span class="pre">NULL</span></code> and
+non-string connection settings such as <code class="docutils literal"><span class="pre">dsn</span></code>,
+<code class="docutils literal"><span class="pre">hostname</span></code>, <code class="docutils literal"><span class="pre">database</span></code>,
+<code class="docutils literal"><span class="pre">username</span></code>, and <code class="docutils literal"><span class="pre">char_set</span></code> to
+strings before validating or using them. A <code class="docutils literal"><span class="pre">NULL</span></code> value is
+therefore treated as an empty string, and a PDO connection with an empty DSN fails
+cleanly instead of raising a PHP 8.1+ deprecation or type error.</p>
 <p>You can also specify failovers for the situation when the main connection cannot connect for some reason.
 These failovers can be specified by setting the failover for a connection like this:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$db</span><span class="p">[</span><span class="s1">&#39;default&#39;</span><span class="p">][</span><span class="s1">&#39;failover&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="k">array</span><span class="p">(</span>

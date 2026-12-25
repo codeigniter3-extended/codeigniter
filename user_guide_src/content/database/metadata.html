@@ -14,7 +14,14 @@ next:
 <h1>Database Metadata<a class="headerlink" href="#database-metadata" title="Permalink to this headline">¶</a></h1>
 <div class="section" id="table-metadata">
 <h2>Table MetaData<a class="headerlink" href="#table-metadata" title="Permalink to this headline">¶</a></h2>
-<p>These functions let you fetch table information.</p>
+<p>These functions let you fetch table information.
+Metadata methods normalize <code class="docutils literal"><span class="pre">NULL</span></code> and non-string table,
+schema, owner, and username values to strings before building their queries, so a
+<code class="docutils literal"><span class="pre">NULL</span></code> table name is matched as an empty string
+(<code class="docutils literal"><span class="pre">= ''</span></code>) without PHP 8.1+ deprecation warnings.
+When listing tables with a prefix constraint, the ‘sqlsrv’ driver also uses its
+configured LIKE escape properties so the generated query includes
+<code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>.</p>
 <div class="section" id="list-the-tables-in-your-database">
 <h3>List the Tables in Your Database<a class="headerlink" href="#list-the-tables-in-your-database" title="Permalink to this headline">¶</a></h3>
 <p><strong>$this-&gt;db-&gt;list_tables();</strong></p>

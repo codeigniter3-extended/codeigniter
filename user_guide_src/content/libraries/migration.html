@@ -120,7 +120,12 @@ to update the schema.:</p>
 </div>
 <div class="section" id="migration-preferences">
 <h2><a class="toc-backref" href="#id4">Migration Preferences</a><a class="headerlink" href="#migration-preferences" title="Permalink to this headline">¶</a></h2>
-<p>The following is a table of all the config options for migrations.</p>
+<p>The following is a table of all the config options for migrations.
+Each configuration key is assigned to the matching property with a leading
+underscore (for example, <code class="docutils literal"><span class="pre">migration_path</span></code> sets
+<code class="docutils literal"><span class="pre">_migration_path</span></code>). The class permits additional dynamic
+properties, so custom configuration keys can also be stored without PHP 8.2
+dynamic-property deprecation warnings.</p>
 <table border="1" class="docutils">
 <colgroup>
 <col width="22%" />

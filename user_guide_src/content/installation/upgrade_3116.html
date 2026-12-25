@@ -141,6 +141,22 @@ to <code class="docutils literal"><span class="pre">read_dir()</span></code> or 
 now declares all ten <code class="docutils literal"><span class="pre">_compile_*</span></code> section properties
 explicitly instead of creating them dynamically at runtime. Non-array
 constructor and <code class="docutils literal"><span class="pre">set_sections()</span></code> configuration values are ignored.</li>
+<li>Database driver constructors, connection methods, and metadata helpers cast
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string <code class="docutils literal"><span class="pre">dsn</span></code>,
+<code class="docutils literal"><span class="pre">hostname</span></code>, <code class="docutils literal"><span class="pre">database</span></code>,
+<code class="docutils literal"><span class="pre">username</span></code>, schema or owner, table, and
+<code class="docutils literal"><span class="pre">char_set</span></code> values to strings before regular expression, DSN,
+and SQL operations. A <code class="docutils literal"><span class="pre">NULL</span></code> value is treated as an
+empty string, so a PDO connection with an empty DSN fails cleanly and metadata queries compare a
+<code class="docutils literal"><span class="pre">NULL</span></code> table, owner, or username with
+<code class="docutils literal"><span class="pre">= ''</span></code>. <code class="docutils literal"><span class="pre">escape_str()</span></code>
+normalizes a <code class="docutils literal"><span class="pre">NULL</span></code> driver escape result to an empty string,
+<code class="docutils literal"><span class="pre">protect_identifiers(NULL)</span></code> returns an empty string, and the
+‘sqlsrv’ driver’s prefix-filtered table listing uses the configured LIKE escape properties and emits
+<code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>.</li>
+<li>The <a class="reference internal" href="../libraries/migration.html"><span class="doc">Migration Library</span></a>
+now permits dynamic properties so extra configuration keys passed to its constructor are stored on
+matching underscore-prefixed properties without PHP 8.2 dynamic-property deprecation warnings.</li>
 </ul>
 </div>
 </div>

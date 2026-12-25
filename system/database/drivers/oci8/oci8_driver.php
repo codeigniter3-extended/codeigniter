@@ -158,7 +158,7 @@ class CI_DB_oci8_driver extends CI_DB {
 		/* Space characters don't have any effect when actually
 		 * connecting, but can be a hassle while validating the DSN.
 		 */
-		$this->dsn = str_replace(array("\n", "\r", "\t", ' '), '', $this->dsn);
+		$this->dsn = str_replace(array("\n", "\r", "\t", ' '), '', (string) $this->dsn);
 
 		if ($this->dsn !== '')
 		{
@@ -172,7 +172,7 @@ class CI_DB_oci8_driver extends CI_DB {
 		}
 
 		// Legacy support for TNS in the hostname configuration field
-		$this->hostname = str_replace(array("\n", "\r", "\t", ' '), '', $this->hostname);
+		$this->hostname = str_replace(array("\n", "\r", "\t", ' '), '', (string) $this->hostname);
 		if (preg_match($valid_dsns['tns'], $this->hostname))
 		{
 			$this->dsn = $this->hostname;
@@ -207,7 +207,7 @@ class CI_DB_oci8_driver extends CI_DB {
 			return;
 		}
 
-		$this->database = str_replace(array("\n", "\r", "\t", ' '), '', $this->database);
+		$this->database = str_replace(array("\n", "\r", "\t", ' '), '', (string) $this->database);
 		foreach ($valid_dsns as $regexp)
 		{
 			if (preg_match($regexp, $this->database))
@@ -478,6 +478,8 @@ class CI_DB_oci8_driver extends CI_DB {
 	 */
 	protected function _list_columns($table = '')
 	{
+		$table = (string) $table;
+
 		if (strpos($table, '.') !== FALSE)
 		{
 			sscanf($table, '%[^.].%s', $owner, $table);
@@ -488,8 +490,8 @@ class CI_DB_oci8_driver extends CI_DB {
 		}
 
 		return 'SELECT COLUMN_NAME FROM ALL_TAB_COLUMNS
-			WHERE UPPER(OWNER) = '.$this->escape(strtoupper($owner)).'
-				AND UPPER(TABLE_NAME) = '.$this->escape(strtoupper($table));
+			WHERE UPPER(OWNER) = '.$this->escape(strtoupper((string) $owner)).'
+				AND UPPER(TABLE_NAME) = '.$this->escape(strtoupper((string) $table));
 	}
 
 	// --------------------------------------------------------------------
@@ -502,6 +504,8 @@ class CI_DB_oci8_driver extends CI_DB {
 	 */
 	public function field_data($table)
 	{
+		$table = (string) $table;
+
 		if (strpos($table, '.') !== FALSE)
 		{
 			sscanf($table, '%[^.].%s', $owner, $table);
@@ -513,8 +517,8 @@ class CI_DB_oci8_driver extends CI_DB {
 
 		$sql = 'SELECT COLUMN_NAME, DATA_TYPE, CHAR_LENGTH, DATA_PRECISION, DATA_LENGTH, DATA_DEFAULT, NULLABLE
 			FROM ALL_TAB_COLUMNS
-			WHERE UPPER(OWNER) = '.$this->escape(strtoupper($owner)).'
-				AND UPPER(TABLE_NAME) = '.$this->escape(strtoupper($table));
+			WHERE UPPER(OWNER) = '.$this->escape(strtoupper((string) $owner)).'
+				AND UPPER(TABLE_NAME) = '.$this->escape(strtoupper((string) $table));
 
 		if (($query = $this->query($sql)) === FALSE)
 		{

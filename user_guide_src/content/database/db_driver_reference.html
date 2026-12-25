@@ -527,7 +527,10 @@ NULLs.</p>
 </tr>
 </tbody>
 </table>
-<p>Escapes string values.</p>
+<p>Escapes string values. If a driver’s native escape routine returns
+<code class="docutils literal"><span class="pre">NULL</span></code>, it is normalized to an empty string so that
+<code class="docutils literal"><span class="pre">escape_str()</span></code> and <code class="docutils literal"><span class="pre">escape_like_str()</span></code>
+always return strings and avoid PHP 8.1+ deprecations.</p>
 <div class="admonition warning">
 <p class="first admonition-title">Warning</p>
 <p class="last">The returned strings do NOT include quotes
@@ -761,7 +764,8 @@ table was provided.</p>
 </table>
 <p>Escape SQL identifiers, such as column, table and names. When
 <code class="docutils literal"><span class="pre">$split</span></code> is FALSE, dots are treated as part of the identifier
-instead of separators.</p>
+instead of separators. <code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs are
+normalized to strings before escaping.</p>
 </dd></dl>
 
 <dl class="method">
@@ -1013,7 +1017,9 @@ column names that include the path.</p>
 we need to do a bit of work to figure this out and
 insert the table prefix (if it exists) in the proper
 position, and escape only the correct identifiers.</p>
-<p>This method is used extensively by the Query Builder class.</p>
+<p>This method is used extensively by the Query Builder class.
+<code class="docutils literal"><span class="pre">NULL</span></code> and non-string inputs are normalized to strings,
+with <code class="docutils literal"><span class="pre">NULL</span></code> becoming an empty string.</p>
 </dd></dl>
 
 </dd></dl>
