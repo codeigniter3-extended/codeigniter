@@ -429,6 +429,28 @@ PHP;
 
 	// ------------------------------------------------------------------------
 
+	public function test_scalar_censor_and_highlight_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'censor_int' => word_censor(123, array(2), 0),
+				'censor_zero_hash' => word_censor('This is bad', array('bad'), 0),
+				'censor_zero_badword' => word_censor('This is 0', array(0), 'x'),
+				'highlight_int' => highlight_phrase(123, 2),
+				'highlight_tags' => highlight_phrase(123, 2, 0, FALSE)
+			);
+		});
+
+		$this->assertSame('103', $result['censor_int']);
+		$this->assertSame('This is 0', $result['censor_zero_hash']);
+		$this->assertSame('This is x', $result['censor_zero_badword']);
+		$this->assertSame('1<mark>2</mark>3', $result['highlight_int']);
+		$this->assertSame('1023', $result['highlight_tags']);
+	}
+
+	// ------------------------------------------------------------------------
+
 	private function _remove_directory($dir)
 	{
 		if ( ! is_dir($dir))

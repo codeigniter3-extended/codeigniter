@@ -1122,4 +1122,43 @@ PHP;
 		$this->assertSame('; charset=UTF-8', $output->get_header('content-type'));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_scalar_content_type_and_profiler_sections_are_normalized()
+	{
+		$output = $this->output;
+
+		$result = $this->ci_call_without_php_errors(function () use ($output)
+		{
+			$output->set_content_type(123);
+			$output->set_profiler_sections(array(
+				'benchmarks' => FALSE,
+				'get' => 0,
+				'post' => 'enabled',
+				'queries' => NULL,
+				'query_toggle_count' => -5
+			));
+
+			$reflection = new ReflectionClass($output);
+			$mime = $reflection->getProperty('mime_type');
+			$mime->setAccessible(TRUE);
+			$sections = $reflection->getProperty('_profiler_sections');
+			$sections->setAccessible(TRUE);
+
+			return array(
+				'mime' => $mime->getValue($output),
+				'header' => $output->get_header('content-type'),
+				'sections' => $sections->getValue($output)
+			);
+		});
+
+		$this->assertSame('123', $result['mime']);
+		$this->assertSame('123; charset=UTF-8', $result['header']);
+		$this->assertFalse($result['sections']['benchmarks']);
+		$this->assertTrue($result['sections']['get']);
+		$this->assertTrue($result['sections']['post']);
+		$this->assertTrue($result['sections']['queries']);
+		$this->assertSame(-5, $result['sections']['query_toggle_count']);
+	}
+
 }

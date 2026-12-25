@@ -70,7 +70,7 @@ class CI_Benchmark {
 	 */
 	public function mark($name)
 	{
-		$this->marker[$name] = microtime(TRUE);
+		$this->marker[(string) $name] = microtime(TRUE);
 	}
 
 	// --------------------------------------------------------------------
@@ -95,6 +95,10 @@ class CI_Benchmark {
 	 */
 	public function elapsed_time($point1 = '', $point2 = '', $decimals = 4)
 	{
+		$point1 = (string) $point1;
+		$point2 = (string) $point2;
+		$decimals = (int) $decimals;
+
 		if ($point1 === '')
 		{
 			return '{elapsed_time}';

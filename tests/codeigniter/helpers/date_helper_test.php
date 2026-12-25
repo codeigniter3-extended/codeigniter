@@ -514,6 +514,37 @@ class Date_helper_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_scalar_date_helper_inputs_without_php_errors()
+	{
+		$time = $this->time;
+		$result = $this->ci_call_without_php_errors(function () use ($time)
+		{
+			return array(
+				'mdate_zero' => mdate(0, $time),
+				'mdate_false' => mdate(FALSE, $time),
+				'standard_int' => standard_date(123, $time),
+				'standard_null_format' => standard_date('DATE_RFC822', $time),
+				'mysql_int' => mysql_to_unix(20200102030405),
+				'mysql_zero' => mysql_to_unix(0),
+				'human_int' => human_to_unix(123),
+				'human_true' => human_to_unix(TRUE),
+				'human_false' => human_to_unix(FALSE)
+			);
+		});
+
+		$this->assertSame('0', $result['mdate_zero']);
+		$this->assertSame('', $result['mdate_false']);
+		$this->assertFalse($result['standard_int']);
+		$this->assertSame(date(DATE_RFC822, $time), $result['standard_null_format']);
+		$this->assertSame(mktime(3, 4, 5, 1, 2, 2020), $result['mysql_int']);
+		$this->assertTrue(is_int($result['mysql_zero']));
+		$this->assertFalse($result['human_int']);
+		$this->assertFalse($result['human_true']);
+		$this->assertFalse($result['human_false']);
+	}
+
+	// ------------------------------------------------------------------------
+
 	protected function _load_date_lang()
 	{
 		$this->ci_vfs_clone('system/language/english/date_lang.php');

@@ -84,7 +84,8 @@ Notable guard behavior: <code class="docutils literal"><span class="pre">read_fi
 <code class="docutils literal"><span class="pre">reduce_multiples()</span></code> returns the original string when its character
 argument is empty. The deprecated <code class="docutils literal"><span class="pre">br()</span></code>, <code class="docutils literal"><span class="pre">nbs()</span></code>, and
 <code class="docutils literal"><span class="pre">repeater()</span></code> helpers return an empty string for non-positive repeat counts,
-with <code class="docutils literal"><span class="pre">repeater()</span></code> casting its count to an integer.</li>
+with <code class="docutils literal"><span class="pre">repeater()</span></code> casting its count to an integer.
+<code class="docutils literal"><span class="pre">word_censor()</span></code> also inserts numeric replacement values literally.</li>
 <li><a class="reference internal" href="../libraries/caching.html"><span class="doc">File caching</span></a>
 falls back to <em>application/cache/</em> when <code class="docutils literal"><span class="pre">cache_path</span></code> is
 <code class="docutils literal"><span class="pre">NULL</span></code> or empty, and rejects empty cache IDs.
@@ -98,6 +99,16 @@ length, <a class="reference internal" href="../libraries/migration.html"><span c
 uses <em>application/migrations/</em> for a <code class="docutils literal"><span class="pre">NULL</span></code> or empty migration path, and
 <a class="reference internal" href="../libraries/ftp.html"><span class="doc">FTP Class</span></a> ignores non-array configuration
 in <code class="docutils literal"><span class="pre">initialize()</span></code> and <code class="docutils literal"><span class="pre">connect()</span></code>.</li>
+<li>The <a class="reference internal" href="../libraries/benchmark.html"><span class="doc">Benchmark Class</span></a>
+casts marker names and decimal precision,
+<a class="reference internal" href="../general/hooks.html"><span class="doc">Hooks</span></a> ignores non-scalar hook names passed to
+<code class="docutils literal"><span class="pre">call_hook()</span></code>, and the deprecated
+<a class="reference internal" href="../libraries/cart.html"><span class="doc">Cart Class</span></a> rejects non-scalar product fields and row IDs,
+ignores non-array options, and resets non-array session cart data, and the
+<a class="reference internal" href="../libraries/table.html"><span class="doc">HTML Table Class</span></a> ignores non-array configuration,
+heading, and row values. The <a class="reference internal" href="../libraries/xmlrpc.html"><span class="doc">XML-RPC Class</span></a>
+ignores non-array configuration in <code class="docutils literal"><span class="pre">initialize()</span></code> and casts the
+<code class="docutils literal"><span class="pre">server()</span></code> URL to a string.</li>
 <li>The <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>,
 <a class="reference internal" href="../libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
 <a class="reference internal" href="../libraries/javascript.html"><span class="doc">JavaScript Class</span></a>,

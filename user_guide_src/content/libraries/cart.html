@@ -106,7 +106,10 @@ the product. These must be passed via an array.</li>
 <p>In addition to the five indexes above, there are two reserved words:
 rowid and subtotal. These are used internally by the Cart class, so
 please do NOT use those words as index names when inserting data into
-the cart.</p>
+the cart. Non-array options are treated as having no options, and
+non-scalar row IDs or product fields are rejected.</p>
+<p>If the cart data stored in the session is not an array, the Cart class
+starts with an empty cart instead of raising an error.</p>
 <p>Your array may contain additional data. Anything you include in your
 array will be stored in the session. However, it is best to standardize
 your data among all your products in order to make displaying the

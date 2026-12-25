@@ -112,6 +112,20 @@ class Hooks_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_call_hook_rejects_non_scalar_names()
+	{
+		$hooks = new CI_Hooks();
+		$hooks->enabled = TRUE;
+		$hooks->hooks = array('pre_system' => array());
+
+		$this->assertFalse($hooks->call_hook(array('pre_system')));
+		$this->assertFalse($hooks->call_hook(new stdClass()));
+		$this->assertFalse($hooks->call_hook(NULL));
+		$this->assertFalse($hooks->call_hook(123));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_call_hook_closures_and_multiple_hooks()
 	{
 		$hooks = new CI_Hooks();

@@ -223,4 +223,34 @@ class Inflector_helper_test extends CI_TestCase {
 		$this->assertTrue($countable_null);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_scalar_inflector_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'camel_int' => camelize(123),
+				'camel_true' => camelize(TRUE),
+				'underscore_int' => underscore(123),
+				'underscore_false' => underscore(FALSE),
+				'human_int' => humanize(123, 0),
+				'human_zero_separator' => humanize('hello_world', 0),
+				'human_false_separator' => humanize('hello_world', FALSE),
+				'countable_zero' => word_is_countable(0),
+				'countable_int' => word_is_countable(123)
+			);
+		});
+
+		$this->assertSame('123', $result['camel_int']);
+		$this->assertSame('1', $result['camel_true']);
+		$this->assertSame('123', $result['underscore_int']);
+		$this->assertSame('', $result['underscore_false']);
+		$this->assertSame('123', $result['human_int']);
+		$this->assertSame('Hello_world', $result['human_zero_separator']);
+		$this->assertSame('Hello_world', $result['human_false_separator']);
+		$this->assertTrue($result['countable_zero']);
+		$this->assertTrue($result['countable_int']);
+	}
+
 }

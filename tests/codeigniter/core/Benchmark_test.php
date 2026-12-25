@@ -61,6 +61,31 @@ class Benchmark_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_mark_and_elapsed_time_cast_scalar_arguments()
+	{
+		$this->benchmark->mark(123);
+		$this->assertArrayHasKey('123', $this->benchmark->marker);
+
+		$this->benchmark->mark(NULL);
+		$this->assertArrayHasKey('', $this->benchmark->marker);
+
+		$this->benchmark->marker['123'] = 10.0;
+		$this->benchmark->marker['456'] = 10.5;
+
+		$this->assertSame('0.5000', $this->benchmark->elapsed_time(123, 456));
+		$this->assertSame('0.50', $this->benchmark->elapsed_time(123, 456, '2'));
+		$this->assertSame('{elapsed_time}', $this->benchmark->elapsed_time(NULL));
+		$this->assertSame('', $this->benchmark->elapsed_time('missing'));
+		$this->assertArrayNotHasKey('missing', $this->benchmark->marker);
+
+		$this->benchmark->mark('start');
+		$this->benchmark->marker['start'] = 1.0;
+		$this->benchmark->elapsed_time('start', NULL, NULL);
+		$this->assertArrayHasKey('', $this->benchmark->marker);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_memory_usage()
 	{
 		$this->assertEquals('{memory_usage}', $this->benchmark->memory_usage());

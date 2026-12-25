@@ -859,6 +859,34 @@ PHP;
 		$this->assertSame('', $decoded);
 		$this->assertSame('', $stripped);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_entity_decode_and_strip_image_tags_handle_scalars()
+	{
+		$security = $this->security;
+
+		$result = $this->ci_call_without_php_errors(function () use ($security)
+		{
+			return array(
+				'entity_int' => $security->entity_decode(123),
+				'entity_zero' => $security->entity_decode(0),
+				'entity_false' => $security->entity_decode(FALSE),
+				'strip_int' => $security->strip_image_tags(123),
+				'strip_false' => $security->strip_image_tags(FALSE),
+				'strip_true' => $security->strip_image_tags(TRUE),
+				'strip_img' => $security->strip_image_tags('<img src="image.png" alt="x">')
+			);
+		});
+
+		$this->assertSame('123', $result['entity_int']);
+		$this->assertSame('0', $result['entity_zero']);
+		$this->assertSame('', $result['entity_false']);
+		$this->assertSame('123', $result['strip_int']);
+		$this->assertSame('', $result['strip_false']);
+		$this->assertSame('1', $result['strip_true']);
+		$this->assertSame('image.png', $result['strip_img']);
+	}
 }
 
 class Security_test_Fallback_Security extends CI_Security {

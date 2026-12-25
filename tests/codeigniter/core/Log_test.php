@@ -266,4 +266,81 @@ class Log_test extends CI_TestCase {
 		$this->assertSame(array(), $errors);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_write_log_returns_false_when_wrapper_writes_zero_bytes()
+	{
+		$wrapper = 'ci-log-zero-write-'.uniqid();
+		stream_wrapper_register($wrapper, 'Log_test_Zero_Write_Stream');
+
+		$this->ci_set_config(array(
+			'log_path' => $wrapper.'://logs/',
+			'log_threshold' => 4,
+			'log_date_format' => '',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+
+		$log = $this->ci_call_without_php_errors(function ()
+		{
+			return new CI_Log();
+		});
+		Log_test_Zero_Write_Stream::$writes = 0;
+		$result = $this->ci_call_without_php_errors(function () use ($log)
+		{
+			return $log->write_log('error', 'Zero byte write');
+		});
+		stream_wrapper_unregister($wrapper);
+
+		$this->assertFalse($result);
+		$this->assertSame(1, Log_test_Zero_Write_Stream::$writes);
+	}
+
+}
+
+class Log_test_Zero_Write_Stream {
+
+	public static $writes = 0;
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		self::$writes++;
+		return 0;
+	}
+
+	public function stream_lock($operation)
+	{
+		return TRUE;
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+		return TRUE;
+	}
+
+	public function url_stat($path, $flags)
+	{
+		$is_dir = substr($path, -1) === '/';
+		$mode = $is_dir ? 040777 : 0100777;
+		$size = $is_dir ? 0 : 64;
+
+		return array(
+			0, 0, $mode, 1, 0, 0, 0, $size, 0, 0, 0, 0, 0,
+			'dev' => 0, 'ino' => 0, 'mode' => $mode, 'nlink' => 1,
+			'uid' => 0, 'gid' => 0, 'rdev' => 0, 'size' => $size,
+			'atime' => 0, 'mtime' => 0, 'ctime' => 0, 'blksize' => -1, 'blocks' => -1
+		);
+	}
+
 }

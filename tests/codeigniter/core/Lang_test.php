@@ -176,4 +176,24 @@ class Lang_test extends CI_TestCase {
 
 		$this->assertFalse($result);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_line_scalar_values_without_php_errors()
+	{
+		$lang = $this->lang;
+
+		$result = $this->ci_call_without_php_errors(function () use ($lang)
+		{
+			return array(
+				$lang->line(0),
+				$lang->line(123),
+				$lang->line(FALSE),
+				$lang->line(1.5),
+				$lang->line('')
+			);
+		});
+
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE, FALSE), $result);
+	}
 }

@@ -70,4 +70,56 @@ class Number_helper_test extends CI_TestCase {
 		$this->assertSame('0 Bytes', $result);
 	}
 
+	public function test_scalar_negative_format_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format(-123);
+		});
+		$this->assertSame('-123 Bytes', $result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_zero_precision_format_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format('2048', 0);
+		});
+		$this->assertSame('2 KB', $result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_non_numeric_precision_format_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format(1024, '2');
+		});
+		$this->assertSame('1.00 KB', $result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_true_format_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format(TRUE);
+		});
+		$this->assertSame('1 Bytes', $result);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_false_format_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return byte_format(FALSE);
+		});
+		$this->assertSame('0 Bytes', $result);
+	}
 }

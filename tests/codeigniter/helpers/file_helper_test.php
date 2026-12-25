@@ -506,6 +506,30 @@ PHP;
 		$this->assertFalse($mime_null);
 		$this->assertFalse($mime_empty);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_file_helper_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'read_int' => read_file(123),
+				'read_false' => read_file(FALSE),
+				'info_int' => get_file_info(123),
+				'info_false' => get_file_info(FALSE),
+				'mime_int' => get_mime_by_extension(123),
+				'mime_false' => get_mime_by_extension(FALSE)
+			);
+		});
+
+		$this->assertFalse($result['read_int']);
+		$this->assertFalse($result['read_false']);
+		$this->assertFalse($result['info_int']);
+		$this->assertFalse($result['info_false']);
+		$this->assertFalse($result['mime_int']);
+		$this->assertFalse($result['mime_false']);
+	}
 }
 
 class File_helper_test_Failing_Stream {

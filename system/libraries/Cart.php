@@ -110,10 +110,14 @@ class CI_Cart {
 
 		// Grab the shopping cart array from the session table
 		$this->_cart_contents = $this->CI->session->userdata('cart_contents');
-		if ($this->_cart_contents === NULL)
+		if ( ! is_array($this->_cart_contents))
 		{
-			// No cart exists so we'll set some base values
+			// No valid cart exists so we'll set some base values
 			$this->_cart_contents = array('cart_total' => 0, 'total_items' => 0);
+		}
+		else
+		{
+			$this->_cart_contents += array('cart_total' => 0, 'total_items' => 0);
 		}
 
 		log_message('info', 'Cart Class Initialized');
@@ -193,7 +197,11 @@ class CI_Cart {
 		// --------------------------------------------------------------------
 
 		// Does the $items array contain an id, quantity, price, and name?  These are required
-		if ( ! isset($items['id'], $items['qty'], $items['price'], $items['name']))
+		if ( ! isset($items['id'], $items['qty'], $items['price'], $items['name'])
+			OR ! is_scalar($items['id'])
+			OR ! is_scalar($items['qty'])
+			OR ! is_scalar($items['price'])
+			OR ! is_scalar($items['name']))
 		{
 			log_message('error', 'The cart array must contain a product ID, quantity, price, and name.');
 			return FALSE;
@@ -246,7 +254,7 @@ class CI_Cart {
 		// Internally, we need to treat identical submissions, but with different options, as a unique product.
 		// Our solution is to convert the options array to a string and MD5 it along with the product ID.
 		// This becomes the unique "row ID"
-		if (isset($items['options']) && count($items['options']) > 0)
+		if (isset($items['options']) && is_array($items['options']) && count($items['options']) > 0)
 		{
 			$rowid = md5($items['id'].serialize($items['options']));
 		}
@@ -345,7 +353,12 @@ class CI_Cart {
 	protected function _update($items = array())
 	{
 		// Without these array indexes there is nothing we can do
-		if ( ! isset($items['rowid'], $this->_cart_contents[$items['rowid']]))
+		if ( ! isset($items['rowid']) OR ( ! is_scalar($items['rowid']) && $items['rowid'] !== NULL))
+		{
+			return FALSE;
+		}
+
+		if ( ! isset($this->_cart_contents[$items['rowid']]) OR ! is_array($this->_cart_contents[$items['rowid']]))
 		{
 			return FALSE;
 		}
@@ -430,7 +443,7 @@ class CI_Cart {
 	 */
 	public function total()
 	{
-		return $this->_cart_contents['cart_total'];
+		return isset($this->_cart_contents['cart_total']) ? $this->_cart_contents['cart_total'] : 0;
 	}
 
 	// --------------------------------------------------------------------
@@ -445,6 +458,11 @@ class CI_Cart {
 	 */
 	 public function remove($rowid)
 	 {
+		if ( ! is_scalar($rowid) && $rowid !== NULL)
+		{
+			return FALSE;
+		}
+
 		// unset & save
 		unset($this->_cart_contents[$rowid]);
 		$this->_save_cart();
@@ -462,7 +480,7 @@ class CI_Cart {
 	 */
 	public function total_items()
 	{
-		return $this->_cart_contents['total_items'];
+		return isset($this->_cart_contents['total_items']) ? $this->_cart_contents['total_items'] : 0;
 	}
 
 	// --------------------------------------------------------------------
@@ -499,6 +517,11 @@ class CI_Cart {
 	 */
 	public function get_item($row_id)
 	{
+		if ( ! is_scalar($row_id) && $row_id !== NULL)
+		{
+			return FALSE;
+		}
+
 		return (in_array($row_id, array('total_items', 'cart_total'), TRUE) OR ! isset($this->_cart_contents[$row_id]))
 			? FALSE
 			: $this->_cart_contents[$row_id];
@@ -517,7 +540,14 @@ class CI_Cart {
 	 */
 	public function has_options($row_id = '')
 	{
-		return (isset($this->_cart_contents[$row_id]['options']) && count($this->_cart_contents[$row_id]['options']) !== 0);
+		if ( ! is_scalar($row_id) && $row_id !== NULL)
+		{
+			return FALSE;
+		}
+
+		return (isset($this->_cart_contents[$row_id]['options'])
+			&& is_array($this->_cart_contents[$row_id]['options'])
+			&& count($this->_cart_contents[$row_id]['options']) !== 0);
 	}
 
 	// --------------------------------------------------------------------
@@ -532,7 +562,14 @@ class CI_Cart {
 	 */
 	public function product_options($row_id = '')
 	{
-		return isset($this->_cart_contents[$row_id]['options']) ? $this->_cart_contents[$row_id]['options'] : array();
+		if ( ! is_scalar($row_id) && $row_id !== NULL)
+		{
+			return array();
+		}
+
+		return (isset($this->_cart_contents[$row_id]['options']) && is_array($this->_cart_contents[$row_id]['options']))
+			? $this->_cart_contents[$row_id]['options']
+			: array();
 	}
 
 	// --------------------------------------------------------------------

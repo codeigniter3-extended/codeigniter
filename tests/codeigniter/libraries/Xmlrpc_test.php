@@ -139,6 +139,24 @@ class Xmlrpc_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_constructor_initialize_and_server_normalize_non_array_and_scalar_values()
+	{
+		$xmlrpc = new CI_Xmlrpc('not-an-array');
+		$this->assertFalse($xmlrpc->debug);
+
+		$xmlrpc->initialize('not-an-array');
+		$xmlrpc->initialize(NULL);
+		$this->assertFalse($xmlrpc->debug);
+
+		$xmlrpc->server(123);
+		$this->assertInstanceOf('XML_RPC_Client', $xmlrpc->client);
+		$this->assertSame('123', $xmlrpc->client->server);
+		$this->assertSame('/', $xmlrpc->client->path);
+		$this->assertSame(80, $xmlrpc->client->port);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_server_timeout_and_method_helpers()
 	{
 		$xmlrpc = new CI_Xmlrpc();

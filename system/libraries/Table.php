@@ -123,9 +123,12 @@ class CI_Table {
 	public function __construct($config = array())
 	{
 		// initialize config
-		foreach ($config as $key => $val)
+		if (is_array($config))
 		{
-			$this->template[$key] = $val;
+			foreach ($config as $key => $val)
+			{
+				$this->template[$key] = $val;
+			}
 		}
 
 		log_message('info', 'Table Class Initialized');
@@ -258,6 +261,11 @@ class CI_Table {
 	 */
 	protected function _prep_args($args)
 	{
+		if ( ! is_array($args))
+		{
+			return array();
+		}
+
 		// If there is no $args[0], skip this and treat as an associative array
 		// This can happen if there is only a single key, for example this is passed to table->generate
 		// array(array('foo'=>'bar'))

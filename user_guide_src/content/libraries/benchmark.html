@@ -190,7 +190,9 @@ this pseudo-variable, if you prefer not to use the pure PHP:</p>
 </tr>
 </tbody>
 </table>
-<p>Calculates and returns the time difference between two marked points.</p>
+<p>Calculates and returns the time difference between two marked points.
+Marker names are cast to strings and the decimal precision is cast to an
+integer.</p>
 <p>If the first parameter is empty this function instead returns the
 <code class="docutils literal"><span class="pre">{elapsed_time}</span></code> pseudo-variable. This permits the full system
 execution time to be shown in a template. The output class will

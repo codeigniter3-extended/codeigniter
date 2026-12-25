@@ -24,4 +24,20 @@ class Xml_helper_test extends CI_TestCase {
 		$this->assertSame('', $result);
 	}
 
+	public function test_xml_convert_scalar_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				xml_convert(123),
+				xml_convert(0),
+				xml_convert(1.5),
+				xml_convert(FALSE),
+				xml_convert(TRUE)
+			);
+		});
+
+		$this->assertSame(array('123', '0', '1.5', '', '1'), $result);
+	}
+
 }

@@ -649,6 +649,19 @@ PHP;
 		$this->assertSame('', $this->uri->remove_relative_directory('///../'));
 		$this->assertSame('', $this->uri->remove_relative_directory(''));
 		$this->assertSame('', $this->uri->remove_relative_directory(NULL));
+
+		$uri = $this->uri;
+		$result = $this->ci_call_without_php_errors(function () use ($uri)
+		{
+			return array(
+				'int' => $uri->remove_relative_directory(123),
+				'zero' => $uri->remove_relative_directory(0),
+				'false' => $uri->remove_relative_directory(FALSE),
+				'true' => $uri->remove_relative_directory(TRUE)
+			);
+		});
+
+		$this->assertSame(array('int' => '123', 'zero' => '0', 'false' => '', 'true' => '1'), $result);
 	}
 
 	// --------------------------------------------------------------------

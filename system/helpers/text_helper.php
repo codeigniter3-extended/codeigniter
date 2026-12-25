@@ -292,7 +292,7 @@ if ( ! function_exists('word_censor'))
 			{
 				$str = preg_replace(
 					"/({$delim})(".$badword.")({$delim})/i",
-					"\\1{$replacement}\\3",
+					'${1}'.$replacement.'${3}',
 					$str
 				);
 			}

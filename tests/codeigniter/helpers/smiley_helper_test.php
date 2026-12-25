@@ -202,4 +202,30 @@ class Smiley_helper_test extends CI_TestCase {
 		$this->assertStringContains('src="/happy.png"', $parsed_null_url);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_scalar_smiley_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			$links = get_clickable_smileys(123, 'message');
+			return array(
+				'links' => $links,
+				'parsed_int' => parse_smileys(123, 'image'),
+				'parsed_url_int' => parse_smileys(
+					'Hi :-) there',
+					456,
+					array(':-)' => array('happy.png', '10', '20', 'happy'))
+				),
+				'parsed_empty_url' => parse_smileys(123, '')
+			);
+		});
+
+		$this->assertTrue(is_array($result['links']));
+		$this->assertStringContains('src="123/grin.gif"', $result['links'][0]);
+		$this->assertSame('123', $result['parsed_int']);
+		$this->assertStringContains('src="456/happy.png"', $result['parsed_url_int']);
+		$this->assertSame(123, $result['parsed_empty_url']);
+	}
+
 }

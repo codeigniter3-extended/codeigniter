@@ -315,6 +315,53 @@ class Url_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_scalar_url_helper_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'anchor_int' => anchor(123, 456),
+				'popup_int' => anchor_popup(123, 456),
+				'mailto_int' => mailto(123, 456, 0),
+				'safe_mailto_int' => safe_mailto(123, 456, array('class' => 0)),
+				'auto_link_int' => auto_link(123),
+				'prep_url_int' => prep_url(123),
+				'url_title_int' => url_title('Hello World', 0),
+				'url_title_scalar' => url_title(123)
+			);
+		});
+
+		$this->assertSame('<a href="http://example.com/index.php/123">456</a>', $result['anchor_int']);
+		$this->assertStringContains('window.open(\'http://example.com/index.php/123\'', $result['popup_int']);
+		$this->assertSame('<a href="mailto:123">456</a>', $result['mailto_int']);
+		$this->assertStringContains('<script', $result['safe_mailto_int']);
+		$this->assertStringContains('class="', $result['safe_mailto_int']);
+		$this->assertStringContains('|48', $result['safe_mailto_int']);
+		$this->assertSame('123', $result['auto_link_int']);
+		$this->assertSame('http://123', $result['prep_url_int']);
+		$this->assertSame('Hello0World', $result['url_title_int']);
+		$this->assertSame('123', $result['url_title_scalar']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redirect_scalar_uri_without_php_errors()
+	{
+		$response = $this->_run_redirect_script(123);
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(307, $response['status'], $response['raw'].$response['stderr']);
+		$this->assertSame(array('http://example.com/index.php/123'), $response['headers']['location']);
+		$this->assertSame('', (string) $response['body']);
+		$this->assertSame('', $response['stderr']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redirect_null_uri_without_php_errors()
 	{
 		$response = $this->_run_redirect_script(NULL);

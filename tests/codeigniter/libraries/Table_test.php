@@ -17,6 +17,9 @@ class Table_test extends CI_TestCase {
 	{
 		$table = new CI_Table(array('table_open' => '<table class="custom">'));
 		$this->assertSame(array('table_open' => '<table class="custom">'), $table->template);
+
+		$table = new CI_Table('not-an-array');
+		$this->assertNull($table->template);
 	}
 
 	// --------------------------------------------------------------------
@@ -372,6 +375,26 @@ class Table_test extends CI_TestCase {
 		$this->assertStringContains('<th>email</th>', $table);
 		$this->assertStringContains('<td>John Doe</td>', $table);
 		$this->assertStringContains('<td>foo@bar.com</td>', $table);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_prep_args_and_set_from_array_ignore_non_array_values()
+	{
+		$this->assertSame(array(), $this->table->prep_args('not-an-array'));
+
+		$data = array(
+			'not-an-array-heading',
+			array('valid-row')
+		);
+		$this->table->set_from_array($data);
+
+		$this->assertSame(array(), $this->table->heading);
+		$this->assertCount(1, $this->table->rows);
+		$this->assertSame(array(array('data' => 'valid-row')), $this->table->rows[0]);
+
+		$out = $this->table->generate(array('scalar-row', array('valid-row')));
+		$this->assertStringContains('<td>valid-row</td>', $out);
 	}
 
 	// --------------------------------------------------------------------

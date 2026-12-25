@@ -758,4 +758,28 @@ PHP
 		$this->assertSame(array('prior=1'), $response['headers']['set-cookie']);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_scalar_values_are_normalized_without_php_errors()
+	{
+		$input = $this->input;
+
+		$result = $this->ci_call_without_php_errors(function () use ($input)
+		{
+			return array(
+				'ipv4_flag' => $input->valid_ip('127.0.0.1', 123),
+				'ipv6_flag' => $input->valid_ip('::1', 'IPv6'),
+				'header_int' => $input->get_request_header(123),
+				'header_false' => $input->get_request_header(FALSE),
+				'header_zero' => $input->get_request_header(0)
+			);
+		});
+
+		$this->assertTrue($result['ipv4_flag']);
+		$this->assertTrue($result['ipv6_flag']);
+		$this->assertNull($result['header_int']);
+		$this->assertNull($result['header_false']);
+		$this->assertNull($result['header_zero']);
+	}
+
 }

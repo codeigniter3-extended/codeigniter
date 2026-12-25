@@ -377,4 +377,73 @@ class Cart_test extends CI_TestCase {
 		$this->assertSame('1,234.57', $this->cart->format_number('1234.567'));
 		$this->assertSame('-1,234.50', $this->cart->format_number(-1234.5));
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_constructor_handles_corrupt_session_cart_and_missing_totals()
+	{
+		$this->session->data['cart_contents'] = 'not-an-array';
+		$cart = new CI_Cart();
+		$this->assertSame(0, $cart->total());
+		$this->assertSame(0, $cart->total_items());
+		$this->assertSame(array(), $cart->contents());
+
+		$row = array('id' => 'sku1', 'qty' => 1, 'price' => 2.0, 'name' => 'Widget', 'rowid' => 'row-x');
+		$this->session->data['cart_contents'] = array('row-x' => $row);
+		$cart = new CI_Cart();
+		$this->assertSame(0, $cart->total());
+		$this->assertSame(0, $cart->total_items());
+		$this->assertSame($row, $cart->get_item('row-x'));
+		$this->assertSame(array('row-x' => $row), $cart->contents());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_insert_validates_scalar_fields_and_handles_scalar_options()
+	{
+		foreach (array('id', 'qty', 'price', 'name') as $field)
+		{
+			$this->assertFalse($this->cart->insert($this->_item(array($field => array('invalid')))));
+		}
+
+		$rowid = $this->cart->insert($this->_item(array('options' => 'medium')));
+		$this->assertSame(md5('sku1'), $rowid);
+		$this->assertFalse($this->cart->has_options($rowid));
+		$this->assertSame(array(), $this->cart->product_options($rowid));
+		$item = $this->cart->get_item($rowid);
+		$this->assertSame('medium', $item['options']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_invalid_row_ids_are_rejected_without_errors()
+	{
+		$rowid = $this->cart->insert($this->_item());
+		$invalid = array('invalid');
+
+		$this->assertFalse($this->cart->get_item($invalid));
+		$this->assertFalse($this->cart->has_options($invalid));
+		$this->assertSame(array(), $this->cart->product_options($invalid));
+		$this->assertFalse($this->cart->remove($invalid));
+		$this->assertFalse($this->cart->update(array('rowid' => $invalid, 'qty' => 5)));
+
+		$item = $this->cart->get_item($rowid);
+		$this->assertSame(2.0, $item['qty']);
+		$this->assertSame(21.0, $this->cart->total());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_update_ignores_non_array_cart_row()
+	{
+		$rowid = $this->cart->insert($this->_item());
+
+		$contents = new ReflectionProperty('CI_Cart', '_cart_contents');
+		$contents->setAccessible(TRUE);
+		$cart = $contents->getValue($this->cart);
+		$cart[$rowid] = 'corrupt';
+		$contents->setValue($this->cart, $cart);
+
+		$this->assertFalse($this->cart->update(array('rowid' => $rowid, 'qty' => 3)));
+	}
 }

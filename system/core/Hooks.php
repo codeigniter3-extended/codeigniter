@@ -133,6 +133,13 @@ class CI_Hooks {
 	 */
 	public function call_hook($which = '')
 	{
+		if ( ! is_scalar($which) && $which !== NULL)
+		{
+			return FALSE;
+		}
+
+		$which = (string) $which;
+
 		if ( ! $this->enabled OR ! isset($this->hooks[$which]))
 		{
 			return FALSE;

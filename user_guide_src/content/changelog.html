@@ -94,7 +94,9 @@ request method to <code class="docutils literal"><span class="pre">strtoupper()<
 <code class="docutils literal"><span class="pre">REQUEST_METHOD</span></code> was unavailable; it now treats it as an empty string.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/text_helper.html"><span class="doc">Text Helper</span></a>
 functions now treat <code class="docutils literal"><span class="pre">NULL</span></code> string arguments as empty strings before
-calling string, regular expression, or multibyte functions, avoiding PHP 8.1+ deprecations.</li>
+calling string, regular expression, or multibyte functions, avoiding PHP 8.1+ deprecations.
+<code class="docutils literal"><span class="pre">word_censor()</span></code> now inserts numeric replacements literally instead of
+forming ambiguous regular expression backreferences.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/config.html"><span class="doc">Config Class</span></a>
 automatic <code class="docutils literal"><span class="pre">base_url</span></code> detection could pass missing or
 <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">SERVER_ADDR</span></code>,
@@ -118,7 +120,16 @@ the logging class initializes its write result before the
 <a class="reference internal" href="general/routing.html"><span class="doc">Routing Class</span></a> casts directory, controller, and function trigger config values and query-string controller/function values,
 <a class="reference internal" href="libraries/security.html"><span class="doc">Security Library</span></a> casts
 <code class="docutils literal"><span class="pre">entity_decode()</span></code> and <code class="docutils literal"><span class="pre">strip_image_tags()</span></code> input, and the
-<a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a> returns an empty string for empty relative-directory input.</li>
+<a class="reference internal" href="libraries/uri.html"><span class="doc">URI Library</span></a> returns an empty string for empty relative-directory input.
+The <a class="reference internal" href="libraries/benchmark.html"><span class="doc">Benchmark Class</span></a> casts marker names and
+decimal precision, <a class="reference internal" href="general/hooks.html"><span class="doc">Hooks</span></a> ignores non-scalar hook names passed to
+<code class="docutils literal"><span class="pre">call_hook()</span></code>, and the deprecated
+<a class="reference internal" href="libraries/cart.html"><span class="doc">Cart Class</span></a> rejects non-scalar product fields and row IDs,
+ignores non-array options, and resets non-array session cart data, and the
+<a class="reference internal" href="libraries/table.html"><span class="doc">HTML Table Class</span></a> ignores non-array configuration,
+heading, and row values. The <a class="reference internal" href="libraries/xmlrpc.html"><span class="doc">XML-RPC Class</span></a>
+ignores non-array configuration in <code class="docutils literal"><span class="pre">initialize()</span></code> and casts the
+<code class="docutils literal"><span class="pre">server()</span></code> URL to a string.</li>
 <li>Fixed a bug (CIE) - the ‘mysqli’ <a class="reference internal" href="database/results.html"><span class="doc">Database Result</span></a>
 driver referenced <code class="docutils literal"><span class="pre">MYSQLI_TYPE_INTERVAL</span></code> unconditionally even when the
 constant is unavailable; it is now mapped only when defined.</li>

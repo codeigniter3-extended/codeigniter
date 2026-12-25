@@ -1,6 +1,6 @@
 <?php
 
-class Security_helper_tests extends CI_TestCase {
+class Security_helper_test extends CI_TestCase {
 
 	function setUp()
 	{
@@ -74,6 +74,30 @@ class Security_helper_tests extends CI_TestCase {
 
 		$this->assertSame(md5(''), $hash);
 		$this->assertSame('', $encoded);
+	}
+
+	function test_scalar_security_helper_inputs_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'hash_int' => do_hash(123, 456),
+				'hash_false' => do_hash(FALSE, 'SHA1'),
+				'hash_type_int' => do_hash('foo', 123),
+				'encoded_int' => encode_php_tags(123),
+				'encoded_false' => encode_php_tags(FALSE),
+				'stripped_int' => strip_image_tags(123),
+				'stripped_false' => strip_image_tags(FALSE)
+			);
+		});
+
+		$this->assertSame(md5('123'), $result['hash_int']);
+		$this->assertSame(sha1(''), $result['hash_false']);
+		$this->assertSame(md5('foo'), $result['hash_type_int']);
+		$this->assertSame('123', $result['encoded_int']);
+		$this->assertSame('', $result['encoded_false']);
+		$this->assertSame('123', $result['stripped_int']);
+		$this->assertSame('', $result['stripped_false']);
 	}
 
 }

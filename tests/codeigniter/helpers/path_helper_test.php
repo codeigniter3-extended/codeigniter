@@ -55,4 +55,25 @@ class Path_helper_test extends CI_TestCase {
 		$this->assertTrue(is_string($null));
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_set_realpath_scalar_values_without_php_errors()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'int' => set_realpath(123, FALSE),
+				'zero' => set_realpath(0, FALSE),
+				'true' => set_realpath(TRUE, FALSE),
+				'false' => set_realpath(FALSE, FALSE),
+				'empty' => set_realpath('', FALSE)
+			);
+		});
+
+		$this->assertSame('123', $result['int']);
+		$this->assertSame('0', $result['zero']);
+		$this->assertSame('1', $result['true']);
+		$this->assertSame($result['empty'], $result['false']);
+	}
+
 }

@@ -328,7 +328,7 @@ class CI_Xmlrpc {
 	 */
 	public function initialize($config = array())
 	{
-		if (count($config) > 0)
+		if (is_array($config))
 		{
 			foreach ($config as $key => $val)
 			{
@@ -353,6 +353,8 @@ class CI_Xmlrpc {
 	 */
 	public function server($url, $port = 80, $proxy = FALSE, $proxy_port = 8080)
 	{
+		$url = (string) $url;
+
 		if (stripos($url, 'http') !== 0)
 		{
 			$url = 'http://'.$url;

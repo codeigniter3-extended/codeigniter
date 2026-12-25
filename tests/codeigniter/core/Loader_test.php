@@ -8,6 +8,9 @@ class Loader_test extends CI_TestCase {
 
 	public function set_up()
 	{
+		// Make the driver base class available to isolated test runs
+		$this->ci_vfs_clone('system/libraries/Driver.php');
+
 		// Instantiate a new loader
 		$loader = $this->ci_core_class('loader');
 		$this->load = new $loader();
@@ -954,6 +957,39 @@ class Loader_test extends CI_TestCase {
 			$load->remove_package_path(NULL);
 		});
 		$this->assertNotContains('/', $load->get_package_paths(TRUE));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_scalar_loader_arguments_are_normalized()
+	{
+		$load = $this->load;
+
+		$result = $this->ci_call_without_php_errors(function () use ($load)
+		{
+			$load->add_package_path(123);
+			$int_paths = $load->get_package_paths(TRUE);
+			$load->remove_package_path(123);
+			$after_int = $load->get_package_paths(TRUE);
+
+			$load->add_package_path(FALSE);
+			$false_paths = $load->get_package_paths(TRUE);
+			$load->remove_package_path(FALSE);
+
+			return array(
+				'loaded_int' => $load->is_loaded(123),
+				'loaded_false' => $load->is_loaded(FALSE),
+				'int_paths' => $int_paths,
+				'after_int' => $after_int,
+				'false_paths' => $false_paths
+			);
+		});
+
+		$this->assertFalse($result['loaded_int']);
+		$this->assertFalse($result['loaded_false']);
+		$this->assertContains('123/', $result['int_paths']);
+		$this->assertNotContains('123/', $result['after_int']);
+		$this->assertContains('/', $result['false_paths']);
 	}
 
 }
