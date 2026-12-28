@@ -113,8 +113,9 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 ## PHP 8.2 Compatibility Audit Status (2026-12-28)
 
 Static PHP 8.2 audit of `system/` is complete through local commit `cbb438d`
-(commits `d68fcb2..cbb438d`). Do not repeat the completed static scans unless new
-code, dependency changes, or failing tests indicate a gap.
+(commits `d68fcb2..cbb438d`), plus the follow-up hash compatibility fix and
+stricter PHP 8.2 regression-test coverage. Do not repeat the completed static
+scans unless new code, dependency changes, or failing tests indicate a gap.
 
 Completed coverage:
 
@@ -135,11 +136,18 @@ Completed coverage:
 - Regression tests added under `tests/codeigniter/`; user guide pages,
   `changelog.html`, and `upgrade_3116.html` updated; Hugo guide rebuilt and
   local link/anchor check passed.
+- Strict PHP 8.2 test coverage has zero skipped tests: hash, password,
+  standard, mbstring, and Inflector compatibility fallbacks are exercised in
+  isolated PHP CLI subprocesses with native functions disabled, and the legacy
+  Encrypt/Encryption Mcrypt paths use isolated subprocess shims.
+- `system/core/compat/hash.php` no longer passes `NULL` to `hash()` while
+  measuring the digest length in the `hash_pbkdf2()` fallback, avoiding PHP
+  8.1+ deprecation warnings if the fallback is loaded on newer PHP versions.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1326 tests, 7564 assertions, 29 skipped — OK.
-- PHP 5.3: 1323 tests, 7678 assertions, 9 skipped — OK.
+- PHP 8.2: 1330 tests, 7792 assertions, 0 skipped — OK.
+- PHP 5.3: 1330 tests, 7690 assertions, 7 skipped — OK.
 
 Known coverage limits (not known bugs):
 
@@ -147,7 +155,13 @@ Known coverage limits (not known bugs):
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers, `memcache(d)`,
   `redis`, `apc`, and `wincache`.
 - Skips depend on optional extensions/binaries missing from the test
-  environment.
+  environment. The remaining 7 PHP 5.3 skips are the 4 mbstring fallback
+  subprocess tests (PHP 5.3 cannot disable statically compiled mbstring
+  functions) and 3 PHP < 7.4 stream/session behavior tests.
+- PHP 5.4–7.4 cannot hide native internal functions from `function_exists()`
+  while redeclaring compatibility fallbacks, so the forced-fallback subprocess
+  tests skip only on those intermediate versions when the relevant native
+  function already exists.
 - The `application/` skeleton has not had a separate PHP 8.2 audit; the
   completed audit focuses on `system/`.
 

@@ -312,16 +312,43 @@ class Encryption_test extends CI_TestCase {
 	 */
 	public function test__mcrypt_get_handle()
 	{
-		if ($this->encryption->drivers['mcrypt'] === FALSE)
+		if ($this->encryption->drivers['mcrypt'] !== FALSE
+			&& version_compare(PHP_VERSION, '7.1.0-alpha', '<'))
 		{
-			return $this->markTestSkipped('Cannot test MCrypt because it is not available.');
+			$this->assertInternalType('resource', $this->encryption->__driver_get_handle('mcrypt', 'rijndael-128', 'cbc'));
+			return;
 		}
-		elseif (version_compare(PHP_VERSION, '7.1.0-alpha', '>='))
+		elseif (function_exists('mcrypt_module_open') && ! is_php('8.0'))
 		{
-			return $this->markTestSkipped('ext/mcrypt is deprecated since PHP 7.1 and will generate notices here.');
+			$this->markTestSkipped('ext/mcrypt is deprecated since PHP 7.1 and cannot be hidden on PHP < 8.0.');
 		}
 
-		$this->assertInternalType('resource', $this->encryption->__driver_get_handle('mcrypt', 'rijndael-128', 'cbc'));
+		$assertions = var_export(PROJECT_BASE.'tests/mocks/compat_assertions.php', TRUE);
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$baspath = var_export(PROJECT_BASE.'system/', TRUE);
+		$encryption = var_export(PROJECT_BASE.'system/libraries/Encryption.php', TRUE);
+		$mock = var_export(PROJECT_BASE.'tests/mocks/libraries/encryption.php', TRUE);
+
+		$script = <<<PHP
+require {$assertions};
+define('PROJECT_BASE', {$project_base});
+define('BASEPATH', {$baspath});
+defined('MCRYPT_DEV_URANDOM') OR define('MCRYPT_DEV_URANDOM', 0);
+function mcrypt_module_open(\$cipher, \$dir, \$mode, \$mode_dir) { return 'mcrypt:'.\$cipher.':'.\$mode; }
+function is_php(\$version) { return version_compare(PHP_VERSION, \$version, '>='); }
+function config_item(\$item) { return NULL; }
+function log_message(\$level, \$message) { return TRUE; }
+function show_error(\$message) { throw new RuntimeException(\$message); }
+require {$encryption};
+require {$mock};
+\$encryption = new Mock_Libraries_Encryption();
+ci_test_assert_same('mcrypt:rijndael-128:cbc', \$encryption->__driver_get_handle('mcrypt', 'rijndael-128', 'cbc'));
+ci_test_finish();
+PHP;
+
+		$this->assert_php_cli_checks($script, array(
+			'disable_functions' => 'mcrypt_module_open'
+		));
 	}
 
 	// --------------------------------------------------------------------
@@ -349,15 +376,8 @@ class Encryption_test extends CI_TestCase {
 	 */
 	public function test_portability()
 	{
-		if ( ! $this->encryption->drivers['mcrypt'] OR ! $this->encryption->drivers['openssl'])
-		{
-			$this->markTestSkipped('Both MCrypt and OpenSSL support are required for portability tests.');
-			return;
-		}
-		elseif (version_compare(PHP_VERSION, '7.1.0-alpha', '>='))
-		{
-			return $this->markTestSkipped('ext/mcrypt is deprecated since PHP 7.1 and will generate notices here.');
-		}
+		$has_mcrypt = (bool) $this->encryption->drivers['mcrypt'];
+		$has_openssl = (bool) $this->encryption->drivers['openssl'];
 
 		$message = 'This is a message encrypted via MCrypt and decrypted via OpenSSL, or vice-versa.';
 
@@ -422,28 +442,85 @@ class Encryption_test extends CI_TestCase {
 			array('rc4', 'stream', 128),
 			array('rc4', 'stream', 256)
 		);
-		$driver_index = array('mcrypt', 'openssl');
-
-		foreach ($portable as &$test)
+		if ($has_mcrypt && $has_openssl && version_compare(PHP_VERSION, '7.1.0-alpha', '<'))
 		{
-			// Add some randomness to the selected driver
-			$driver = mt_rand(0,1);
+			$driver_index = array('mcrypt', 'openssl');
+
+			foreach ($portable as &$test)
+			{
+				// Add some randomness to the selected driver
+				$driver = mt_rand(0, 1);
+				$params = array(
+					'driver' => $driver_index[$driver],
+					'cipher' => $test[0],
+					'mode' => $test[1],
+					'key' => openssl_random_pseudo_bytes($test[2])
+				);
+
+				$this->encryption->initialize($params);
+				$ciphertext = $this->encryption->encrypt($message);
+
+				$driver = (int) ! $driver;
+				$params['driver'] = $driver_index[$driver];
+
+				$this->encryption->initialize($params);
+				$this->assertEquals($message, $this->encryption->decrypt($ciphertext));
+			}
+			return;
+		}
+
+		// Without ext/mcrypt (PHP 8.2), verify the OpenSSL side of the
+		// portability matrix and the cipher alias translations.
+		$driver = $has_openssl ? 'openssl' : 'mcrypt';
+		if ($driver === 'openssl')
+		{
+			$aliases = array(
+				'rijndael-128' => 'aes-128',
+				'tripledes' => 'des-ede3',
+				'blowfish' => 'bf',
+				'cast-128' => 'cast5',
+				'arcfour' => 'rc4-40',
+				'rc4' => 'rc4-40'
+			);
+
+			foreach ($aliases as $from => $to)
+			{
+				$this->encryption->initialize(array(
+					'driver' => 'openssl',
+					'cipher' => $from,
+					'mode' => 'cbc',
+					'key' => str_repeat("\x1", 16)
+				));
+				$this->assertSame($to, $this->encryption->cipher);
+			}
+		}
+
+		$tested = 0;
+		foreach ($portable as $test)
+		{
 			$params = array(
-				'driver' => $driver_index[$driver],
+				'driver' => $driver,
 				'cipher' => $test[0],
 				'mode' => $test[1],
-				'key' => openssl_random_pseudo_bytes($test[2])
+				'key' => $this->encryption->create_key($test[2])
 			);
 
 			$this->encryption->initialize($params);
 			$ciphertext = $this->encryption->encrypt($message);
-
-			$driver = (int) ! $driver;
-			$params['driver'] = $driver_index[$driver];
+			if ($ciphertext === FALSE)
+			{
+				continue;
+			}
 
 			$this->encryption->initialize($params);
 			$this->assertEquals($message, $this->encryption->decrypt($ciphertext));
+			$tested++;
 		}
+
+		$this->assertTrue(
+			$tested >= ($driver === 'openssl' ? 6 : 1),
+			'Expected to round-trip portable '.$driver.' ciphers, tested '.$tested
+		);
 	}
 
 	// --------------------------------------------------------------------

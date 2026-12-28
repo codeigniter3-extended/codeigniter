@@ -154,7 +154,52 @@ class Inflector_helper_test extends CI_TestCase {
 	{
 		if (version_compare(PHP_VERSION, '7.3.0', '>='))
 		{
-			$this->markTestSkipped('is_countable() is a native PHP function since PHP 7.3.');
+			if (is_php('7.3') && ! is_php('8.0'))
+			{
+				$this->markTestSkipped('PHP < 8.0 cannot hide native functions while redeclaring the compatibility alias.');
+			}
+
+			$assertions = var_export(PROJECT_BASE.'tests/mocks/compat_assertions.php', TRUE);
+			$baspath = var_export(PROJECT_BASE.'system/', TRUE);
+			$helper = var_export(PROJECT_BASE.'system/helpers/inflector_helper.php', TRUE);
+
+			$script = <<<PHP
+require {$assertions};
+define('BASEPATH', {$baspath});
+define('MB_ENABLED', FALSE);
+require {$helper};
+
+\$errors = array();
+set_error_handler(function (\$severity, \$message, \$file, \$line) use (&\$errors)
+{
+	\$errors[] = array(\$severity, \$message);
+	return TRUE;
+});
+
+\$countable = is_countable('cat');
+\$uncountable = is_countable('equipment');
+
+restore_error_handler();
+
+ci_test_assert_true(\$countable);
+ci_test_assert_false(\$uncountable);
+ci_test_assert_same(2, count(\$errors));
+
+\$expected = 'is_countable() is a native PHP function since version 7.3.0; use word_is_countable() instead';
+foreach (\$errors as \$error)
+{
+	ci_test_assert_same(E_USER_WARNING, \$error[0]);
+	ci_test_assert_same(\$expected, \$error[1]);
+}
+
+ci_test_finish();
+PHP;
+
+			$result = $this->assert_php_cli_checks($script, array(
+				'disable_functions' => 'is_countable'
+			));
+			$this->assertTrue($result['checks'] >= 6, 'Expected at least 6 checks, got '.$result['checks']);
+			return;
 		}
 
 		$errors = array();

@@ -430,6 +430,41 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	// --------------------------------------------------------------------
 
 	/**
+	 * Run a PHP CLI script that reports checks/failures as JSON using
+	 * tests/mocks/compat_assertions.php.
+	 *
+	 * @param	string	$script		PHP source code (without opening tag)
+	 * @param	array	$ini		PHP INI settings (key => value)
+	 * @param	array	$args		Arguments passed to the script
+	 * @param	string	$message	Assertion failure message prefix
+	 * @return	array			Decoded result with 'checks' and 'failures'
+	 */
+	public function assert_php_cli_checks($script, $ini = array(), $args = array(), $message = '')
+	{
+		$response = $this->run_php_cli($script, $args, $ini);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$output = trim($response['output']);
+		$data = json_decode($output, TRUE);
+		$details = is_array($data)
+			? 'checks='.$data['checks'].' failures='.json_encode($data['failures'])
+			: $output."\n".$response['stderr'];
+
+		$this->assertSame(0, $response['exit_code'], $message."\n".$details);
+		$this->assertTrue(is_array($data), $message."\n".$details);
+		$this->assertSame(array(), $data['failures'], $message);
+		$this->assertGreaterThan(0, $data['checks'], $message);
+		$this->assertSame('', trim($response['stderr']), $message);
+
+		return $data;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Locate a PHP binary (CLI or CGI) next to the current PHP binary.
 	 *
 	 * @param	string	$name

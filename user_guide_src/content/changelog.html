@@ -21,6 +21,10 @@ preserving compatibility with PHP 5.3.7 through 8.1.</li>
 without mcrypt, the modern <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>,
 server-side MySQL and PostgreSQL SQL generation, and MySQL, PostgreSQL, and PDO
 database test configurations.</li>
+<li>Expanded PHP 8.2 test coverage for the hash, password, standard, mbstring,
+and Inflector compatibility fallbacks and for the legacy Encrypt and Encryption
+classes with Mcrypt isolated behind subprocess test shims, eliminating all
+skipped tests on PHP 8.2.</li>
 </ul>
 </li>
 </ul>
@@ -43,6 +47,10 @@ emitted PHP 8.2 dynamic property deprecation warnings; they now declare
 <a class="reference internal" href="libraries/javascript.html"><span class="doc">JavaScript Class</span></a>, and
 <a class="reference internal" href="libraries/table.html"><span class="doc">HTML Table Class</span></a>
 are declared explicitly.</li>
+<li>Fixed a bug (CIE) - the <code class="docutils literal"><span class="pre">hash_pbkdf2()</span></code>
+compatibility fallback passed <code class="docutils literal"><span class="pre">NULL</span></code> to
+<code class="docutils literal"><span class="pre">hash()</span></code> while measuring the digest length, which would trigger a
+PHP 8.1+ deprecation warning if the fallback were loaded on a newer PHP version.</li>
 <li>Fixed a bug (CIE) - logging messages with microsecond timestamps
 triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>
