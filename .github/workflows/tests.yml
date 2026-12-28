@@ -64,4 +64,97 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Run unit tests
-        run: vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.xml
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          flags=(--colors=always --configuration tests/travis/sqlite.phpunit.xml)
+          if [ "$PHP_VERSION" = "8.2" ]; then
+            flags+=(--fail-on-skipped --fail-on-warning)
+          fi
+          vendor/bin/phpunit "${flags[@]}"
+
+      - name: Run PDO SQLite tests
+        if: matrix.php == '8.2'
+        run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/pdo/sqlite.phpunit.xml
+
+  database:
+    runs-on: ubuntu-latest
+    name: PHP 8.2 database drivers
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ci_test
+          MYSQL_USER: travis
+          MYSQL_PASSWORD: travis
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      postgres:
+        image: postgres:13-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, pgsql, pdo_pgsql
+          coverage: none
+          tools: composer:2.2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run MySQLi tests
+        run: vendor/bin/phpunit --colors=always --configuration tests/travis/mysqli.phpunit.xml
+
+      - name: Run PDO MySQL tests
+        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/mysql.phpunit.xml
+
+      - name: Run PostgreSQL tests
+        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pgsql.phpunit.xml
+
+      - name: Run PDO PostgreSQL tests
+        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/pgsql.phpunit.xml
+
+  static-analysis:
+    runs-on: ubuntu-latest
+    name: PHPStan (PHP 8.2)
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Download PHPStan
+        run: |
+          curl -fsSL -o /tmp/phpstan.phar https://github.com/phpstan/phpstan/releases/download/2.4.1/phpstan.phar
+          echo "cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690  /tmp/phpstan.phar" | sha256sum -c -
+
+      - name: Run PHPStan
+        run: php /tmp/phpstan.phar analyse --no-progress --memory-limit=1G --configuration tests/static-analysis/phpstan.neon

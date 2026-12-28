@@ -1,0 +1,14 @@
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 0
+	phpVersion: 80200
+	paths:
+		- ../../system
+	excludePaths:
+		analyseAndScan:
+			- ../../system/libraries/Session/SessionHandlerInterface.php
+			- ../../system/libraries/Session/SessionUpdateTimestampHandlerInterface.php
+	scanFiles:
+		- phpstan-stubs.php

@@ -1,0 +1,703 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method CI_Config\:\:load\(\) should return bool but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/core/Config.php
+
+		-
+			message: '#^Undefined variable\: \$hook$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Hooks.php
+
+		-
+			message: '#^Function get_magic_quotes_gpc not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/core/Input.php
+
+		-
+			message: '#^Undefined variable\: \$lang$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Lang.php
+
+		-
+			message: '#^Result of method CI_Loader\:\:_ci_init_library\(\) \(void\) is used\.$#'
+			identifier: method.void
+			count: 5
+			path: ../../system/core/Loader.php
+
+		-
+			message: '#^Result of method CI_Loader\:\:_ci_load_library\(\) \(void\) is used\.$#'
+			identifier: method.void
+			count: 1
+			path: ../../system/core/Loader.php
+
+		-
+			message: '#^Result of method CI_Loader\:\:_ci_load_stock_library\(\) \(void\) is used\.$#'
+			identifier: method.void
+			count: 1
+			path: ../../system/core/Loader.php
+
+		-
+			message: '#^Undefined variable\: \$route$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Router.php
+
+		-
+			message: '#^Function mcrypt_create_iv not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/core/Security.php
+
+		-
+			message: '#^Function mcrypt_create_iv not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/core/compat/password.php
+
+		-
+			message: '#^Undefined variable\: \$active_record$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_driver\:\:\$qb_limit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_compile_order_by\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_compile_wh\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_execute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_field_data\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_list_columns\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_list_tables\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_reset_write\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_trans_begin\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_trans_commit\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:_trans_rollback\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_driver\:\:where\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_query_builder\:\:affected_rows\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../system/database/DB_query_builder.php
+
+		-
+			message: '#^Method CI_DB_query_builder\:\:_track_aliases\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 2
+			path: ../../system/database/DB_query_builder.php
+
+		-
+			message: '#^Call to an undefined method CI_DB_utility\:\:_backup\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: ../../system/database/DB_utility.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_ibase_forge\:\:\$conn_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/database/drivers/ibase/ibase_forge.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_ibase_forge\:\:\$hostname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/database/drivers/ibase/ibase_forge.php
+
+		-
+			message: '#^Function mssql_close not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_connect not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_get_last_message not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_pconnect not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_query not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_rows_affected not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_select_db not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_driver.php
+
+		-
+			message: '#^Function mssql_data_seek not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_fetch_assoc not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_fetch_field not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_fetch_object not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_field_seek not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_free_result not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_num_fields not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mssql_num_rows not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mssql/mssql_result.php
+
+		-
+			message: '#^Function mysql_affected_rows not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_close not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_connect not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_errno not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_error not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_get_server_info not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_insert_id not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_pconnect not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_ping not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_query not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_real_escape_string not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_select_db not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_set_charset not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_driver.php
+
+		-
+			message: '#^Function mysql_data_seek not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_fetch_assoc not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_fetch_field not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_fetch_object not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_field_flags not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_field_len not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_field_name not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_field_seek not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_field_type not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_free_result not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_num_fields not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_num_rows not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_result.php
+
+		-
+			message: '#^Function mysql_fetch_field not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Function mysql_field_type not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Method CI_DB_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/database/drivers/odbc/odbc_driver.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_pdo_result\:\:\$db\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../../system/database/drivers/pdo/pdo_result.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_pdo_firebird_forge\:\:\$conn_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_firebird_forge.php
+
+		-
+			message: '#^Access to an undefined property CI_DB_pdo_firebird_forge\:\:\$hostname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_firebird_forge.php
+
+		-
+			message: '#^Method CI_DB_pdo_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_odbc_driver.php
+
+		-
+			message: '#^Cannot unset offset ''checked'' on array\{type\: ''checkbox'', name\: mixed, value\: mixed\}\.$#'
+			identifier: unset.offset
+			count: 1
+			path: ../../system/helpers/form_helper.php
+
+		-
+			message: '#^Undefined variable\: \$_doctypes$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/html_helper.php
+
+		-
+			message: '#^Undefined variable\: \$smileys$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/smiley_helper.php
+
+		-
+			message: '#^Function random_string\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/helpers/string_helper.php
+
+		-
+			message: '#^Function character_limiter\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/helpers/text_helper.php
+
+		-
+			message: '#^Undefined variable\: \$foreign_characters$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/text_helper.php
+
+		-
+			message: '#^Function get_magic_quotes_gpc not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Method CI_Email\:\:_append_attachments\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Result of method CI_Email\:\:batch_bcc_send\(\) \(void\) is used\.$#'
+			identifier: method.void
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Function mcrypt_create_iv not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encrypt.php
+
+		-
+			message: '#^Function mcrypt_decrypt not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encrypt.php
+
+		-
+			message: '#^Function mcrypt_encrypt not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encrypt.php
+
+		-
+			message: '#^Function mcrypt_get_iv_size not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encrypt.php
+
+		-
+			message: '#^Function mcrypt_create_iv not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_enc_get_algorithms_name not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_enc_get_block_size not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_enc_get_iv_size not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_enc_get_modes_name not found\.$#'
+			identifier: function.notFound
+			count: 5
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_generic not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_generic_deinit not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_generic_init not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_list_algorithms not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_module_close not found\.$#'
+			identifier: function.notFound
+			count: 5
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mcrypt_module_open not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Function mdecrypt_generic not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../system/libraries/Encryption.php
+
+		-
+			message: '#^Method CI_Javascript\:\:_prep_args\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Javascript.php
+
+		-
+			message: '#^Method CI_Javascript\:\:compile\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Javascript.php
+
+		-
+			message: '#^Method CI_Jquery\:\:tablesorter\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Javascript/Jquery.php
+
+		-
+			message: '#^Undefined variable\: \$previous$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Migration.php
+
+		-
+			message: '#^Call to an undefined method CI_Session_driver\:\:validateId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../system/libraries/Session/Session_driver.php
+
+		-
+			message: '#^Method CI_Trackback\:\:limit_characters\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Method CI_Unit_test\:\:_default_template\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Unit_test.php
+
+		-
+			message: '#^Call to function unset\(\) contains undefined variable \$browsers\.$#'
+			identifier: unset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Call to function unset\(\) contains undefined variable \$mobiles\.$#'
+			identifier: unset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Call to function unset\(\) contains undefined variable \$platforms\.$#'
+			identifier: unset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Call to function unset\(\) contains undefined variable \$robots\.$#'
+			identifier: unset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Method CI_User_agent\:\:_compile_data\(\) should return bool but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Undefined variable\: \$browsers$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Undefined variable\: \$mobiles$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Undefined variable\: \$platforms$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Undefined variable\: \$robots$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Method XML_RPC_Response\:\:xmlrpc_decoder\(\) should return array but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Xmlrpc.php

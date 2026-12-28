@@ -1,0 +1,131 @@
+<?php
+
+class Application_skeleton_test extends CI_TestCase {
+
+	/**
+	 * All shipped application PHP files and the front controller must be valid
+	 * PHP on every supported runtime.
+	 */
+	public function test_application_skeleton_php_files_lint()
+	{
+		$files = $this->application_php_files();
+		$this->assertTrue(count($files) > 0, 'Expected shipped application PHP files.');
+
+		$binary = $this->_find_php_binary('php');
+		if ($binary === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		foreach ($files as $file)
+		{
+			$response = $this->run_php_lint($binary, $file);
+			$this->assertSame(
+				0,
+				$response['exit_code'],
+				'Lint failed for '.$file."\n".$response['output']
+			);
+			$this->assertStringContains('No syntax errors detected', $response['output']);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * Boot the shipped skeleton with full error reporting and ensure the
+	 * default route renders without warnings, notices, or deprecations.
+	 */
+	public function test_application_skeleton_default_route_boots_without_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+chdir({$project_base});
+\$_SERVER['REQUEST_URI'] = '/';
+\$_SERVER['SCRIPT_NAME'] = '/index.php';
+\$_SERVER['PHP_SELF'] = '/index.php';
+\$_SERVER['HTTP_HOST'] = 'localhost';
+\$_SERVER['SERVER_NAME'] = 'localhost';
+\$_SERVER['REQUEST_METHOD'] = 'GET';
+ob_start();
+require {$project_base}.'index.php';
+echo ob_get_clean();
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array(
+			'error_reporting' => '-1',
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$this->assertSame('', trim($response['stderr']), $response['stderr']);
+		$this->assertStringContains('Welcome to CodeIgniter', $response['output']);
+		$this->assertTrue(
+			strpos($response['output'], 'A PHP Error was encountered') === FALSE,
+			$response['output']
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @return	array
+	 */
+	private function application_php_files()
+	{
+		$files = array(PROJECT_BASE.'index.php');
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator(PROJECT_BASE.'application', FilesystemIterator::SKIP_DOTS)
+		);
+
+		foreach ($iterator as $file)
+		{
+			if ($file->isFile() && substr($file->getFilename(), -4) === '.php')
+			{
+				$files[] = $file->getPathname();
+			}
+		}
+
+		sort($files);
+		return $files;
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * @param	string	$binary
+	 * @param	string	$file
+	 * @return	array
+	 */
+	private function run_php_lint($binary, $file)
+	{
+		$command = escapeshellarg($binary).' -l '.escapeshellarg($file);
+		$descriptors = array(
+			0 => array('pipe', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('pipe', 'w')
+		);
+
+		$process = proc_open($command, $descriptors, $pipes);
+		if ( ! is_resource($process))
+		{
+			$this->fail('Unable to start PHP CLI to lint '.$file);
+		}
+
+		fclose($pipes[0]);
+		$stdout = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+		$stderr = stream_get_contents($pipes[2]);
+		fclose($pipes[2]);
+
+		return array(
+			'output' => trim($stdout."\n".$stderr),
+			'exit_code' => proc_close($process)
+		);
+	}
+
+}

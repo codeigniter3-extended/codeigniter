@@ -95,7 +95,10 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 ## CI and Releases
 
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
-  PHP 5.3–8.2. It ignores docs-only paths to save CI minutes.
+  PHP 5.3–8.2. It ignores docs-only paths to save CI minutes. PHP 8.2 runs with
+  `--fail-on-skipped --fail-on-warning`, also covers PDO SQLite, and has
+  dedicated jobs for MySQLi/PDO MySQL/PostgreSQL/PDO PostgreSQL plus PHPStan
+  level 0 with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -144,16 +147,28 @@ Completed coverage:
   measuring the digest length in the `hash_pbkdf2()` fallback, avoiding PHP
   8.1+ deprecation warnings if the fallback is loaded on newer PHP versions.
 
+Additional PHP 8.2 coverage:
+
+- Skeleton lint and default-route boot smoke test live in
+  `tests/codeigniter/core/Application_skeleton_test.php` with full error
+  reporting enabled.
+- MySQLi, PDO MySQL, PostgreSQL and PDO PostgreSQL suites were verified on
+  PHP 8.2 against MySQL 8.0 and PostgreSQL 13 (1 expected PostgreSQL skip for
+  `REPLACE`). PDO SQLite is included in the strict PHP 8.2 CI run.
+- PHPStan 2.4.1 level 0 runs on `system/` at `phpVersion: 80200` using
+  `tests/static-analysis/phpstan.neon`, `tests/static-analysis/phpstan-baseline.neon`,
+  and the `CI_DB` scan stub in `tests/static-analysis/phpstan-stubs.php`.
+
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1330 tests, 7792 assertions, 0 skipped — OK.
-- PHP 5.3: 1330 tests, 7690 assertions, 7 skipped — OK.
+- PHP 8.2: 1332 tests, 7851 assertions, 0 skipped — OK.
+- PHP 5.3: 1332 tests, 7749 assertions, 7 skipped — OK.
 
 Known coverage limits (not known bugs):
 
 - Runtime integration for unavailable extensions/drivers is not exercised:
-  `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers, `memcache(d)`,
-  `redis`, `apc`, and `wincache`.
+  `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
+  SQLite/MySQL/PostgreSQL, `memcache(d)`, `redis`, `apc`, and `wincache`.
 - Skips depend on optional extensions/binaries missing from the test
   environment. The remaining 7 PHP 5.3 skips are the 4 mbstring fallback
   subprocess tests (PHP 5.3 cannot disable statically compiled mbstring
@@ -162,9 +177,10 @@ Known coverage limits (not known bugs):
   while redeclaring compatibility fallbacks, so the forced-fallback subprocess
   tests skip only on those intermediate versions when the relevant native
   function already exists.
-- The `application/` skeleton has not had a separate PHP 8.2 audit; the
-  completed audit focuses on `system/`.
+- The `application/` skeleton now has PHP 8.2 lint and default-route boot
+  smoke coverage, but has not had a full line-by-line audit; the completed
+  audit focuses on `system/`.
 
-Possible follow-up if requested: run real driver/extension integration tests,
-audit the `application/` skeleton, or run PHP 8.2 static analysis such as
-PHPStan/Psalm.
+Possible follow-up if requested: run real driver/extension integration tests
+(Redis, Memcached, SQL Server, Firebird, Oracle/DB2/CUBRID where practical),
+audit the `application/` skeleton in depth, or raise PHPStan beyond level 0.
