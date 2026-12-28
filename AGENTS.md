@@ -146,6 +146,9 @@ Completed coverage:
 - `system/core/compat/hash.php` no longer passes `NULL` to `hash()` while
   measuring the digest length in the `hash_pbkdf2()` fallback, avoiding PHP
   8.1+ deprecation warnings if the fallback is loaded on newer PHP versions.
+- `system/helpers/file_helper.php` `write_file()` now treats a `0`-byte
+  `fwrite()` result as failure, preventing an infinite loop and returning
+  `FALSE` consistently on PHP < 7.4; the regression test runs on all versions.
 
 Additional PHP 8.2 coverage:
 
@@ -162,7 +165,7 @@ Additional PHP 8.2 coverage:
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
 - PHP 8.2: 1332 tests, 7851 assertions, 0 skipped — OK.
-- PHP 5.3: 1332 tests, 7749 assertions, 7 skipped — OK.
+- PHP 5.3: 1332 tests, 7750 assertions, 6 skipped — OK.
 
 Known coverage limits (not known bugs):
 
@@ -170,9 +173,10 @@ Known coverage limits (not known bugs):
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
   SQLite/MySQL/PostgreSQL, `memcache(d)`, `redis`, `apc`, and `wincache`.
 - Skips depend on optional extensions/binaries missing from the test
-  environment. The remaining 7 PHP 5.3 skips are the 4 mbstring fallback
+  environment. The remaining 6 PHP 5.3 skips are the 4 mbstring fallback
   subprocess tests (PHP 5.3 cannot disable statically compiled mbstring
-  functions) and 3 PHP < 7.4 stream/session behavior tests.
+  functions) and 2 version-specific behavior tests (Zip archive write failure
+  on PHP < 7.4 and array-form `setcookie()` on PHP < 7.3).
 - PHP 5.4–7.4 cannot hide native internal functions from `function_exists()`
   while redeclaring compatibility fallbacks, so the forced-fallback subprocess
   tests skip only on those intermediate versions when the relevant native

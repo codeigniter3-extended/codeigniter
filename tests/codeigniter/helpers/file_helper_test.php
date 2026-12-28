@@ -432,11 +432,6 @@ class File_helper_Test extends CI_TestCase {
 
 	public function test_write_file_returns_false_on_write_failure()
 	{
-		if (version_compare(PHP_VERSION, '7.4', '<'))
-		{
-			$this->markTestSkipped('PHP < 7.4 converts failing user stream writes to 0 instead of FALSE.');
-		}
-
 		if ( ! in_array('file-test-fail', stream_get_wrappers(), TRUE))
 		{
 			stream_wrapper_register('file-test-fail', 'File_helper_test_Failing_Stream');

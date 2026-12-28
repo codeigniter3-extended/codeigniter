@@ -126,6 +126,8 @@ are always relative to the main site index.</p>
 <p class="first admonition-title">Note</p>
 <p class="last">This function acquires an exclusive lock on the file while writing to it.</p>
 </div>
+<p>Failed writes, including writes to user stream wrappers that report failure,
+return <code class="docutils literal"><span class="pre">FALSE</span></code> on all supported PHP versions.</p>
 </dd></dl>
 
 <dl class="function">

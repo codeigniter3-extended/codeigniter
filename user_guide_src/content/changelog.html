@@ -51,6 +51,12 @@ are declared explicitly.</li>
 compatibility fallback passed <code class="docutils literal"><span class="pre">NULL</span></code> to
 <code class="docutils literal"><span class="pre">hash()</span></code> while measuring the digest length, which would trigger a
 PHP 8.1+ deprecation warning if the fallback were loaded on a newer PHP version.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/file_helper.html"><span class="doc">File Helper</span></a>
+function <a class="reference internal" href="helpers/file_helper.html#write_file" title="write_file"><code class="xref php php-func docutils literal"><span class="pre">write_file()</span></code></a>
+could loop indefinitely on PHP &lt; 7.4 when a write to a user stream wrapper failed,
+because <code class="docutils literal"><span class="pre">fwrite()</span></code> returned <code class="docutils literal"><span class="pre">0</span></code>
+instead of <code class="docutils literal"><span class="pre">FALSE</span></code>. Failed writes now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> consistently across supported PHP versions.</li>
 <li>Fixed a bug (CIE) - logging messages with microsecond timestamps
 triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>

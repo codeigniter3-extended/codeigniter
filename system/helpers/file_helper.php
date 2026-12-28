@@ -101,8 +101,9 @@ if ( ! function_exists('write_file'))
 
 		for ($result = $written = 0, $length = strlen($data); $written < $length; $written += $result)
 		{
-			if (($result = fwrite($fp, substr($data, $written))) === FALSE)
+			if (($result = fwrite($fp, substr($data, $written))) === FALSE OR $result === 0)
 			{
+				$result = FALSE;
 				break;
 			}
 		}

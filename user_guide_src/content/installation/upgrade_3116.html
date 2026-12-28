@@ -178,6 +178,12 @@ nullable data, key, and hash inputs.</li>
 fallback now hashes an empty string instead of <code class="docutils literal"><span class="pre">NULL</span></code>
 while measuring the digest length, avoiding PHP 8.1+ deprecation notices if the
 fallback is loaded on newer PHP versions. The result is unchanged.</li>
+<li>The <a class="reference internal" href="../helpers/file_helper.html"><span class="doc">File Helper</span></a>
+<a class="reference internal" href="../helpers/file_helper.html#write_file" title="write_file"><code class="xref php php-func docutils literal"><span class="pre">write_file()</span></code></a>
+now treats a <code class="docutils literal"><span class="pre">0</span></code>-byte write from a user stream
+wrapper as a failure on PHP &lt; 7.4, matching its documented
+<code class="docutils literal"><span class="pre">FALSE</span></code> return value on PHP 7.4+ instead of
+looping. Existing application code requires no changes.</li>
 <li>The <a class="reference internal" href="../libraries/caching.html"><span class="doc">Caching Library</span></a>
 ‘memcached’ driver’s <code class="docutils literal"><span class="pre">get_metadata()</span></code> now returns
 <code class="docutils literal"><span class="pre">FALSE</span></code> for missing keys and raw non-array entries instead of
