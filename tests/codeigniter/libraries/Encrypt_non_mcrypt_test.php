@@ -145,7 +145,10 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 				$encrypt->decode(NULL),
 				$noise,
 				$denoised,
-				$legacy
+				$legacy,
+				$encrypt->call_strlen(NULL),
+				$encrypt->call_substr(NULL, 0, 2),
+				$encrypt->call_substr(NULL, 0)
 			);
 		});
 
@@ -158,6 +161,9 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 		$this->assertSame('', $output[6]);
 		$this->assertSame('', $output[7]);
 		$this->assertFalse($output[8]);
+		$this->assertSame(0, $output[9]);
+		$this->assertSame('', $output[10]);
+		$this->assertSame('', $output[11]);
 	}
 
 }
@@ -167,5 +173,15 @@ class Encrypt_null_input_Encrypt extends Encrypt_non_mcrypt_test_Encrypt {
 	public function mcrypt_decode($data, $key)
 	{
 		return FALSE;
+	}
+
+	public function call_strlen($str)
+	{
+		return self::strlen($str);
+	}
+
+	public function call_substr($str, $start, $length = NULL)
+	{
+		return self::substr($str, $start, $length);
 	}
 }
