@@ -166,6 +166,42 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 		$this->assertSame('', $output[11]);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_get_key_rejects_null_configured_key_without_php_errors()
+	{
+		$this->ci_set_config('encryption_key', NULL);
+		$encrypt = new Encrypt_null_input_Encrypt();
+
+		$errors = array();
+		set_error_handler(function ($severity, $message) use (&$errors)
+		{
+			if (error_reporting() & $severity)
+			{
+				$errors[] = $severity.': '.$message;
+			}
+			return TRUE;
+		});
+
+		$message = NULL;
+		try
+		{
+			$encrypt->get_key();
+		}
+		catch (RuntimeException $e)
+		{
+			$message = $e->getMessage();
+		}
+
+		restore_error_handler();
+
+		$this->assertSame(
+			'CI Error: In order to use the encryption class requires that you set an encryption key in your config file.',
+			$message
+		);
+		$this->assertSame(array(), $errors);
+	}
+
 }
 
 class Encrypt_null_input_Encrypt extends Encrypt_non_mcrypt_test_Encrypt {
