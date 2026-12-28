@@ -275,6 +275,46 @@ class Cache_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_file_driver_handles_corrupt_cache_records()
+	{
+		$this->ci_set_config('cache_path', $this->cache_dir);
+
+		$driver = new CI_Cache_file();
+
+		file_put_contents($this->cache_dir.'scalar', serialize('not-an-array'));
+		file_put_contents($this->cache_dir.'missing_time', serialize(array('ttl' => 60)));
+		file_put_contents($this->cache_dir.'missing_data', serialize(array('ttl' => 60, 'time' => time())));
+		file_put_contents($this->cache_dir.'malformed', 'not-serialized');
+
+		$results = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return array(
+				$driver->get('scalar'),
+				$driver->get('missing_time'),
+				$driver->get('missing_data'),
+				$driver->get('malformed'),
+				$driver->get_metadata('scalar'),
+				$driver->get_metadata('missing_time'),
+				$driver->get_metadata('malformed'),
+				$driver->increment('scalar'),
+				$driver->decrement('missing_data')
+			);
+		});
+
+		$this->assertSame(array(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, 1, -1), $results);
+
+		$this->assertTrue($this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->save('null_value', NULL);
+		}));
+		$this->assertNull($this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->get('null_value');
+		}));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_file_driver_operations_fail_for_unavailable_path()
 	{
 		$this->ci_set_config('cache_path', $this->cache_dir.'missing'.DIRECTORY_SEPARATOR);

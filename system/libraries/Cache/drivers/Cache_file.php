@@ -235,7 +235,7 @@ class CI_Cache_file extends CI_Driver {
 			return FALSE;
 		}
 
-		$data = unserialize(file_get_contents($this->_cache_path.$id));
+		$data = @unserialize(file_get_contents($this->_cache_path.$id));
 
 		if (is_array($data))
 		{
@@ -287,7 +287,12 @@ class CI_Cache_file extends CI_Driver {
 			return FALSE;
 		}
 
-		$data = unserialize(file_get_contents($this->_cache_path.$id));
+		$data = @unserialize(file_get_contents($this->_cache_path.$id));
+
+		if ( ! is_array($data) OR ! isset($data['ttl'], $data['time']) OR ! array_key_exists('data', $data))
+		{
+			return FALSE;
+		}
 
 		if ($data['ttl'] > 0 && time() > $data['time'] + $data['ttl'])
 		{

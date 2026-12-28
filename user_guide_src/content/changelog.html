@@ -334,6 +334,12 @@ methods <code class="docutils literal"><span class="pre">get_key()</span></code>
 ignores non-array constructor parameters, defaults <code class="docutils literal"><span class="pre">autoload</span></code> to
 <code class="docutils literal"><span class="pre">FALSE</span></code>, and casts nullable controller, options, and speed values before
 string and regular expression operations.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/caching.html"><span class="doc">Caching Library</span></a>
+‘memcached’ driver’s <code class="docutils literal"><span class="pre">get_metadata()</span></code> called
+<code class="docutils literal"><span class="pre">count()</span></code> on non-array values returned for missing keys or raw
+entries, triggering a PHP 8 <code class="docutils literal"><span class="pre">TypeError</span></code>. The ‘file’ driver now
+also treats corrupt, non-array, or incomplete cache records as misses and returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> without PHP warnings.</li>
 </ul>
 </div>
 </div>

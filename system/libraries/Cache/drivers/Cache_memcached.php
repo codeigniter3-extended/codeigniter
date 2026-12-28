@@ -262,7 +262,7 @@ class CI_Cache_memcached extends CI_Driver {
 	{
 		$stored = $this->_memcached->get($id);
 
-		if (count($stored) !== 3)
+		if ( ! is_array($stored) OR count($stored) !== 3)
 		{
 			return FALSE;
 		}

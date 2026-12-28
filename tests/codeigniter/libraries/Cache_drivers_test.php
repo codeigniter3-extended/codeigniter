@@ -437,6 +437,9 @@ $results['metadata_time_ok'] = is_array($metadata)
     && $metadata['data'] === 'meta_value'
     && $metadata['mtime'] >= $before
     && $metadata['expire'] === $metadata['mtime'] + 120;
+$results['metadata_missing'] = $driver->get_metadata('missing');
+$driver->save('raw_meta', 'raw_value', 60, TRUE);
+$results['metadata_raw_scalar'] = $driver->get_metadata('raw_meta');
 $results['is_supported'] = $driver->is_supported();
 echo json_encode($results);
 PHP
@@ -466,6 +469,8 @@ PHP
 		$this->assertSame(array('server' => 'stats'), $data['cache_info']);
 		$this->assertTrue($data['save_meta']);
 		$this->assertTrue($data['metadata_time_ok']);
+		$this->assertFalse($data['metadata_missing']);
+		$this->assertFalse($data['metadata_raw_scalar']);
 		$this->assertFalse($data['is_supported']);
 	}
 
