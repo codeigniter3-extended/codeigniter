@@ -109,3 +109,48 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 - Do not push commits, create tags, or publish releases unless explicitly asked.
 - Only commit when requested. Before committing, run relevant checks and
   `git diff --check`.
+
+## PHP 8.2 Compatibility Audit Status (2026-12-28)
+
+Static PHP 8.2 audit of `system/` is complete through local commit `cbb438d`
+(commits `d68fcb2..cbb438d`). Do not repeat the completed static scans unless new
+code, dependency changes, or failing tests indicate a gap.
+
+Completed coverage:
+
+- PHP 8.2 lint for all `system/` PHP files (176 files at audit time).
+- Dynamic-property scan; classes intentionally accepting dynamic properties
+  declare `#[\AllowDynamicProperties]`.
+- Removed/deprecated API scans (`each`, `create_function`, `money_format`,
+  `split`, `ereg*`, magic quotes, `__autoload`, `strftime`,
+  `utf8_encode`/`utf8_decode`, `FILTER_SANITIZE_STRING`, `${}` interpolation).
+- Reviewed all `system/` files, including database drivers/forge/result/utility,
+  Cache and Session drivers/wrappers, helpers, compat files, `Unit_test`,
+  `Xmlrpcs`, `Controller`, and language files.
+- Hardened nullable/non-string values before PHP 8.1+/8.2 internal string,
+  array, and filesystem calls while preserving PHP 5.3.7 compatibility.
+- Cache follow-up in `cbb438d`: memcached `get_metadata()` rejects non-array
+  values; file cache treats malformed, non-array, or incomplete records as
+  misses without notices.
+- Regression tests added under `tests/codeigniter/`; user guide pages,
+  `changelog.html`, and `upgrade_3116.html` updated; Hugo guide rebuilt and
+  local link/anchor check passed.
+
+Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
+
+- PHP 8.2: 1326 tests, 7564 assertions, 29 skipped — OK.
+- PHP 5.3: 1323 tests, 7678 assertions, 9 skipped — OK.
+
+Known coverage limits (not known bugs):
+
+- Runtime integration for unavailable extensions/drivers is not exercised:
+  `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers, `memcache(d)`,
+  `redis`, `apc`, and `wincache`.
+- Skips depend on optional extensions/binaries missing from the test
+  environment.
+- The `application/` skeleton has not had a separate PHP 8.2 audit; the
+  completed audit focuses on `system/`.
+
+Possible follow-up if requested: run real driver/extension integration tests,
+audit the `application/` skeleton, or run PHP 8.2 static analysis such as
+PHPStan/Psalm.
