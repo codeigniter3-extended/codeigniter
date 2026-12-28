@@ -753,7 +753,10 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 		$errors = array();
 		set_error_handler(function ($severity, $message) use (&$errors)
 		{
-			if ($severity === E_DEPRECATED OR stripos($message, 'Passing null to parameter') !== FALSE)
+			if ($severity === E_DEPRECATED
+				OR stripos($message, 'Passing null to parameter') !== FALSE
+				OR stripos($message, 'array offset') !== FALSE
+				OR stripos($message, 'Undefined offset') !== FALSE)
 			{
 				$errors[] = $severity.': '.$message;
 			}

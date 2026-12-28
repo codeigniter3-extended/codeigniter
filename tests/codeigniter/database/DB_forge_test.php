@@ -14,10 +14,16 @@ class DB_forge_test_Fake_Db {
 	public $display_errors = array();
 	public $table_exists_result = FALSE;
 	public $version = '9.1';
+	public $closed = 0;
 
 	public function version()
 	{
 		return $this->version;
+	}
+
+	public function close()
+	{
+		$this->closed++;
 	}
 
 	public function query($sql)
@@ -1104,6 +1110,56 @@ class DB_forge_test extends CI_TestCase {
 		$this->assertTrue($results[1]);
 		$this->assertSame(array(1 => 'Other'), $db->data_cache['db_names']);
 		$this->assertSame(array(1 => 'Other'), $firebird_db->data_cache['db_names']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_file_forges_drop_database_with_null_cache_entry_no_deprecation()
+	{
+		require_once SYSTEM_PATH.'database/drivers/sqlite/sqlite_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/sqlite3/sqlite3_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/pdo_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_sqlite_forge.php';
+
+		$classes = array(
+			'CI_DB_sqlite_forge',
+			'CI_DB_sqlite3_forge',
+			'CI_DB_pdo_sqlite_forge'
+		);
+
+		$files = array();
+		$databases = array();
+		$results = $this->ci_call_without_php_errors(function () use ($classes, &$files, &$databases)
+		{
+			$out = array();
+			foreach ($classes as $class)
+			{
+				$file = tempnam(sys_get_temp_dir(), 'ci_sqlite_drop_');
+				$files[$class] = $file;
+
+				$db = new DB_forge_test_Fake_Db();
+				$db->database = $file;
+				$db->db_debug = FALSE;
+				$db->data_cache['db_names'] = array(NULL, $file, 'Other');
+				$databases[$class] = $db;
+				$forge = new $class($db);
+				$out[$class] = $forge->drop_database('ignored');
+			}
+			return $out;
+		});
+
+		foreach ($classes as $class)
+		{
+			$file = $files[$class];
+			$this->assertTrue($results[$class], $class);
+			$this->assertFalse(file_exists($file), $class);
+			$this->assertSame(
+				array(0 => NULL, 2 => 'Other'),
+				$databases[$class]->data_cache['db_names'],
+				$class
+			);
+			@unlink($file);
+		}
 	}
 
 }

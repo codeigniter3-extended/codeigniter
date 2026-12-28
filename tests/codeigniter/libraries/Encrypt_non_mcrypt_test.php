@@ -140,6 +140,7 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 				$set === $encrypt,
 				$encrypt->encryption_key,
 				$encrypt->get_key(),
+				$encrypt->get_key(NULL),
 				$encrypt->hash(NULL),
 				$encrypt->decode(NULL),
 				$noise,
@@ -151,11 +152,12 @@ class Encrypt_non_mcrypt_test extends CI_TestCase {
 		$this->assertTrue($output[0]);
 		$this->assertSame('', $output[1]);
 		$this->assertSame(md5('configured-key'), $output[2]);
-		$this->assertSame(hash('sha1', ''), $output[3]);
-		$this->assertFalse($output[4]);
-		$this->assertSame('', $output[5]);
+		$this->assertSame(md5(''), $output[3]);
+		$this->assertSame(hash('sha1', ''), $output[4]);
+		$this->assertFalse($output[5]);
 		$this->assertSame('', $output[6]);
-		$this->assertFalse($output[7]);
+		$this->assertSame('', $output[7]);
+		$this->assertFalse($output[8]);
 	}
 
 }
