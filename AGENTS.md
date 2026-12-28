@@ -78,13 +78,14 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
 - Build the guide with Hugo (the workflows pin **0.173.0**):
 
 ```bash
-hugo --source user_guide_src --destination user_guide_src/build/html --cleanDestinationDir
+hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cleanDestinationDir
 ```
 
 - If `hugo` is not on `PATH`, use `/tmp/opencode/hugo/hugo` when that binary is
   available in the workspace. Always write the build to
   `user_guide_src/build/html` (matching the docs workflow), not a temporary
-  directory.
+  directory. Use an absolute destination because Hugo resolves relative
+  destinations from the source directory.
 - After any change (especially production code), rebuild the user guide
   immediately so `user_guide_src/build/html` reflects the latest sources, and
   verify the build succeeds.
@@ -96,9 +97,11 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
   PHP 5.3–8.2. It ignores docs-only paths to save CI minutes. PHP 8.2 runs with
-  `--fail-on-skipped --fail-on-warning`, also covers PDO SQLite, and has
-  dedicated jobs for MySQLi/PDO MySQL/PostgreSQL/PDO PostgreSQL plus PHPStan
-  level 0 with a checked-in baseline.
+  `--fail-on-skipped --fail-on-warning` and also covers PDO SQLite. The database
+  job runs for PHP 5.3, 7.4, and 8.2 against MySQL 8.0 (started with native
+  password authentication and `utf8mb4_general_ci` for PHP 5.3 compatibility)
+  and PostgreSQL 13, covering MySQLi, PDO MySQL, PostgreSQL, and PDO
+  PostgreSQL. PHPStan level 1 runs with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -116,9 +119,10 @@ hugo --source user_guide_src --destination user_guide_src/build/html --cleanDest
 ## PHP 8.2 Compatibility Audit Status (2026-12-28)
 
 Static PHP 8.2 audit of `system/` is complete through local commit `cbb438d`
-(commits `d68fcb2..cbb438d`), plus the follow-up hash compatibility fix and
-stricter PHP 8.2 regression-test coverage. Do not repeat the completed static
-scans unless new code, dependency changes, or failing tests indicate a gap.
+(commits `d68fcb2..cbb438d`), plus the follow-up hash compatibility fix,
+stricter PHP 8.2 regression-test coverage, and stream-write failure handling.
+Do not repeat the completed static scans unless new code, dependency changes,
+or failing tests indicate a gap.
 
 Completed coverage:
 
@@ -146,26 +150,38 @@ Completed coverage:
 - `system/core/compat/hash.php` no longer passes `NULL` to `hash()` while
   measuring the digest length in the `hash_pbkdf2()` fallback, avoiding PHP
   8.1+ deprecation warnings if the fallback is loaded on newer PHP versions.
-- `system/helpers/file_helper.php` `write_file()` now treats a `0`-byte
-  `fwrite()` result as failure, preventing an infinite loop and returning
-  `FALSE` consistently on PHP < 7.4; the regression test runs on all versions.
+- Stream-write fixes: `system/helpers/file_helper.php` `write_file()`,
+  `system/libraries/Zip.php` `archive()`, `system/core/Output.php` cache
+  writing, and `system/libraries/Session/drivers/Session_files_driver.php`
+  `write()` now treat a `0`-byte `fwrite()` result as failure on PHP < 7.4,
+  preventing infinite loops and returning failure consistently. Regression
+  tests cover failed stream writes for each path, including partial output
+  cache cleanup without cache headers and failed session writes.
 
 Additional PHP 8.2 coverage:
 
-- Skeleton lint and default-route boot smoke test live in
+- Skeleton lint, default-route boot, CLI welcome request, CLI 404 page, and
+  HTTP 404 page smoke tests live in
   `tests/codeigniter/core/Application_skeleton_test.php` with full error
   reporting enabled.
 - MySQLi, PDO MySQL, PostgreSQL and PDO PostgreSQL suites were verified on
-  PHP 8.2 against MySQL 8.0 and PostgreSQL 13 (1 expected PostgreSQL skip for
-  `REPLACE`). PDO SQLite is included in the strict PHP 8.2 CI run.
-- PHPStan 2.4.1 level 0 runs on `system/` at `phpVersion: 80200` using
-  `tests/static-analysis/phpstan.neon`, `tests/static-analysis/phpstan-baseline.neon`,
-  and the `CI_DB` scan stub in `tests/static-analysis/phpstan-stubs.php`.
+  PHP 5.3, 7.4, and 8.2 against MySQL 8.0 and PostgreSQL 13 (1 expected
+  PostgreSQL skip for `REPLACE`). PDO SQLite is included in the strict PHP 8.2
+  CI run.
+- PHPStan 2.4.1 level 1 runs on `system/` at `phpVersion: 80200` using
+  `tests/static-analysis/phpstan.neon`,
+  `tests/static-analysis/phpstan-baseline.neon`, and the `CI_DB` plus
+  runtime/extension constant stubs in
+  `tests/static-analysis/phpstan-stubs.php`.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1332 tests, 7851 assertions, 0 skipped — OK.
-- PHP 5.3: 1332 tests, 7750 assertions, 6 skipped — OK.
+- PHP 8.2: 1337 tests, 7873 assertions, 0 skipped — OK.
+- PHP 5.3: 1337 tests, 7773 assertions, 5 skipped — OK.
+
+The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
+(`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and
+the PHP 5.3, 7.4, and 8.2 database driver suites.
 
 Known coverage limits (not known bugs):
 
@@ -173,18 +189,17 @@ Known coverage limits (not known bugs):
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
   SQLite/MySQL/PostgreSQL, `memcache(d)`, `redis`, `apc`, and `wincache`.
 - Skips depend on optional extensions/binaries missing from the test
-  environment. The remaining 6 PHP 5.3 skips are the 4 mbstring fallback
+  environment. The remaining 5 PHP 5.3 skips are the 4 mbstring fallback
   subprocess tests (PHP 5.3 cannot disable statically compiled mbstring
-  functions) and 2 version-specific behavior tests (Zip archive write failure
-  on PHP < 7.4 and array-form `setcookie()` on PHP < 7.3).
+  functions) and the array-form `setcookie()` behavior test on PHP < 7.3.
 - PHP 5.4–7.4 cannot hide native internal functions from `function_exists()`
   while redeclaring compatibility fallbacks, so the forced-fallback subprocess
   tests skip only on those intermediate versions when the relevant native
   function already exists.
-- The `application/` skeleton now has PHP 8.2 lint and default-route boot
-  smoke coverage, but has not had a full line-by-line audit; the completed
-  audit focuses on `system/`.
+- The `application/` skeleton now has PHP 8.2 lint and CLI/HTTP smoke coverage,
+  but has not had a full line-by-line audit; the completed audit focuses on
+  `system/`.
 
 Possible follow-up if requested: run real driver/extension integration tests
 (Redis, Memcached, SQL Server, Firebird, Oracle/DB2/CUBRID where practical),
-audit the `application/` skeleton in depth, or raise PHPStan beyond level 0.
+audit the `application/` skeleton in depth, or raise PHPStan beyond level 1.

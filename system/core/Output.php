@@ -635,8 +635,9 @@ class CI_Output {
 
 		for ($written = 0, $length = self::strlen($output); $written < $length; $written += $result)
 		{
-			if (($result = fwrite($fp, self::substr($output, $written))) === FALSE)
+			if (($result = fwrite($fp, self::substr($output, $written))) === FALSE OR $result === 0)
 			{
+				$result = FALSE;
 				break;
 			}
 		}

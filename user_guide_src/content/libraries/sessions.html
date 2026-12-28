@@ -624,7 +624,9 @@ mind that it is in fact not the same code and it has some limitations
 (for example <code class="docutils literal"><span class="pre">3;600;/path</span></code> or <code class="docutils literal"><span class="pre">3;/path</span></code>) are accepted, but the prefixes
 are ignored and session files are stored directly in the configured
 directory. The driver has most of the other options hard-coded for safety,
-and absolute paths are recommended for <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code>.</p>
+and absolute paths are recommended for <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code>.
+A failed write to a session file returns a failure result on all supported PHP
+versions.</p>
 <p>Another important thing that you should know, is to make sure that you
 don’t use a publicly-readable or shared directory for storing your session
 files. Make sure that <em>only you</em> have access to see the contents of your

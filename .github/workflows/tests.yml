@@ -79,23 +79,16 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
-    name: PHP 8.2 database drivers
+    name: PHP ${{ matrix.php }} database drivers
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - '5.3'
+          - '7.4'
+          - '8.2'
 
     services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: ci_test
-          MYSQL_USER: travis
-          MYSQL_PASSWORD: travis
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
       postgres:
         image: postgres:13-alpine
         env:
@@ -114,10 +107,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Start MySQL 8.0
+        run: |
+          docker run -d --name mysql \
+            -e MYSQL_ROOT_PASSWORD=root \
+            -e MYSQL_DATABASE=ci_test \
+            -e MYSQL_USER=travis \
+            -e MYSQL_PASSWORD=travis \
+            -p 3306:3306 \
+            mysql:8.0 \
+            --default-authentication-plugin=mysql_native_password \
+            --character-set-server=utf8mb4 \
+            --collation-server=utf8mb4_general_ci
+          for i in $(seq 1 60); do
+            if docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -proot --silent >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mysql
+          exit 1
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, pgsql, pdo_pgsql
           coverage: none
           tools: composer:2.2

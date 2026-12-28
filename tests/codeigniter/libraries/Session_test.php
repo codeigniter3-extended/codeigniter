@@ -645,6 +645,119 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_files_driver_write_failure_returns_failure()
+	{
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+$GLOBALS['logs'] = array();
+function log_message($level, $message)
+{
+	$GLOBALS['logs'][] = $level.':'.$message;
+	return TRUE;
+}
+function norm($value)
+{
+	if ($value === TRUE || $value === 0) { return 'success'; }
+	if ($value === FALSE || $value === -1) { return 'failure'; }
+	return 'other';
+}
+class Session_test_Failing_Stream {
+
+	public $context;
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return FALSE;
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_lock($operation)
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
+}
+stream_wrapper_register('session-test-fail', 'Session_test_Failing_Stream');
+$errors = array();
+set_error_handler(function ($severity, $message) use (&$errors)
+{
+	$errors[] = $severity.': '.$message;
+	return TRUE;
+});
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_files_driver.php';
+$params = array(
+	'save_path' => 'session-test-fail://cache',
+	'match_ip' => FALSE,
+	'cookie_name' => 'ci_session',
+	'_sid_regexp' => '/^[a-zA-Z0-9,-]{22,256}$/'
+);
+$driver = new CI_Session_files_driver($params);
+$reflection = new ReflectionClass($driver);
+$state = array(
+	'_file_handle' => fopen('session-test-fail://file', 'c+b'),
+	'_file_new' => TRUE,
+	'_session_id' => 'sessionid',
+	'_fingerprint' => md5('')
+);
+foreach ($state as $name => $value)
+{
+	$property = $reflection->getProperty($name);
+	$property->setAccessible(TRUE);
+	$property->setValue($driver, $value);
+}
+$write = $driver->write('sessionid', 'data');
+$fingerprint = $property = $reflection->getProperty('_fingerprint');
+$property->setAccessible(TRUE);
+$fingerprint = $property->getValue($driver);
+$close = $driver->close();
+echo json_encode(array(
+	'write' => norm($write),
+	'fingerprint' => $fingerprint,
+	'close' => norm($close),
+	'logs' => $GLOBALS['logs'],
+	'errors' => $errors
+));
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertSame('failure', $data['write']);
+		$this->assertSame(md5(''), $data['fingerprint']);
+		$this->assertSame('success', $data['close']);
+		$this->assertSame(array('error:Session: Unable to write data.'), $data['logs']);
+		$this->assertSame(array(), $data['errors']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_timeout_defaults_to_float()
 	{
 		$config = $this->_redis_driver_config('tcp://127.0.0.1?database=1&prefix=ci:');

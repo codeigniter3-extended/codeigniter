@@ -184,6 +184,14 @@ now treats a <code class="docutils literal"><span class="pre">0</span></code>-by
 wrapper as a failure on PHP &lt; 7.4, matching its documented
 <code class="docutils literal"><span class="pre">FALSE</span></code> return value on PHP 7.4+ instead of
 looping. Existing application code requires no changes.</li>
+<li>The <a class="reference internal" href="../libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+<a class="reference internal" href="../libraries/zip.html#CI_Zip::archive" title="CI_Zip::archive"><code class="xref php php-func docutils literal"><span class="pre">archive()</span></code></a>,
+<a class="reference internal" href="../libraries/output.html"><span class="doc">Output Library</span></a>
+cache writer, and <a class="reference internal" href="../libraries/sessions.html#files-driver"><span class="doc">Session files driver</span></a>
+now also treat a <code class="docutils literal"><span class="pre">0</span></code>-byte <code class="docutils literal"><span class="pre">fwrite()</span></code>
+result as failure on PHP &lt; 7.4, preventing loops. Failed output cache writes
+delete the partial file and skip cache headers, while failed session writes
+return a failure result. Existing application code requires no changes.</li>
 <li>The <a class="reference internal" href="../libraries/caching.html"><span class="doc">Caching Library</span></a>
 ‘memcached’ driver’s <code class="docutils literal"><span class="pre">get_metadata()</span></code> now returns
 <code class="docutils literal"><span class="pre">FALSE</span></code> for missing keys and raw non-array entries instead of

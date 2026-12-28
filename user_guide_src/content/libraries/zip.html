@@ -271,6 +271,8 @@ stored correctly inside that, but will not include the <em>/path/to/your</em> pa
 <p>Writes the Zip-encoded file to a directory on your server. Submit a valid server path
 ending in the file name. Make sure the directory is writable (755 is usually OK).
 An empty file path returns <code class="docutils literal"><span class="pre">FALSE</span></code>.
+A failed write, including one reported by a user stream wrapper, also returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> on all supported PHP versions.
 Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">zip</span><span class="o">-&gt;</span><span class="na">archive</span><span class="p">(</span><span class="s1">&#39;/path/to/folder/myarchive.zip&#39;</span><span class="p">);</span> <span class="c1">// Creates a file named myarchive.zip</span>
 </pre></div>

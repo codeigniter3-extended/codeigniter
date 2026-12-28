@@ -73,6 +73,110 @@ PHP;
 	// ------------------------------------------------------------------------
 
 	/**
+	 * Boot the shipped skeleton through a CLI request and ensure the requested
+	 * controller renders without warnings, notices, or deprecations.
+	 */
+	public function test_application_skeleton_cli_request_boots_without_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+chdir({$project_base});
+\$_SERVER['argv'] = array('index.php', 'welcome');
+\$_SERVER['argc'] = 2;
+require {$project_base}.'index.php';
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array(
+			'error_reporting' => '-1',
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$this->assertSame('', trim($response['stderr']), $response['stderr']);
+		$this->assertStringContains('Welcome to CodeIgniter', $response['output']);
+		$this->assertTrue(
+			strpos($response['output'], 'A PHP Error was encountered') === FALSE,
+			$response['output']
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * An unknown CLI route must render the shipped CLI 404 page cleanly.
+	 */
+	public function test_application_skeleton_cli_unknown_route_error_page()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+chdir({$project_base});
+\$_SERVER['argv'] = array('index.php', 'missing/controller');
+\$_SERVER['argc'] = 2;
+require {$project_base}.'index.php';
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array(
+			'error_reporting' => '-1',
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(4, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$this->assertSame('', trim($response['stderr']), $response['stderr']);
+		$this->assertStringContains('ERROR: Not Found', $response['output']);
+		$this->assertStringContains('The controller/method pair you requested was not found.', $response['output']);
+		$this->assertTrue(
+			strpos($response['output'], 'A PHP Error was encountered') === FALSE,
+			$response['output']
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * An unknown HTTP route must return status 404 and render the HTML error
+	 * template without leaking PHP warnings or notices.
+	 */
+	public function test_application_skeleton_http_unknown_route_error_page()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+chdir({$project_base});
+require {$project_base}.'index.php';
+PHP;
+
+		$response = $this->run_php_cgi($script, array(
+			'REQUEST_URI' => '/missing/controller',
+			'REQUEST_METHOD' => 'GET'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(4, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(404, $response['status']);
+		$this->assertStringContains('404 Page Not Found', $response['body']);
+		$this->assertStringContains('The page you requested was not found.', $response['body']);
+		$this->assertTrue(
+			strpos($response['body'], 'A PHP Error was encountered') === FALSE,
+			$response['body']
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
 	 * @return	array
 	 */
 	private function application_php_files()

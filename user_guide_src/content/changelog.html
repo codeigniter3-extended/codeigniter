@@ -25,6 +25,10 @@ database test configurations.</li>
 and Inflector compatibility fallbacks and for the legacy Encrypt and Encryption
 classes with Mcrypt isolated behind subprocess test shims, eliminating all
 skipped tests on PHP 8.2.</li>
+<li>Expanded CI database coverage to PHP 5.3, 7.4, and 8.2 for MySQLi,
+PDO MySQL, PostgreSQL, and PDO PostgreSQL, added CLI and HTTP error-page smoke
+coverage for the application skeleton, and raised PHPStan analysis from level 0
+to level 1 with framework constant stubs and an updated baseline.</li>
 </ul>
 </li>
 </ul>
@@ -57,6 +61,18 @@ could loop indefinitely on PHP &lt; 7.4 when a write to a user stream wrapper fa
 because <code class="docutils literal"><span class="pre">fwrite()</span></code> returned <code class="docutils literal"><span class="pre">0</span></code>
 instead of <code class="docutils literal"><span class="pre">FALSE</span></code>. Failed writes now return
 <code class="docutils literal"><span class="pre">FALSE</span></code> consistently across supported PHP versions.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+method <a class="reference internal" href="libraries/zip.html#CI_Zip::archive" title="CI_Zip::archive"><code class="xref php php-func docutils literal"><span class="pre">archive()</span></code></a>
+had the same <code class="docutils literal"><span class="pre">fwrite() === 0</span></code> loop issue
+on PHP &lt; 7.4 and could loop indefinitely on failed stream writes. It now
+returns <code class="docutils literal"><span class="pre">FALSE</span></code> consistently across
+supported PHP versions.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/output.html"><span class="doc">Output Library</span></a>
+cache writes and the <a class="reference internal" href="libraries/sessions.html#files-driver"><span class="doc">Session files driver</span></a>
+could loop indefinitely on PHP &lt; 7.4 when <code class="docutils literal"><span class="pre">fwrite()</span></code>
+returned <code class="docutils literal"><span class="pre">0</span></code> for a failed stream write. Incomplete
+output cache files are now deleted without sending cache headers, and failed
+session writes return a failure result.</li>
 <li>Fixed a bug (CIE) - logging messages with microsecond timestamps
 triggered an implicit float-to-int conversion deprecation warning on PHP 8.2.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>

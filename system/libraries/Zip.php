@@ -453,8 +453,9 @@ class CI_Zip {
 
 		for ($result = $written = 0, $data = $this->get_zip(), $length = self::strlen($data); $written < $length; $written += $result)
 		{
-			if (($result = fwrite($fp, self::substr($data, $written))) === FALSE)
+			if (($result = fwrite($fp, self::substr($data, $written))) === FALSE OR $result === 0)
 			{
+				$result = FALSE;
 				break;
 			}
 		}

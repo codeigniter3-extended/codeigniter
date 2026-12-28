@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Variable \$params might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/CodeIgniter.php
+
+		-
 			message: '#^Method CI_Config\:\:load\(\) should return bool but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -13,6 +19,18 @@ parameters:
 			path: ../../system/core/Hooks.php
 
 		-
+			message: '#^Variable \$hook in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/core/Hooks.php
+
+		-
+			message: '#^Access to an undefined property CI_Input\:\:\$raw_input_stream\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/core/Input.php
+
+		-
 			message: '#^Function get_magic_quotes_gpc not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -21,6 +39,12 @@ parameters:
 		-
 			message: '#^Undefined variable\: \$lang$#'
 			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Lang.php
+
+		-
+			message: '#^Variable \$lang in isset\(\) is never defined\.$#'
+			identifier: isset.variable
 			count: 1
 			path: ../../system/core/Lang.php
 
@@ -43,8 +67,38 @@ parameters:
 			path: ../../system/core/Loader.php
 
 		-
+			message: '#^Variable \$autoload in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/core/Loader.php
+
+		-
+			message: '#^Variable \$class might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/core/Loader.php
+
+		-
+			message: '#^Variable \$result might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Log.php
+
+		-
+			message: '#^Variable \$result might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Output.php
+
+		-
 			message: '#^Undefined variable\: \$route$#'
 			identifier: variable.undefined
+			count: 1
+			path: ../../system/core/Router.php
+
+		-
+			message: '#^Variable \$route in isset\(\) is never defined\.$#'
+			identifier: isset.variable
 			count: 1
 			path: ../../system/core/Router.php
 
@@ -63,6 +117,24 @@ parameters:
 		-
 			message: '#^Undefined variable\: \$active_record$#'
 			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB.php
+
+		-
+			message: '#^Variable \$active_group might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB.php
+
+		-
+			message: '#^Variable \$active_record in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/database/DB.php
+
+		-
+			message: '#^Variable \$query_builder in isset\(\) is never defined\.$#'
+			identifier: isset.variable
 			count: 1
 			path: ../../system/database/DB.php
 
@@ -139,6 +211,18 @@ parameters:
 			path: ../../system/database/DB_driver.php
 
 		-
+			message: '#^Method CI_DB_driver\:\:db_connect\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
+			message: '#^Variable \$valstr might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB_driver.php
+
+		-
 			message: '#^Call to an undefined method CI_DB_query_builder\:\:affected_rows\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -151,9 +235,51 @@ parameters:
 			path: ../../system/database/DB_query_builder.php
 
 		-
+			message: '#^Variable \$final might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB_query_builder.php
+
+		-
+			message: '#^Variable \$qb_no_escape might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB_query_builder.php
+
+		-
+			message: '#^Variable \$val might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/DB_query_builder.php
+
+		-
 			message: '#^Call to an undefined method CI_DB_utility\:\:_backup\(\)\.$#'
 			identifier: method.notFound
 			count: 3
+			path: ../../system/database/DB_utility.php
+
+		-
+			message: '#^Variable \$element might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/database/DB_utility.php
+
+		-
+			message: '#^Variable \$newline might not be defined\.$#'
+			identifier: variable.undefined
+			count: 5
+			path: ../../system/database/DB_utility.php
+
+		-
+			message: '#^Variable \$root might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/database/DB_utility.php
+
+		-
+			message: '#^Variable \$tab might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
 			path: ../../system/database/DB_utility.php
 
 		-
@@ -421,6 +547,78 @@ parameters:
 			path: ../../system/database/drivers/mysql/mysql_utility.php
 
 		-
+			message: '#^Variable \$add_drop might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$add_insert might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$foreign_key_checks might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$ignore might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$newline might not be defined\.$#'
+			identifier: variable.undefined
+			count: 13
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$tables might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysql/mysql_utility.php
+
+		-
+			message: '#^Variable \$add_drop might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
+			message: '#^Variable \$add_insert might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
+			message: '#^Variable \$foreign_key_checks might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
+			message: '#^Variable \$ignore might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
+			message: '#^Variable \$newline might not be defined\.$#'
+			identifier: variable.undefined
+			count: 13
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
+			message: '#^Variable \$tables might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/mysqli/mysqli_utility.php
+
+		-
 			message: '#^Method CI_DB_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -445,10 +643,52 @@ parameters:
 			path: ../../system/database/drivers/pdo/subdrivers/pdo_firebird_forge.php
 
 		-
+			message: '#^Variable \$sql in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_mysql_driver.php
+
+		-
 			message: '#^Method CI_DB_pdo_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
 			path: ../../system/database/drivers/pdo/subdrivers/pdo_odbc_driver.php
+
+		-
+			message: '#^Variable \$final might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php
+
+		-
+			message: '#^Variable \$val might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php
+
+		-
+			message: '#^Variable \$final might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/database/drivers/postgre/postgre_driver.php
+
+		-
+			message: '#^Variable \$val might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/database/drivers/postgre/postgre_driver.php
+
+		-
+			message: '#^Variable \$error in isset\(\) always exists and is always null\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/database/drivers/sqlite/sqlite_driver.php
+
+		-
+			message: '#^Variable \$fileinfo might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/file_helper.php
 
 		-
 			message: '#^Cannot unset offset ''checked'' on array\{type\: ''checkbox'', name\: mixed, value\: mixed\}\.$#'
@@ -463,8 +703,26 @@ parameters:
 			path: ../../system/helpers/html_helper.php
 
 		-
+			message: '#^Variable \$_doctypes in empty\(\) is never defined\.$#'
+			identifier: empty.variable
+			count: 1
+			path: ../../system/helpers/html_helper.php
+
+		-
 			message: '#^Undefined variable\: \$smileys$#'
 			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/smiley_helper.php
+
+		-
+			message: '#^Variable \$link might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/helpers/smiley_helper.php
+
+		-
+			message: '#^Variable \$smileys in empty\(\) is never defined\.$#'
+			identifier: empty.variable
 			count: 1
 			path: ../../system/helpers/smiley_helper.php
 
@@ -472,6 +730,12 @@ parameters:
 			message: '#^Function random_string\(\) should return string but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
+			path: ../../system/helpers/string_helper.php
+
+		-
+			message: '#^Variable \$pool might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
 			path: ../../system/helpers/string_helper.php
 
 		-
@@ -485,6 +749,18 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: ../../system/helpers/text_helper.php
+
+		-
+			message: '#^Variable \$foreign_characters in empty\(\) is never defined\.$#'
+			identifier: empty.variable
+			count: 1
+			path: ../../system/helpers/text_helper.php
+
+		-
+			message: '#^Variable \$count might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/helpers/url_helper.php
 
 		-
 			message: '#^Function get_magic_quotes_gpc not found\.$#'
@@ -501,6 +777,24 @@ parameters:
 		-
 			message: '#^Result of method CI_Email\:\:batch_bcc_send\(\) \(void\) is used\.$#'
 			identifier: method.void
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Variable \$chars might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Variable \$resp might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Email.php
+
+		-
+			message: '#^Variable \$result might not be defined\.$#'
+			identifier: variable.undefined
 			count: 1
 			path: ../../system/libraries/Email.php
 
@@ -601,6 +895,24 @@ parameters:
 			path: ../../system/libraries/Encryption.php
 
 		-
+			message: '#^Variable \$angle might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Image_lib.php
+
+		-
+			message: '#^Variable \$cmd_in might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Image_lib.php
+
+		-
+			message: '#^Variable \$cmd_out might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Image_lib.php
+
+		-
 			message: '#^Method CI_Javascript\:\:_prep_args\(\) should return string but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
@@ -619,8 +931,38 @@ parameters:
 			path: ../../system/libraries/Javascript/Jquery.php
 
 		-
+			message: '#^Access to an undefined property CI_Migration\:\:\$db\.$#'
+			identifier: property.notFound
+			count: 4
+			path: ../../system/libraries/Migration.php
+
+		-
+			message: '#^Access to an undefined property CI_Migration\:\:\$dbforge\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../../system/libraries/Migration.php
+
+		-
+			message: '#^Access to an undefined property CI_Migration\:\:\$lang\.$#'
+			identifier: property.notFound
+			count: 7
+			path: ../../system/libraries/Migration.php
+
+		-
+			message: '#^Access to an undefined property CI_Migration\:\:\$load\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../system/libraries/Migration.php
+
+		-
 			message: '#^Undefined variable\: \$previous$#'
 			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Migration.php
+
+		-
+			message: '#^Variable \$previous in isset\(\) is never defined\.$#'
+			identifier: isset.variable
 			count: 1
 			path: ../../system/libraries/Migration.php
 
@@ -633,6 +975,36 @@ parameters:
 		-
 			message: '#^Method CI_Trackback\:\:limit_characters\(\) should return string but return statement is missing\.$#'
 			identifier: return.missing
+			count: 1
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Variable \$blog_name might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Variable \$excerpt might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Variable \$ping_url might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Variable \$title might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../system/libraries/Trackback.php
+
+		-
+			message: '#^Variable \$url might not be defined\.$#'
+			identifier: variable.undefined
 			count: 1
 			path: ../../system/libraries/Trackback.php
 
@@ -697,7 +1069,37 @@ parameters:
 			path: ../../system/libraries/User_agent.php
 
 		-
+			message: '#^Variable \$browsers in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Variable \$mobiles in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Variable \$platforms in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
+			message: '#^Variable \$robots in isset\(\) is never defined\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../system/libraries/User_agent.php
+
+		-
 			message: '#^Method XML_RPC_Response\:\:xmlrpc_decoder\(\) should return array but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
 			path: ../../system/libraries/Xmlrpc.php
+
+		-
+			message: '#^Variable \$plist might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../system/libraries/Xmlrpcs.php

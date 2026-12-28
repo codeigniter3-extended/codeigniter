@@ -287,8 +287,9 @@ class CI_Session_files_driver extends CI_Session_driver implements CI_Session_dr
 		{
 			for ($written = 0; $written < $length; $written += $result)
 			{
-				if (($result = fwrite($this->_file_handle, substr($session_data, $written))) === FALSE)
+				if (($result = fwrite($this->_file_handle, substr($session_data, $written))) === FALSE OR $result === 0)
 				{
+					$result = FALSE;
 					break;
 				}
 			}

@@ -20,6 +20,64 @@ class Output_test_Output extends CI_Output {
 	}
 }
 
+class Output_test_Failing_Stream {
+
+	public $context;
+
+	public function url_stat($path, $flags)
+	{
+		return array(
+			'dev' => 0,
+			'ino' => 0,
+			'mode' => 0040777,
+			'nlink' => 1,
+			'uid' => 0,
+			'gid' => 0,
+			'rdev' => 0,
+			'size' => 0,
+			'atime' => time(),
+			'mtime' => time(),
+			'ctime' => time(),
+			'blksize' => -1,
+			'blocks' => -1
+		);
+	}
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return FALSE;
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_lock($operation)
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
+
+	public function unlink($path)
+	{
+		return TRUE;
+	}
+}
+
 class Output_test_Profiler_Stub {
 
 	public $sections;
@@ -474,6 +532,33 @@ PHP;
 		$this->assertTrue($info['expire'] <= $after + 600);
 		$this->assertSame(array(array($_SERVER['REQUEST_TIME'], $info['expire'])), $header_calls);
 		$this->assertSame(array(), $invalid_calls);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_write_cache_failure_does_not_send_cache_header()
+	{
+		if ( ! in_array('output-test-fail', stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register('output-test-fail', 'Output_test_Failing_Stream');
+		}
+
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'failing/page';
+		$this->ci_set_config(array(
+			'cache_path' => 'output-test-fail://cache/',
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$this->output->cache(10);
+		$this->output->cache_header_calls = array();
+		$this->output->_write_cache('Cached body');
+
+		$this->assertSame(array(), $this->output->cache_header_calls);
 	}
 
 	// --------------------------------------------------------------------
