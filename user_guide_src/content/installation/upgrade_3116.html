@@ -24,12 +24,22 @@ replacing the index.php file with a static one.</p>
 <p class="last">If you have any custom developed files in these directories,
 please make copies of them first.</p>
 </div>
-<p>No configuration files require mandatory updates in this release, but the shipped
-<em>application/config/mimes.php</em> and the HTML error templates
-<em>application/views/errors/html/error_exception.php</em> and
-<em>error_php.php</em> were updated. If you have not customized those files, copy the
-updated versions from the release package. If you have customized them, merge the
-<code>webp</code> MIME mapping and the HTML escaping changes into your copies.</p>
+<p>No configuration changes are mandatory in this release, but the following
+shipped <em>application/</em> files were updated:</p>
+<ul class="simple">
+<li><em>application/config/mimes.php</em><br />
+Add the <code>webp</code> MIME mapping for <code>image/webp</code> and
+<code>image/x-webp</code>.</li>
+<li><em>application/views/errors/html/error_exception.php</em><br />
+Merge the HTML escaping changes for exception messages, file paths, line numbers,
+and backtrace values.</li>
+<li><em>application/views/errors/html/error_php.php</em><br />
+Merge the HTML escaping changes for severity, messages, file paths, line numbers,
+and backtrace values.</li>
+</ul>
+<p>If you have not customized these files, replace them with the versions from the
+release package. If you have customized them, merge the changes above into your
+copies. No other <em>application/</em> files changed in this release.</p>
 </div>
 <div class="section" id="php-8-2-support">
 <h2>PHP 8.2 support<a class="headerlink" href="#php-8-2-support" title="Permalink to this headline">¶</a></h2>
