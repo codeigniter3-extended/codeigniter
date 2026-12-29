@@ -160,6 +160,12 @@ values in the array in the second parameter of the query function.</p>
 automatically escaped, producing safer queries. You don’t have to
 remember to manually escape data; the engine does it automatically for
 you.</p>
+<p>Bind markers inside quoted string literals are not replaced. On MySQL, CUBRID,
+and their PDO subdrivers, backslash-escaped quotes inside such literals are
+recognized when the connection escapes quotes with a backslash, except for the
+Big5, CP932, GBK, GB18030, and SJIS character sets, which keep the simpler
+parser. If a query’s string literals cannot be parsed, the bind values are not
+applied and the query is returned unchanged with an error logged.</p>
 </div>
 <div class="section" id="handling-errors">
 <h2>Handling Errors<a class="headerlink" href="#handling-errors" title="Permalink to this headline">¶</a></h2>

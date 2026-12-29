@@ -294,7 +294,7 @@ items that already existed in this tree are noted separately.
 | Image_lib NetPBM command escaping and unique temporary file | NielBuys/CodeIgniter | `20995c5b1` | 1 | Diterapkan untuk 3.1.x. Uses `tempnam()` in the destination folder, verifies `realpath()`, escapes shell arguments, cleans up failures, and checks `copy()`. |
 | Image_lib WebP transparency and GD/NetPBM support | NielBuys/CodeIgniter | `8cfdd88a8`, `9613532ba`, `1ff6a1a65` | 1 | Ditunda. Basic WebP support exists in upstream `develop` (3.2-dev), not 3.1-stable, and transparency/MIME additions come from the fork. Not taken for 3.1.x while focusing on security/bug fixes and PHP compatibility. |
 | Opt-in right-to-left `X-Forwarded-For` parsing | NielBuys/CodeIgniter | `b5eea66c8` | 2 | Ditunda. Adds a trust/proxy configuration decision and needs documentation and proxy-chain tests. |
-| Database bind-marker parsing matches server string escaping | NielBuys/CodeIgniter | `1025c7fcb`, `713867c02` | 2 | Ditunda. Parser behavior is broad across all database drivers; requires full driver and edge-case verification. |
+| Database bind-marker parsing matches server string escaping | NielBuys/CodeIgniter | `1025c7fcb`, `713867c02` | 2 | Diterapkan sebagian untuk 3.1.x. `713867c02`: `compile_binds()` mengenali string literal dengan backslash-escaped quote untuk MySQL, CUBRID, dan PDO subdrivernya (kecuali Big5/CP932/GBK/GB18030/SJIS), dengan fallback aman bila PCRE gagal. `1025c7fcb` parser lengkap lintas driver masih ditunda. |
 | `field_data()` adds `is_nullable` metadata | NielBuys/CodeIgniter | `ed531d39a` | 2 | Ditunda. Public metadata shape addition; requires tests across all supported database drivers. |
 | Shared DB driver escape-character handling | pocketarc/codeigniter | `c762fe68b` | 2 | Ditunda. Changes cross-driver escape behavior and must be evaluated against PHP 5.3-8.3 and database matrix. |
 | Query Builder `order_by()` and `join()` NULL handling | NielBuys/CodeIgniter, pocketarc/codeigniter, amift/codeigniter | `cc7731d26`, `179abcb1b`, `b008b9ad5`, `62c846360` | 2 | Ditunda. Compare with existing PHP 8.2 normalizations already in this tree and add driver-specific regression coverage before changing. |
@@ -422,9 +422,9 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.3: 1423 tests, 8393 assertions, 0 skipped — OK.
-- PHP 8.2: 1423 tests, 8421 assertions, 0 skipped — OK.
-- PHP 5.3: 1423 tests, 8317 assertions, 5 skipped — OK.
+- PHP 8.3: 1462 tests, 8830 assertions, 0 skipped — OK.
+- PHP 8.2: 1462 tests, 8858 assertions, 0 skipped — OK.
+- PHP 5.3: 1462 tests, 8754 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.3 SQLite matrix and the PHP 8.2 and 8.3 strict runs
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suites and

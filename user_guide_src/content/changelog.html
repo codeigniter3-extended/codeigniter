@@ -453,6 +453,13 @@ now cast <code class="docutils literal"><span class="pre">NULL</span></code> and
 routine that returns <code class="docutils literal"><span class="pre">NULL</span></code> now yields an empty string, and
 <code class="docutils literal"><span class="pre">protect_identifiers(NULL)</span></code> returns an empty string without PHP 8.1+
 deprecations.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">Database Driver</span></a>
+method <code class="docutils literal"><span class="pre">compile_binds()</span></code> could replace bind markers inside quoted
+string literals containing backslash-escaped quotes on MySQL, CUBRID, and their PDO subdrivers,
+potentially injecting bound values into the literal. String literals are now parsed with backslash
+escapes for those drivers when the connection escapes quotes with a backslash, except for Big5,
+CP932, GBK, GB18030, and SJIS charsets which keep the simpler parser. If the string literals cannot
+be parsed, the query is returned unbound and an error is logged instead of guessing.</li>
 <li>Fixed a bug (CIE) - database driver constructors, connection methods, and metadata queries now cast
 <code class="docutils literal"><span class="pre">NULL</span></code> and non-string <code class="docutils literal"><span class="pre">dsn</span></code>,
 <code class="docutils literal"><span class="pre">hostname</span></code>, <code class="docutils literal"><span class="pre">database</span></code>,

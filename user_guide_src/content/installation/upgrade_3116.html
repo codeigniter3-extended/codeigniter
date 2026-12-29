@@ -379,6 +379,13 @@ sanitizing, so Windows-style paths cannot bypass directory traversal filtering.<
 rejected, and empty or <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">cache_path</span></code>
 values use <em>application/cache/</em>. Trailing slashes or backslashes in
 <code class="docutils literal"><span class="pre">cache_path</span></code> are normalized for output and file caching.</li>
+<li>Database query binding no longer replaces bind markers inside quoted string
+literals containing backslash-escaped quotes on MySQL, CUBRID, and their PDO
+subdrivers when the connection escapes quotes with a backslash and the character set
+is not Big5, CP932, GBK, GB18030, or SJIS. If a query’s string literals cannot be
+parsed, the query is returned unbound with an error logged. Review custom SQL that
+relied on markers inside such literals; ordinary string literals and bound queries
+require no changes.</li>
 <li>Email SMTP addresses containing carriage returns or line feeds are rejected before
 sending, and e-mail validation rejects inputs longer than 4096 bytes. Review application
 code that supplied raw line breaks in recipient addresses; they now fail instead of being

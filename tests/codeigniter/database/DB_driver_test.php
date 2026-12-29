@@ -180,6 +180,24 @@ class DB_driver_test_Base_Driver extends CI_DB_driver {
 	}
 }
 
+class DB_driver_test_Backslash_Driver extends DB_driver_test_Base_Driver {
+
+	public function __construct($params = array())
+	{
+		parent::__construct($params);
+		$this->conn_id = TRUE;
+	}
+
+	protected function _escape_str($str)
+	{
+		return str_replace(
+			array('\\', "'", "\0", "\n", "\r"),
+			array('\\\\', "\\'", '\\0', '\\n', '\\r'),
+			(string) $str
+		);
+	}
+}
+
 class DB_driver_test_Plain_Driver extends CI_DB_driver {
 
 	public function default_version_sql()
@@ -1063,6 +1081,70 @@ class DB_driver_test extends CI_TestCase {
 		$this->assertSame("'literal'", $driver->escape_identifiers("'literal'"));
 		$this->assertSame('"table".*', $driver->escape_identifiers('table.*'));
 		$this->assertSame(array('"a"', '"b"'), $driver->escape_identifiers(array('a', 'b')));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_compile_binds_ignores_markers_in_backslash_escaped_strings()
+	{
+		$sql = "SELECT 'it\\'s ?' AS a, ? AS b";
+		$expected = "SELECT 'it\\'s ?' AS a, 'x' AS b";
+
+		$drivers = array(
+			array('dbdriver' => 'mysqli'),
+			array('dbdriver' => 'mysql'),
+			array('dbdriver' => 'cubrid'),
+			array('dbdriver' => 'pdo', 'subdriver' => 'mysql'),
+			array('dbdriver' => 'pdo', 'subdriver' => 'cubrid')
+		);
+
+		foreach ($drivers as $params)
+		{
+			$driver = new DB_driver_test_Backslash_Driver($params + array('char_set' => 'utf8'));
+			$this->assertSame($expected, $driver->compile_binds($sql, array('x')));
+		}
+
+		$driver = new DB_driver_test_Backslash_Driver(array(
+			'dbdriver' => 'mysqli',
+			'char_set' => 'utf8'
+		));
+		$this->assertSame(
+			'SELECT "say \\"hi ?\\"" AS a, \'x\' AS b',
+			$driver->compile_binds('SELECT "say \\"hi ?\\"" AS a, ? AS b', array('x'))
+		);
+		$this->assertSame(
+			'SELECT \'C:\\\\\' AS a, \'x\' AS b',
+			$driver->compile_binds('SELECT \'C:\\\\\' AS a, ? AS b', array('x'))
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_base_driver_compile_binds_keeps_backslash_fallback_for_unsupported_cases()
+	{
+		// A marker after an escaped quote is only ignored when the driver and charset
+		// support the backslash-aware string pattern.
+		$sql = "SELECT 'it\\' ? s' AS a, ? AS b";
+
+		$big5 = new DB_driver_test_Backslash_Driver(array(
+			'dbdriver' => 'mysqli',
+			'char_set' => 'Big5'
+		));
+		$this->assertSame($sql, $big5->compile_binds($sql, array('x')));
+
+		$no_connection = new DB_driver_test_Backslash_Driver(array(
+			'dbdriver' => 'mysqli',
+			'char_set' => 'utf8'
+		));
+		$no_connection->conn_id = FALSE;
+		$this->assertSame($sql, $no_connection->compile_binds($sql, array('x')));
+
+		$doubled_quotes = new DB_driver_test_Base_Driver(array(
+			'dbdriver' => 'mysqli',
+			'char_set' => 'utf8'
+		));
+		$doubled_quotes->conn_id = TRUE;
+		$this->assertSame($sql, $doubled_quotes->compile_binds($sql, array('x')));
 	}
 
 	// --------------------------------------------------------------------
