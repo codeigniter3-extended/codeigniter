@@ -1,5 +1,13 @@
 <?php
 
+class Image_lib_test_Rotate_Image extends CI_Image_lib {
+
+	public function image_rotate_gd()
+	{
+		return TRUE;
+	}
+}
+
 class Image_lib_test_Lang {
 
 	public $loaded = array();
@@ -880,6 +888,32 @@ PHP;
 		$size = getimagesize($cropped);
 		$this->assertSame(2, $size[0]);
 		$this->assertSame(3, $size[1]);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_rotate_swaps_dimensions_for_numeric_string_angles()
+	{
+		$cases = array(
+			array('90', 20, 40),
+			array('270', 20, 40),
+			array(90, 20, 40),
+			array(270, 20, 40),
+			array('180', 40, 20),
+			array(180, 40, 20)
+		);
+
+		foreach ($cases as $case)
+		{
+			$img = new Image_lib_test_Rotate_Image();
+			$img->orig_width = 40;
+			$img->orig_height = 20;
+			$img->rotation_angle = $case[0];
+
+			$this->assertTrue($img->rotate());
+			$this->assertSame($case[1], $img->width);
+			$this->assertSame($case[2], $img->height);
+		}
 	}
 
 	// --------------------------------------------------------------------

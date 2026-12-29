@@ -591,6 +591,12 @@ successful. To stop this behaviour pass FALSE:</p>
 <span class="p">}</span>
 </pre></div>
 </div>
+<p>A recipient must be set with <code class="docutils literal"><span class="pre">to()</span></code>,
+<code class="docutils literal"><span class="pre">cc()</span></code>, <code class="docutils literal"><span class="pre">bcc()</span></code>, or a corresponding
+<code class="docutils literal"><span class="pre">To</span></code>, <code class="docutils literal"><span class="pre">Cc</span></code>, or
+<code class="docutils literal"><span class="pre">Bcc</span></code> header. Otherwise
+<code class="docutils literal"><span class="pre">send()</span></code> returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> and reports that no recipients were specified.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">In order to use the <code class="docutils literal"><span class="pre">print_debugger()</span></code> method, you need

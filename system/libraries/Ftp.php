@@ -100,7 +100,7 @@ class CI_FTP {
 	 *
 	 * @var	resource
 	 */
-	protected $conn_id;
+	protected $conn_id = FALSE;
 
 	// --------------------------------------------------------------------
 
@@ -208,7 +208,7 @@ class CI_FTP {
 	 */
 	protected function _is_conn()
 	{
-		if ($this->conn_id === FALSE)
+		if (empty($this->conn_id))
 		{
 			if ($this->debug === TRUE)
 			{

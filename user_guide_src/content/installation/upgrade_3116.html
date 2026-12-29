@@ -239,6 +239,23 @@ the unsupported feature, and the ‘pdo/odbc’ DSN builder honors uppercase
 <code class="docutils literal"><span class="pre">PORT</span></code> configuration without emitting an extra semicolon. The
 ‘pdo/oci’ forge now returns its full SQL statement list from
 <code class="docutils literal"><span class="pre">modify_column()</span></code>.</li>
+<li>The <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>
+<code class="docutils literal"><span class="pre">send()</span></code> method now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> and reports the no-recipients error when no
+recipient is configured through <code class="docutils literal"><span class="pre">to()</span></code>,
+<code class="docutils literal"><span class="pre">cc()</span></code>, <code class="docutils literal"><span class="pre">bcc()</span></code>,
+or a <code class="docutils literal"><span class="pre">To</span></code>, <code class="docutils literal"><span class="pre">Cc</span></code>, or
+<code class="docutils literal"><span class="pre">Bcc</span></code> header. Previously the empty recipient arrays
+initialized by the class bypassed this check. Ensure every message sets at least one recipient.</li>
+<li>The <a class="reference internal" href="../libraries/ftp.html"><span class="doc">FTP Class</span></a>
+now treats a fresh, unconnected instance as disconnected and fails cleanly with the
+no-connection error when debugging is enabled, instead of passing a
+<code class="docutils literal"><span class="pre">NULL</span></code> connection ID to FTP functions. Call
+<code class="docutils literal"><span class="pre">connect()</span></code> successfully before using other FTP operations.</li>
+<li>In the <a class="reference internal" href="../libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
+<code class="docutils literal"><span class="pre">rotate()</span></code> now swaps the output width and height for string
+<code class="docutils literal"><span class="pre">'90'</span></code> and <code class="docutils literal"><span class="pre">'270'</span></code>
+rotation angles, matching the documented examples and integer values.</li>
 </ul>
 </div>
 </div>

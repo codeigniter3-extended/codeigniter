@@ -169,6 +169,11 @@ Completed coverage:
   operations are covered by unit/stub tests. Cache driver metadata/edge cases,
   session database driver lifecycle, and application skeleton smoke tests are
   also covered.
+- Library edge-case coverage: `CI_Email::send()` rejects messages with no
+  configured recipients while still accepting `To`, `Cc`, and `Bcc` header
+  recipients; `CI_FTP::_is_conn()` rejects fresh/uninitialized connection IDs;
+  and `CI_Image_lib::rotate()` swaps dimensions for numeric-string `'90'` and
+  `'270'` rotation angles. Regression tests cover each case.
 
 Additional PHP 8.2 coverage:
 
@@ -206,8 +211,8 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1414 tests, 8310 assertions, 0 skipped — OK.
-- PHP 5.3: 1414 tests, 8210 assertions, 5 skipped — OK.
+- PHP 8.2: 1416 tests, 8337 assertions, 0 skipped — OK.
+- PHP 5.3: 1416 tests, 8237 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and

@@ -725,7 +725,7 @@ class CI_Image_lib {
 		}
 
 		// Reassign the width and height
-		if ($this->rotation_angle === 90 OR $this->rotation_angle === 270)
+		if (in_array($this->rotation_angle, array(90, 270)))
 		{
 			$this->width	= $this->orig_height;
 			$this->height	= $this->orig_width;

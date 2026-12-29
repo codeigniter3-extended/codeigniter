@@ -164,6 +164,22 @@ class Ftp_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_fresh_instance_is_not_connected()
+	{
+		$ftp = new Ftp_test_Ftp();
+
+		$this->assertFalse($ftp->is_conn());
+		$this->assertFalse($ftp->changedir('/public_html'));
+		$this->assertFalse($ftp->close());
+		$this->assertSame(array(), $this->lang->loaded);
+
+		$ftp->debug = TRUE;
+		$this->setExpectedException('RuntimeException', 'FTP no connection');
+		$ftp->is_conn();
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_is_conn_calls_error_when_debugging()
 	{
 		$this->assertFalse($this->ftp->is_conn());

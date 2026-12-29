@@ -1458,10 +1458,18 @@ class Email_test extends CI_TestCase {
 	{
 		$empty = new Email_test_Email();
 		$empty->from('sender@example.com');
-		$empty->unset_protected('_recipients');
-		$empty->unset_protected('_bcc_array');
 		$this->assertFalse($empty->send());
 		$this->assertStringContains('No recipients', $empty->print_debugger());
+
+		foreach (array('To', 'Cc', 'Bcc') as $header)
+		{
+			$header_recipient = new Email_test_Spool_Email();
+			$header_recipient->from('sender@example.com')
+				->set_header($header, 'recipient@example.com')
+				->subject('Header recipient')
+				->message('Body');
+			$this->assertTrue($header_recipient->send(FALSE));
+		}
 
 		$email = new Email_test_Spool_Email();
 		$email->from('sender@example.com')->to('recipient@example.com');

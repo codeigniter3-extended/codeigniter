@@ -1714,9 +1714,9 @@ class CI_Email {
 			$this->reply_to($this->_headers['From']);
 		}
 
-		if ( ! isset($this->_recipients) && ! isset($this->_headers['To'])
-			&& ! isset($this->_bcc_array) && ! isset($this->_headers['Bcc'])
-			&& ! isset($this->_headers['Cc']))
+		if (empty($this->_recipients) && empty($this->_bcc_array)
+			&& empty($this->_headers['To']) && empty($this->_headers['Bcc'])
+			&& empty($this->_headers['Cc']))
 		{
 			$this->_set_error_message('lang:email_no_recipients');
 			return FALSE;

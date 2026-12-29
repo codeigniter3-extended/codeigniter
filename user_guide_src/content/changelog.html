@@ -434,6 +434,24 @@ returned only the table prefix string instead of the generated SQL statement arr
 <code class="docutils literal"><span class="pre">modify_column()</span></code> and left processed field arrays in place where strings
 were expected, causing <code class="docutils literal"><span class="pre">Array</span> <span class="pre">to</span> <span class="pre">string</span> <span class="pre">conversion</span></code>
 warnings and dropped statements.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+<code class="docutils literal"><span class="pre">send()</span></code> could bypass its no-recipient validation because the
+recipient properties are initialized as empty arrays instead of being unset. It now reports
+the no-recipients error unless a recipient is configured through
+<code class="docutils literal"><span class="pre">to()</span></code>, <code class="docutils literal"><span class="pre">cc()</span></code>,
+<code class="docutils literal"><span class="pre">bcc()</span></code>, or a <code class="docutils literal"><span class="pre">To</span></code>,
+<code class="docutils literal"><span class="pre">Cc</span></code>, or <code class="docutils literal"><span class="pre">Bcc</span></code> header.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/ftp.html"><span class="doc">FTP Class</span></a>
+<code class="docutils literal"><span class="pre">_is_conn()</span></code> treated a fresh, unconnected instance as connected because
+an uninitialized connection ID was <code class="docutils literal"><span class="pre">NULL</span></code> instead of
+<code class="docutils literal"><span class="pre">FALSE</span></code>, allowing operations to pass <code class="docutils literal"><span class="pre">NULL</span></code>
+to FTP functions. The connection ID now defaults to <code class="docutils literal"><span class="pre">FALSE</span></code>
+and empty IDs are rejected with the no-connection error.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+<code class="docutils literal"><span class="pre">rotate()</span></code> did not swap width and height for the documented
+numeric string angles <code class="docutils literal"><span class="pre">'90'</span></code> and
+<code class="docutils literal"><span class="pre">'270'</span></code> because it compared them strictly to integers.
+Numeric string angles now swap dimensions like their integer equivalents.</li>
 </ul>
 </div>
 </div>
