@@ -195,12 +195,12 @@ Additional PHP 8.2 coverage:
   connection reuse against dedicated Firebird 3.0.12. Unit regression tests
   cover the Firebird driver and forge SQL generation without a server.
 - The combined external suite was verified on PHP 8.2 against Redis 7,
-  Memcached 1.6, and Firebird 3.0.12: 14 tests, 335 assertions, 0 skipped.
+  Memcached 1.6, and Firebird 3.0.12: 15 tests, 347 assertions, 0 skipped.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1354 tests, 7910 assertions, 0 skipped — OK.
-- PHP 5.3: 1354 tests, 7810 assertions, 5 skipped — OK.
+- PHP 8.2: 1358 tests, 7917 assertions, 0 skipped — OK.
+- PHP 5.3: 1358 tests, 7817 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and

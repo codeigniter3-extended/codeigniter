@@ -229,6 +229,59 @@ class Database_firebird_external_drivers_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_forge_column_nullability_can_be_dropped_and_restored()
+	{
+		$db = $this->_driver();
+		$table = $this->_table('nullable');
+		$forge = $this->_create_table($db, $table);
+
+		$this->assertTrue($db->insert($table, array(
+			'id' => 1,
+			'name' => 'Alpha',
+			'note' => NULL,
+			'status' => 'active'
+		)));
+
+		$this->assertTrue(
+			$forge->modify_column($table, array('status' => array('null' => TRUE))),
+			'Failed to drop NOT NULL: '.json_encode($db->error())
+		);
+		$this->assertTrue($db->insert($table, array(
+			'id' => 2,
+			'name' => 'Beta',
+			'note' => NULL,
+			'status' => NULL
+		)));
+		$this->assertNull(
+			$db->from($table)->select('status')->where('id', 2)->get()->row()->status
+		);
+
+		$this->assertTrue($db->from($table)->where('id', 2)->update($table, array(
+			'status' => 'active'
+		)));
+		$this->assertTrue(
+			$forge->modify_column($table, array('status' => array('null' => FALSE))),
+			'Failed to set NOT NULL: '.json_encode($db->error())
+		);
+		$this->assertFalse($db->insert($table, array(
+			'id' => 3,
+			'name' => 'Gamma',
+			'note' => NULL,
+			'status' => NULL
+		)));
+		$this->assertSame(2, $db->count_all($table));
+
+		$this->assertTrue($db->insert($table, array(
+			'id' => 4,
+			'name' => 'Delta',
+			'note' => NULL,
+			'status' => 'pending'
+		)));
+		$this->assertSame(3, $db->count_all($table));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_transactions_commit_rollback_and_failure()
 	{
 		$db = $this->_driver();

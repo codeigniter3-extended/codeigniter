@@ -93,6 +93,19 @@ class DB_pdo_firebird_forge_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_process_column_omits_null_default_without_null_constraint()
+	{
+		list($forge) = $this->_forge();
+		$forge->add_field(array(
+			'note' => array('type' => 'VARCHAR', 'constraint' => 40, 'default' => NULL)
+		));
+
+		$fields = $forge->process_fields(TRUE);
+		$this->assertSame('"note" VARCHAR(40)', $forge->process_column($fields[0]));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_drop_column_uses_firebird_syntax()
 	{
 		list($forge, $db) = $this->_forge();
@@ -155,6 +168,50 @@ class DB_pdo_firebird_forge_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_modify_column_emits_combined_changes_in_order()
+	{
+		list($forge, $db) = $this->_forge();
+
+		$this->assertTrue($forge->modify_column('items', array(
+			'title' => array(
+				'name' => 'label',
+				'type' => 'VARCHAR',
+				'constraint' => 80,
+				'default' => 'untitled',
+				'null' => FALSE
+			)
+		)));
+
+		$this->assertSame(
+			array(
+				'ALTER TABLE "items" ALTER COLUMN "title" TYPE VARCHAR(80)',
+				'ALTER TABLE "items" ALTER COLUMN "title" SET DEFAULT \'untitled\'',
+				'ALTER TABLE "items" ALTER COLUMN "title" SET NOT NULL',
+				'ALTER TABLE "items" ALTER COLUMN "title" TO "label"'
+			),
+			$db->queries
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_modify_column_uses_alter_syntax_on_firebird_4()
+	{
+		list($forge, $db) = $this->_forge();
+		$db->version = 'LI-V4.0.0 Firebird 4.0';
+
+		$this->assertTrue($forge->modify_column('items', array(
+			'title' => array('null' => FALSE)
+		)));
+
+		$this->assertSame(
+			array('ALTER TABLE "items" ALTER COLUMN "title" SET NOT NULL'),
+			$db->queries
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_modify_column_uses_system_table_fallback_before_firebird_3()
 	{
 		list($forge, $db) = $this->_forge();
@@ -167,6 +224,25 @@ class DB_pdo_firebird_forge_test extends CI_TestCase {
 		$this->assertSame(
 			array(
 				'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = 1 WHERE "RDB$FIELD_NAME" = \'title\' AND "RDB$RELATION_NAME" = \'items\''
+			),
+			$db->queries
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_modify_column_falls_back_for_drop_not_null_before_firebird_3()
+	{
+		list($forge, $db) = $this->_forge();
+		$db->version = 'WI-V2.5.9 Firebird 2.5';
+
+		$this->assertTrue($forge->modify_column('items', array(
+			'title' => array('null' => TRUE)
+		)));
+
+		$this->assertSame(
+			array(
+				'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = NULL WHERE "RDB$FIELD_NAME" = \'title\' AND "RDB$RELATION_NAME" = \'items\''
 			),
 			$db->queries
 		);
