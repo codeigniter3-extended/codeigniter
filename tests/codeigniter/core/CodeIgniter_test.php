@@ -67,7 +67,7 @@ PHP;
 
 	// --------------------------------------------------------------------
 
-	public function test_version_is_3116_dev()
+	public function test_version_is_3116()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
 		$script = <<<PHP
@@ -90,7 +90,7 @@ PHP;
 		}
 
 		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
-		$this->assertStringContains('VERSION=3.1.16-dev', $response['body']);
+		$this->assertStringContains('VERSION=3.1.16', $response['body']);
 	}
 
 }
