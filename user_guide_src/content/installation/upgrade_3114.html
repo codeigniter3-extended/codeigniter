@@ -18,17 +18,21 @@ next:
 replacing the index.php file with a static one.</p>
 <div class="section" id="step-1-update-your-codeigniter-files">
 <h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
-<p>Replace all files and directories in your <em>system/</em> directory.</p>
+<p>Replace all files and directories in your
+<code class="docutils literal"><span class="pre">system/</span></code> directory.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">If you have any custom developed files in these directories,
 please make copies of them first.</p>
 </div>
 </div>
-<div class="section" id="step-2-replace-config-user-agents-php">
-<h2>Step 2: Replace config/user_agents.php<a class="headerlink" href="#step-2-replace-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
-<p>This config file has received an update to add Vivaldi browser
-detection. Please copy it to <em>application/config/user_agents.php</em>.</p>
+<div class="section" id="step-2-check-config-user-agents-php">
+<h2>Step 2: Check config/user_agents.php<a class="headerlink" href="#step-2-check-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
+<p><code class="docutils literal"><span class="pre">application/config/user_agents.php</span></code>
+received a new <code>Vivaldi</code> entry for browser detection. If you have not
+customized this file, replace it with the version from the release package. If you
+have customized it, add the <code>Vivaldi</code> entry to your copy instead of
+overwriting your changes.</p>
 </div>
 <div class="section" id="step-3-check-get-dir-file-info-results">
 <h2>Step 3: Check get_dir_file_info() results<a class="headerlink" href="#step-3-check-get-dir-file-info-results" title="Permalink to this headline">¶</a></h2>
