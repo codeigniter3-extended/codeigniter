@@ -73,6 +73,10 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   `next` links when the change warrants upgrade notes).
 - Docs-only changes do not require changelog or upgrade entries unless they
   affect documented behavior.
+- Keep `user_guide_src/content/changelog.html` focused on changes that touch
+  production code (`system/`, `application/`, or other shipped runtime files).
+  Do not add changelog entries for tests, CI workflows, coverage audits,
+  tooling, or other non-production changes.
 - Preserve existing guide URLs and search behavior unless the task explicitly
   requires changing them.
 - Build the guide with Hugo (the workflows pin **0.173.0**):
