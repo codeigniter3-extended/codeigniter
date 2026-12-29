@@ -294,4 +294,56 @@ class Captcha_helper_test extends CI_TestCase {
 
 		@unlink($img_path.$result['filename']);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_captcha_cleans_only_expired_timestamp_images()
+	{
+		$img_path = $this->_captcha_dir.DIRECTORY_SEPARATOR;
+
+		if ( ! extension_loaded('gd'))
+		{
+			$this->assertFalse(create_captcha(array(
+				'word' => 'ABCD',
+				'img_path' => $img_path,
+				'img_url' => 'http://example.com/captcha/'
+			)));
+			return;
+		}
+
+		$old = time() - 10000;
+		$fresh = time();
+		$files = array(
+			'expired_dot' => $old.'.123456.jpg',
+			'expired_comma' => $old.',123456.png',
+			'expired_whole' => $old.'.png',
+			'fresh' => $fresh.'.5.jpg',
+			'logo' => 'logo.png',
+			'short' => '123.jpg',
+			'other' => $old.'.txt'
+		);
+
+		foreach ($files as $name)
+		{
+			file_put_contents($img_path.$name, 'test');
+		}
+
+		$result = create_captcha(array(
+			'img_path' => $img_path,
+			'img_url' => 'http://example.com/captcha/',
+			'word' => 'ABCD',
+			'expiration' => 7200
+		));
+
+		$this->assertTrue(is_array($result));
+		$this->assertFalse(file_exists($img_path.$files['expired_dot']));
+		$this->assertFalse(file_exists($img_path.$files['expired_comma']));
+		$this->assertFalse(file_exists($img_path.$files['expired_whole']));
+		$this->assertTrue(file_exists($img_path.$files['fresh']));
+		$this->assertTrue(file_exists($img_path.$files['logo']));
+		$this->assertTrue(file_exists($img_path.$files['short']));
+		$this->assertTrue(file_exists($img_path.$files['other']));
+
+		@unlink($img_path.$result['filename']);
+	}
 }

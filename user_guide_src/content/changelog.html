@@ -278,6 +278,13 @@ empty invalid archive file, and reported success. It now returns <code class="do
 without creating the file when there is no archive data.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>
 function <a class="reference internal" href="helpers/captcha_helper.html#create_captcha" title="create_captcha"><code class="xref php php-func docutils literal"><span class="pre">create_captcha()</span></code></a>
+deleted any <code class="docutils literal"><span class="pre">.jpg</span></code> or <code class="docutils literal"><span class="pre">.png</span></code>
+file in the image directory whose name was numeric, and skipped expired filenames
+using a comma decimal separator. It now removes only expired files named as a 10-digit
+Unix timestamp (optionally with a fractional part) with a <code class="docutils literal"><span class="pre">.jpg</span></code>
+or <code class="docutils literal"><span class="pre">.png</span></code> extension, leaving other images untouched.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>
+function <a class="reference internal" href="helpers/captcha_helper.html#create_captcha" title="create_captcha"><code class="xref php php-func docutils literal"><span class="pre">create_captcha()</span></code></a>
 passed float or numeric-string width and height values to GD and <code class="docutils literal"><span class="pre">mt_rand()</span></code>,
 triggering PHP 8.1+ implicit float-to-int deprecation warnings.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/date_helper.html"><span class="doc">Date Helper</span></a>,
