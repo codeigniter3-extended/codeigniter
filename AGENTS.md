@@ -199,8 +199,8 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1358 tests, 7917 assertions, 0 skipped — OK.
-- PHP 5.3: 1358 tests, 7817 assertions, 5 skipped — OK.
+- PHP 8.2: 1359 tests, 7960 assertions, 0 skipped — OK.
+- PHP 5.3: 1359 tests, 7860 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and

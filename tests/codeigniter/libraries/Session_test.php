@@ -1416,6 +1416,398 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_memcached_driver_fake_client_lifecycle()
+	{
+		if (extension_loaded('memcached') OR extension_loaded('memcache'))
+		{
+			$this->markTestSkipped('Memcache extension is loaded, so client calls cannot be stubbed.');
+		}
+
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', __PROJECT_BASE__.'system/');
+function is_php($version) { return version_compare(PHP_VERSION, $version, '>='); }
+$GLOBALS['logs'] = array();
+function log_message($level, $message)
+{
+	$GLOBALS['logs'][] = $level.':'.$message;
+	return TRUE;
+}
+function has_log($needle)
+{
+	foreach ($GLOBALS['logs'] as $line)
+	{
+		if (strpos($line, $needle) !== FALSE)
+		{
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+function norm($value)
+{
+	if ($value === TRUE || $value === 0) { return 'success'; }
+	if ($value === FALSE || $value === -1) { return 'failure'; }
+	return 'other';
+}
+class Memcached {
+
+	const OPT_BINARY_PROTOCOL = 1;
+	const RES_SUCCESS = 0;
+	const RES_NOTFOUND = 16;
+
+	public static $instance;
+	public static $server_list = array();
+	public static $fail_add_server = FALSE;
+
+	public $data = array();
+	public $calls = array();
+	public $result_code = self::RES_SUCCESS;
+	public $behavior = array();
+
+	public function __construct()
+	{
+		self::$instance = $this;
+	}
+
+	public function setOption($option, $value)
+	{
+		$this->calls[] = array('setOption', $option, $value);
+		return TRUE;
+	}
+
+	public function getServerList()
+	{
+		$this->calls[] = array('getServerList');
+		return self::$server_list;
+	}
+
+	public function addServer($host, $port, $weight = 0)
+	{
+		$this->calls[] = array('addServer', $host, $port, $weight);
+		return self::$fail_add_server ? FALSE : TRUE;
+	}
+
+	public function get($key)
+	{
+		$this->calls[] = array('get', $key);
+		if (array_key_exists($key, $this->data))
+		{
+			$this->result_code = self::RES_SUCCESS;
+			return $this->data[$key];
+		}
+
+		$this->result_code = self::RES_NOTFOUND;
+		return FALSE;
+	}
+
+	public function replace($key, $value, $ttl)
+	{
+		$this->calls[] = array('replace', $key, $ttl);
+		if ( ! empty($this->behavior['replace_false']))
+		{
+			$this->result_code = isset($this->behavior['replace_result_code'])
+				? $this->behavior['replace_result_code']
+				: self::RES_SUCCESS;
+			return FALSE;
+		}
+
+		$this->data[$key] = $value;
+		$this->result_code = self::RES_SUCCESS;
+		return TRUE;
+	}
+
+	public function set($key, $value, $ttl = 0)
+	{
+		$this->calls[] = array('set', $key, $ttl);
+		if ( ! empty($this->behavior['set_false']))
+		{
+			return FALSE;
+		}
+
+		$this->data[$key] = $value;
+		$this->result_code = self::RES_SUCCESS;
+		return TRUE;
+	}
+
+	public function add($key, $value, $ttl = 0)
+	{
+		$this->calls[] = array('add', $key, $ttl);
+		if ( ! empty($this->behavior['add_false']))
+		{
+			return FALSE;
+		}
+
+		$this->data[$key] = $value;
+		$this->result_code = self::RES_SUCCESS;
+		return TRUE;
+	}
+
+	public function touch($key, $ttl)
+	{
+		$this->calls[] = array('touch', $key, $ttl);
+		if ( ! empty($this->behavior['touch_false']))
+		{
+			$this->result_code = isset($this->behavior['touch_result_code'])
+				? $this->behavior['touch_result_code']
+				: self::RES_NOTFOUND;
+			return FALSE;
+		}
+
+		return TRUE;
+	}
+
+	public function delete($key)
+	{
+		$this->calls[] = array('delete', $key);
+		if ( ! empty($this->behavior['delete_false']))
+		{
+			$this->result_code = isset($this->behavior['delete_result_code'])
+				? $this->behavior['delete_result_code']
+				: self::RES_SUCCESS;
+			return FALSE;
+		}
+
+		if (array_key_exists($key, $this->data))
+		{
+			unset($this->data[$key]);
+			$this->result_code = self::RES_SUCCESS;
+			return TRUE;
+		}
+
+		$this->result_code = self::RES_NOTFOUND;
+		return FALSE;
+	}
+
+	public function quit()
+	{
+		$this->calls[] = array('quit');
+		return empty($this->behavior['quit_false']);
+	}
+
+	public function getResultCode()
+	{
+		return $this->result_code;
+	}
+}
+function reset_client()
+{
+	Memcached::$server_list = array();
+	Memcached::$fail_add_server = FALSE;
+}
+require_once BASEPATH.'libraries/Session/CI_Session_driver_interface.php';
+require_once BASEPATH.'libraries/Session/Session_driver.php';
+require_once BASEPATH.'libraries/Session/drivers/Session_memcached_driver.php';
+function make_driver($overrides = array())
+{
+	$params = array(
+		'save_path' => '127.0.0.1:11211',
+		'match_ip' => FALSE,
+		'expiration' => 7200,
+		'cookie_name' => 'ci_session',
+		'cookie_path' => '/',
+		'cookie_domain' => '',
+		'cookie_secure' => FALSE,
+		'cookie_samesite' => 'Lax'
+	);
+	foreach ($overrides as $key => $value)
+	{
+		$params[$key] = $value;
+	}
+	return new CI_Session_memcached_driver($params);
+}
+function prop_value($object, $name)
+{
+	$reflection = new ReflectionClass($object);
+	$property = $reflection->getProperty($name);
+	$property->setAccessible(TRUE);
+	return $property->getValue($object);
+}
+$results = array();
+
+$GLOBALS['logs'] = array();
+$empty = make_driver(array('save_path' => ''));
+$results['empty_construct_log'] = has_log('No Memcached save path configured');
+$GLOBALS['logs'] = array();
+$results['open_empty'] = norm($empty->open('', 'name'));
+
+$GLOBALS['logs'] = array();
+$invalid = make_driver(array('save_path' => 'invalid'));
+$results['open_invalid'] = norm($invalid->open('', 'name'));
+$results['open_invalid_log'] = has_log('Invalid Memcached save path format: invalid');
+
+$_SERVER['REMOTE_ADDR'] = '10.1.2.3';
+$ip_driver = make_driver(array('save_path' => '127.0.0.1:11211', 'match_ip' => TRUE));
+$results['match_ip_prefix'] = prop_value($ip_driver, '_key_prefix');
+
+reset_client();
+$GLOBALS['logs'] = array();
+$driver = make_driver(array('save_path' => '127.0.0.1:11211:2,127.0.0.1:11212'));
+$results['open_success'] = norm($driver->open('', 'name'));
+$client = Memcached::$instance;
+$results['open_calls'] = $client->calls;
+
+reset_client();
+Memcached::$server_list = array(array('host' => '127.0.0.1', 'port' => 11211));
+$GLOBALS['logs'] = array();
+$existing = make_driver();
+$results['open_existing'] = norm($existing->open('', 'name'));
+$results['existing_calls'] = Memcached::$instance->calls;
+$results['existing_log'] = has_log('already has 127.0.0.1:11211');
+
+reset_client();
+Memcached::$fail_add_server = TRUE;
+$GLOBALS['logs'] = array();
+$add_fail = make_driver();
+$results['open_add_server_fail'] = norm($add_fail->open('', 'name'));
+$results['add_server_fail_log'] = has_log('Could not add 127.0.0.1:11211 to Memcached server pool.');
+$results['empty_pool_log'] = has_log('Memcached server pool is empty.');
+reset_client();
+
+$client->data['ci_session:abc'] = 'foo|s:3:"bar";';
+$results['read_existing'] = $driver->read('abc');
+$results['read_existing_again'] = $driver->read('abc');
+$results['write_same'] = norm($driver->write('abc', 'foo|s:3:"bar";'));
+$results['write_changed'] = norm($driver->write('abc', 'changed'));
+$results['written_data'] = $client->data['ci_session:abc'];
+
+$client->behavior = array('touch_false' => TRUE, 'touch_result_code' => Memcached::RES_NOTFOUND);
+$results['write_same_touch_fallback'] = norm($driver->write('abc', 'changed'));
+$client->behavior = array('touch_false' => TRUE, 'touch_result_code' => Memcached::RES_SUCCESS);
+$results['write_same_touch_fail'] = norm($driver->write('abc', 'changed'));
+
+$client->behavior = array('set_false' => TRUE);
+$results['write_set_fail'] = norm($driver->write('abc', 'changed-again'));
+$client->behavior = array();
+
+$GLOBALS['logs'] = array();
+$client->behavior = array('delete_false' => TRUE, 'delete_result_code' => Memcached::RES_SUCCESS);
+$results['write_regenerate_release_fail'] = norm($driver->write('newid', 'changed'));
+$results['release_fail_log'] = has_log('Error while trying to free lock');
+$client->behavior = array();
+$results['write_regenerate_success'] = norm($driver->write('newid', 'changed'));
+$results['newid_data'] = $client->data['ci_session:newid'];
+
+$results['update_timestamp'] = $driver->updateTimestamp('abc', 'unused');
+$client->behavior = array('touch_false' => TRUE);
+$results['update_timestamp_fail'] = $driver->updateTimestamp('abc', 'unused');
+$client->behavior = array();
+$results['validate_existing'] = $driver->validateId('newid');
+$results['validate_missing'] = $driver->validateId('does-not-exist');
+
+$no_client = make_driver();
+$results['write_no_client'] = norm($no_client->write('abc', 'data'));
+$results['destroy_no_client'] = norm($no_client->destroy('abc'));
+$results['close_no_client'] = norm($no_client->close());
+$results['gc'] = norm($driver->gc(60));
+$results['destroy_existing'] = norm($driver->destroy('newid'));
+$results['destroyed_key_exists'] = array_key_exists('ci_session:newid', $client->data);
+
+reset_client();
+$lock_fail = make_driver();
+$lock_fail->open('', 'name');
+$lock_fail_client = Memcached::$instance;
+$lock_fail_client->behavior = array('add_false' => TRUE);
+$GLOBALS['logs'] = array();
+$results['lock_fail'] = norm($lock_fail->read('locked'));
+$results['lock_fail_log'] = has_log('Error while trying to obtain lock');
+
+reset_client();
+$close_fail = make_driver();
+$close_fail->open('', 'name');
+$close_fail_client = Memcached::$instance;
+$close_fail_client->behavior = array('quit_false' => TRUE);
+$results['close_fail'] = norm($close_fail->close());
+
+reset_client();
+$GLOBALS['logs'] = array();
+$close_lock = make_driver();
+$close_lock->open('', 'name');
+$close_lock->read('close-session');
+$close_lock_client = Memcached::$instance;
+$close_lock_client->behavior = array('delete_false' => TRUE, 'delete_result_code' => Memcached::RES_SUCCESS);
+$results['close_release_fail'] = norm($close_lock->close());
+$results['close_release_fail_log'] = has_log('Error while trying to free lock');
+
+reset_client();
+$close_ok = make_driver();
+$close_ok->open('', 'name');
+$results['close_success'] = norm($close_ok->close());
+
+echo json_encode($results);
+PHP
+);
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+
+		$this->assertTrue($data['empty_construct_log']);
+		$this->assertSame('failure', $data['open_empty']);
+		$this->assertSame('failure', $data['open_invalid']);
+		$this->assertTrue($data['open_invalid_log']);
+		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
+		$this->assertSame('success', $data['open_success']);
+		$this->assertSame(
+			array(
+				array('setOption', 1, TRUE),
+				array('getServerList'),
+				array('addServer', '127.0.0.1', '11211', '2'),
+				array('addServer', '127.0.0.1', '11212', 0)
+			),
+			$data['open_calls']
+		);
+		$this->assertSame('success', $data['open_existing']);
+		$this->assertSame(
+			array(
+				array('setOption', 1, TRUE),
+				array('getServerList')
+			),
+			$data['existing_calls']
+		);
+		$this->assertTrue($data['existing_log']);
+		$this->assertSame('failure', $data['open_add_server_fail']);
+		$this->assertTrue($data['add_server_fail_log']);
+		$this->assertTrue($data['empty_pool_log']);
+		$this->assertSame('foo|s:3:"bar";', $data['read_existing']);
+		$this->assertSame('foo|s:3:"bar";', $data['read_existing_again']);
+		$this->assertSame('success', $data['write_same']);
+		$this->assertSame('success', $data['write_changed']);
+		$this->assertSame('changed', $data['written_data']);
+		$this->assertSame('success', $data['write_same_touch_fallback']);
+		$this->assertSame('failure', $data['write_same_touch_fail']);
+		$this->assertSame('failure', $data['write_set_fail']);
+		$this->assertSame('failure', $data['write_regenerate_release_fail']);
+		$this->assertTrue($data['release_fail_log']);
+		$this->assertSame('success', $data['write_regenerate_success']);
+		$this->assertSame('changed', $data['newid_data']);
+		$this->assertTrue($data['update_timestamp']);
+		$this->assertFalse($data['update_timestamp_fail']);
+		$this->assertTrue($data['validate_existing']);
+		$this->assertFalse($data['validate_missing']);
+		$this->assertSame('failure', $data['write_no_client']);
+		$this->assertSame('failure', $data['destroy_no_client']);
+		$this->assertSame('failure', $data['close_no_client']);
+		$this->assertSame('success', $data['gc']);
+		$this->assertSame('success', $data['destroy_existing']);
+		$this->assertFalse($data['destroyed_key_exists']);
+		$this->assertSame('failure', $data['lock_fail']);
+		$this->assertTrue($data['lock_fail_log']);
+		$this->assertSame('failure', $data['close_fail']);
+		$this->assertSame('success', $data['close_release_fail']);
+		$this->assertTrue($data['close_release_fail_log']);
+		$this->assertSame('success', $data['close_success']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_memcached_driver_handles_null_save_path_no_deprecation()
 	{
 		if (extension_loaded('memcached') OR extension_loaded('memcache'))
