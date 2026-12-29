@@ -82,6 +82,17 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   guide under `user_guide_src/content/installation/` (add a new
   `upgrade_*.html` page and update `upgrading.html` plus neighboring `prev`/
   `next` links when the change warrants upgrade notes).
+- Upgrade guides under `user_guide_src/content/installation/upgrade_*.html`
+  contain numbered `Step 1`, `Step 2`, ... instructions only. Do not add
+  standalone narrative, behavior, or compatibility sections; full change details
+  belong in `changelog.html`, and behavior changes that require user action
+  belong as numbered `Check ...` steps. Format file and directory paths with
+  `<code class="docutils literal"><span class="pre">...</span></code>`.
+- Give each changed shipped `application/` file its own upgrade step. Tell users
+  to replace the file only if they have not customized it, and to merge the
+  specific change into their copy otherwise. For config files, use a
+  `Check ...` heading and name the added or changed entries instead of telling
+  users to copy over the file.
 - Docs-only changes do not require changelog or upgrade entries unless they
   affect documented behavior.
 - Keep `user_guide_src/content/changelog.html` focused on changes that touch
