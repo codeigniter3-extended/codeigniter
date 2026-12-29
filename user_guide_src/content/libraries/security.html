@@ -71,6 +71,9 @@ and <code class="docutils literal"><span class="pre">get_csrf_hash()</span></cod
 <span class="o">&lt;</span><span class="nx">input</span> <span class="nx">type</span><span class="o">=</span><span class="s2">&quot;hidden&quot;</span> <span class="nx">name</span><span class="o">=</span><span class="s2">&quot;&lt;?=</span><span class="si">$csrf[&#39;name&#39;]</span><span class="s2">;?&gt;&quot;</span> <span class="nx">value</span><span class="o">=</span><span class="s2">&quot;&lt;?=</span><span class="si">$csrf[&#39;hash&#39;]</span><span class="s2">;?&gt;&quot;</span> <span class="o">/&gt;</span>
 </pre></div>
 </div>
+<p>The CSRF hidden field is included by <code class="docutils literal"><span class="pre">form_open()</span></code> only for
+non-GET forms whose action starts with the configured <code class="docutils literal"><span class="pre">base_url()</span></code>;
+forms targeting external URLs and GET forms do not receive it.</p>
 <p>Tokens may be either regenerated on every submission (default) or
 kept the same throughout the life of the CSRF cookie. The default
 regeneration of tokens provides stricter security, but may result
@@ -151,7 +154,9 @@ Use <a class="reference internal" href="../general/common_functions.html#html_es
 </tbody>
 </table>
 <p>Tries to sanitize filenames in order to prevent directory traversal attempts
-and other security threats, which is particularly useful for files that were supplied via user input.</p>
+and other security threats, which is particularly useful for files that were supplied via user input.
+Both forward slashes and backslashes are removed so Windows-style paths cannot
+bypass the filtering.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$filename</span> <span class="o">=</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">security</span><span class="o">-&gt;</span><span class="na">sanitize_filename</span><span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">input</span><span class="o">-&gt;</span><span class="na">post</span><span class="p">(</span><span class="s1">&#39;filename&#39;</span><span class="p">));</span>
 </pre></div>
 </div>

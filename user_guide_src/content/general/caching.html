@@ -60,7 +60,9 @@ permissions on your <em>application/cache/</em> directory such that
 it is writable.</p>
 </div>
 <p>If the cache file cannot be written completely, any partial file is removed
-and no cache headers are sent.</p>
+and no cache headers are sent. A <code class="docutils literal"><span class="pre">NULL</span></code> or empty
+<code class="docutils literal"><span class="pre">cache_path</span></code> configuration uses <em>application/cache/</em>, and trailing
+directory separators are normalized for writes, reads, and deletion.</p>
 </div>
 <div class="section" id="deleting-caches">
 <h2>Deleting Caches<a class="headerlink" href="#deleting-caches" title="Permalink to this headline">¶</a></h2>

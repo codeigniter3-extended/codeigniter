@@ -201,7 +201,11 @@ characters, like Java\0script.</p>
 </table>
 <p>This function acts as an alias for PHP’s native <code class="docutils literal"><span class="pre">htmlspecialchars()</span></code>
 function, with the advantage of being able to accept an array of strings.</p>
-<p>It is useful in preventing Cross Site Scripting (XSS).</p>
+<p>It is useful in preventing Cross Site Scripting (XSS). Both single and double
+quotes are escaped. When the configured charset is UTF-8, invalid UTF-8 byte
+sequences are replaced with the Unicode replacement character instead of
+discarding the whole value; the same behavior is provided on PHP 5.3, which
+lacks <code class="docutils literal"><span class="pre">ENT_SUBSTITUTE</span></code>.</p>
 </dd></dl>
 
 <dl class="function">

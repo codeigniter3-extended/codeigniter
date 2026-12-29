@@ -270,28 +270,29 @@ contains fixes that are not merged there.
 Reviewed the six reference repositories listed at the top of this file
 (`pocketarc/codeigniter`, `NielBuys/CodeIgniter`, `jpdagostin0/betterci3`,
 `amift/codeigniter`, `webbyphp/webby`, and the `webbyphp/engine` framework
-history) against this 3.1 branch. The table records the review outcome. The
-Category 1 items below are reference-fork improvements, not upstream changes,
-and are deferred for now: this branch is focused on PHP version compatibility
-and following upstream. Do not reintroduce them until the PHP compatibility
-work is complete and the changes are explicitly approved. Form Validation items
-that already existed in this tree are noted separately.
+history) against this 3.1 branch. The table records the review outcome.
+Bug/security fixes suitable for the 3.1.x series are applied with PHP 5.3.7
+through 8.3 compatible implementations and regression tests. Reference-fork
+feature work, including WebP support (which is a 3.2-dev/upstream-develop
+feature plus fork additions), is deferred so this branch keeps following
+upstream and remains focused on PHP version compatibility. Form Validation
+items that already existed in this tree are noted separately.
 
 | Item | Repo referensi | Referensi perubahan | Kategori | Status dan alasan |
 | --- | --- | --- | --- | --- |
-| HTML helper URL and attribute escaping in `img()`, `link_tag()`, `meta()` | NielBuys/CodeIgniter | `08276eee3` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Escapes URLs and values with `html_escape(..., FALSE)`, shared helper enhanced for invalid UTF-8 on PHP 5.3. |
-| URL helper escaping and `auto_link()` script-scheme filtering | NielBuys/CodeIgniter | `92b6b71d6`, `3e2fba7a7` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. `anchor()`, `anchor_popup()`, `mailto()`, and `auto_link()` escape URL/attributes/JavaScript values and skip script schemes. |
-| Form helper escaping of attributes, hidden names, labels, and option text | NielBuys/CodeIgniter | `3dc96fe57` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Attribute values, form action, hidden field names, label `for`, and select/optgroup text are escaped. |
-| CSRF hidden field only for same-site form actions | NielBuys/CodeIgniter | `e4670c4b9`, `2c05e3d6a` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. The action must start with `base_url()`; protocol-relative base URLs are handled without treating external URLs containing the base URL as local. |
-| `sanitize_filename()` backslash removal | NielBuys/CodeIgniter | `735f9769b` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Backslashes are removed inside the sanitizing loop instead of relying on post-loop `stripslashes()`. |
-| File cache ID validation | NielBuys/CodeIgniter | `f9787d620` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Rejects NUL bytes and `..` path segments for `save()`, `delete()`, `get_metadata()`, reads, and increments; valid subdirectories remain supported. |
-| Cache path normalization for output and file cache | pocketarc/codeigniter | `5eed7b938`, `25428f656` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Empty or `NULL` paths fall back to `application/cache/`; trailing `/\` separators are normalized consistently for write, read, delete, and save. |
-| Email SMTP CR/LF rejection | NielBuys/CodeIgniter | `e83392d09` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. `from`, `to`, `cc`, and `bcc` addresses containing CR/LF are rejected by `_send_command()` so they cannot inject SMTP commands. |
-| Email and Form Validation long-IDN input guard | NielBuys/CodeIgniter | `5ca88e6d3` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Inputs longer than 4096 bytes fail validation before expensive `idn_to_ascii()` conversion. |
+| HTML helper URL and attribute escaping in `img()`, `link_tag()`, `meta()` | NielBuys/CodeIgniter | `08276eee3` | 1 | Diterapkan untuk 3.1.x. Escapes URLs and values with `html_escape(..., FALSE)`, shared helper enhanced for invalid UTF-8 on PHP 5.3. |
+| URL helper escaping and `auto_link()` script-scheme filtering | NielBuys/CodeIgniter | `92b6b71d6`, `3e2fba7a7` | 1 | Diterapkan untuk 3.1.x. `anchor()`, `anchor_popup()`, `mailto()`, and `auto_link()` escape URL/attributes/JavaScript values and skip script schemes. |
+| Form helper escaping of attributes, hidden names, labels, and option text | NielBuys/CodeIgniter | `3dc96fe57` | 1 | Diterapkan untuk 3.1.x. Attribute values, form action, hidden field names, label `for`, and select/optgroup text are escaped. |
+| CSRF hidden field only for same-site form actions | NielBuys/CodeIgniter | `e4670c4b9`, `2c05e3d6a` | 1 | Diterapkan untuk 3.1.x. The action must start with `base_url()`; protocol-relative base URLs are handled without treating external URLs containing the base URL as local. |
+| `sanitize_filename()` backslash removal | NielBuys/CodeIgniter | `735f9769b` | 1 | Diterapkan untuk 3.1.x. Backslashes are removed inside the sanitizing loop instead of relying on post-loop `stripslashes()`. |
+| File cache ID validation | NielBuys/CodeIgniter | `f9787d620` | 1 | Diterapkan untuk 3.1.x. Rejects NUL bytes and `..` path segments for `save()`, `delete()`, `get_metadata()`, reads, and increments; valid subdirectories remain supported. |
+| Cache path normalization for output and file cache | pocketarc/codeigniter | `5eed7b938`, `25428f656` | 1 | Diterapkan untuk 3.1.x. Empty or `NULL` paths fall back to `application/cache/`; trailing `/\` separators are normalized consistently for write, read, delete, and save. |
+| Email SMTP CR/LF rejection | NielBuys/CodeIgniter | `e83392d09` | 1 | Diterapkan untuk 3.1.x. `from`, `to`, `cc`, and `bcc` addresses containing CR/LF are rejected by `_send_command()` so they cannot inject SMTP commands. |
+| Email and Form Validation long-IDN input guard | NielBuys/CodeIgniter | `5ca88e6d3` | 1 | Diterapkan untuk 3.1.x. Inputs longer than 4096 bytes fail validation before expensive `idn_to_ascii()` conversion. |
 | Form Validation NULL labels and blank array-notation fields | NielBuys/CodeIgniter, pocketarc/codeigniter | `fa9e105ca`, `18b862671`, `2ebbcffc9` | 1 | Sudah ada di tree dengan tes regresi; diverifikasi tidak perlu perubahan sumber tambahan. |
-| PostgreSQL Forge comment on renamed columns | NielBuys/CodeIgniter, pocketarc/codeigniter | `e312a2a73`, `f553c4d70` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. In both `postgre` and `pdo_pgsql` forges, `COMMENT ON COLUMN` uses `new_name` when a column is renamed. |
-| Image_lib NetPBM command escaping and unique temporary file | NielBuys/CodeIgniter | `20995c5b1` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Uses `tempnam()` in the destination folder, verifies `realpath()`, escapes shell arguments, cleans up failures, and checks `copy()`. |
-| Image_lib WebP transparency and GD/NetPBM support | NielBuys/CodeIgniter | `8cfdd88a8`, `9613532ba`, `1ff6a1a65` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Adds WebP type 18 handling, alpha preservation, GD create/save/display, NetPBM cases, properties MIME mapping, and availability error language. |
+| PostgreSQL Forge comment on renamed columns | NielBuys/CodeIgniter, pocketarc/codeigniter | `e312a2a73`, `f553c4d70` | 1 | Diterapkan untuk 3.1.x. In both `postgre` and `pdo_pgsql` forges, `COMMENT ON COLUMN` uses `new_name` when a column is renamed. |
+| Image_lib NetPBM command escaping and unique temporary file | NielBuys/CodeIgniter | `20995c5b1` | 1 | Diterapkan untuk 3.1.x. Uses `tempnam()` in the destination folder, verifies `realpath()`, escapes shell arguments, cleans up failures, and checks `copy()`. |
+| Image_lib WebP transparency and GD/NetPBM support | NielBuys/CodeIgniter | `8cfdd88a8`, `9613532ba`, `1ff6a1a65` | 1 | Ditunda. Basic WebP support exists in upstream `develop` (3.2-dev), not 3.1-stable, and transparency/MIME additions come from the fork. Not taken for 3.1.x while focusing on security/bug fixes and PHP compatibility. |
 | Opt-in right-to-left `X-Forwarded-For` parsing | NielBuys/CodeIgniter | `b5eea66c8` | 2 | Ditunda. Adds a trust/proxy configuration decision and needs documentation and proxy-chain tests. |
 | Database bind-marker parsing matches server string escaping | NielBuys/CodeIgniter | `1025c7fcb`, `713867c02` | 2 | Ditunda. Parser behavior is broad across all database drivers; requires full driver and edge-case verification. |
 | `field_data()` adds `is_nullable` metadata | NielBuys/CodeIgniter | `ed531d39a` | 2 | Ditunda. Public metadata shape addition; requires tests across all supported database drivers. |

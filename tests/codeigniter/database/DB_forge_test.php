@@ -900,6 +900,41 @@ class DB_forge_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_postgre_forge_comments_renamed_columns()
+	{
+		if ( ! class_exists('CI_DB_pdo_forge', FALSE))
+		{
+			require_once SYSTEM_PATH.'database/drivers/pdo/pdo_forge.php';
+		}
+		require_once SYSTEM_PATH.'database/drivers/postgre/postgre_forge.php';
+		require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_pgsql_forge.php';
+
+		foreach (array('CI_DB_postgre_forge', 'CI_DB_pdo_pgsql_forge') as $forge_class)
+		{
+			$db = new DB_forge_test_Fake_Db();
+			$forge = new $forge_class($db);
+
+			$this->assertTrue($forge->modify_column('users', array(
+				'old_name' => array('name' => 'new_name', 'comment' => 'Renamed column')
+			)));
+			$this->assertSame(array(
+				'ALTER TABLE "users" RENAME COLUMN "old_name" TO "new_name"',
+				'COMMENT ON COLUMN "users"."new_name" IS \'Renamed column\''
+			), $db->queries);
+
+			$db = new DB_forge_test_Fake_Db();
+			$forge = new $forge_class($db);
+			$this->assertTrue($forge->modify_column('users', array(
+				'name' => array('comment' => 'Kept name')
+			)));
+			$this->assertSame(array(
+				'COMMENT ON COLUMN "users"."name" IS \'Kept name\''
+			), $db->queries);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_stub_database_field_attributes_and_unsigned_variants()
 	{
 		$db = new DB_forge_test_Fake_Db();

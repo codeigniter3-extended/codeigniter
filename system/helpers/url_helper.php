@@ -165,6 +165,10 @@ if ( ! function_exists('anchor'))
 			? site_url($uri)
 			: (preg_match('#^(\w+:)?//#i', $uri) ? $uri : site_url($uri));
 
+		// Escape the URL for the attribute. Text that is already escaped is
+		// left as it is. The title is used as given: it may contain HTML.
+		$site_url = html_escape($site_url, FALSE);
+
 		if ($title === '')
 		{
 			$title = $site_url;
@@ -200,6 +204,23 @@ if ( ! function_exists('anchor_popup'))
 		$uri = (string) $uri;
 		$site_url = preg_match('#^(\w+:)?//#i', $uri) ? $uri : site_url($uri);
 
+		// A window.open() argument sits in a JavaScript string inside the
+		// onclick attribute, and the browser decodes HTML entities there
+		// before the script runs. Decode entities first, then escape the text
+		// for the JavaScript string and for the attribute.
+		$charset = config_item('charset');
+		$decode_flags = defined('ENT_HTML5') ? ENT_QUOTES | ENT_HTML5 : ENT_QUOTES;
+		$js_arg = function ($str) use ($charset, $decode_flags)
+		{
+			$str = str_replace('&apos;', '&#039;', (string) $str);
+			$str = html_entity_decode($str, $decode_flags, $charset);
+			return html_escape(addcslashes($str, "\\'\r\n"));
+		};
+		$js_url = $js_arg($site_url);
+
+		// The URL in href is escaped as in anchor()
+		$site_url = html_escape($site_url, FALSE);
+
 		if ($title === '')
 		{
 			$title = $site_url;
@@ -207,7 +228,7 @@ if ( ! function_exists('anchor_popup'))
 
 		if ($attributes === FALSE)
 		{
-			return '<a href="'.$site_url.'" onclick="window.open(\''.$site_url."', '_blank'); return false;\">".$title.'</a>';
+			return '<a href="'.$site_url.'" onclick="window.open(\''.$js_url."', '_blank'); return false;\">".$title.'</a>';
 		}
 
 		if ( ! is_array($attributes))
@@ -236,7 +257,7 @@ if ( ! function_exists('anchor_popup'))
 		$attributes = _stringify_attributes($attributes);
 
 		return '<a href="'.$site_url
-			.'" onclick="window.open(\''.$site_url."', '".$window_name."', '"._stringify_attributes($atts, TRUE)."'); return false;\""
+			.'" onclick="window.open(\''.$js_url."', '".$js_arg($window_name)."', '".$js_arg(_stringify_attributes($atts, TRUE))."'); return false;\""
 			.$attributes.'>'.$title.'</a>';
 	}
 }
@@ -257,6 +278,10 @@ if ( ! function_exists('mailto'))
 	{
 		$email = (string) $email;
 		$title = (string) $title;
+
+		// Escape the address as anchor() escapes a URL. The title is used
+		// as given: it may contain HTML.
+		$email = html_escape($email, FALSE);
 
 		if ($title === '')
 		{
@@ -401,8 +426,10 @@ if ( ! function_exists('auto_link'))
 	{
 		$str = (string) $str;
 
-		// Find and replace any URLs.
-		if ($type !== 'email' && preg_match_all('#(\w*://|www\.)[a-z0-9]+(-+[a-z0-9]+)*(\.[a-z0-9]+(-+[a-z0-9]+)*)+(/([^\s()<>;]+\w)?/?)?#i', $str, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER))
+		// Find and replace any URLs. Schemes that run script (javascript://,
+		// vbscript://, livescript://, data://) are not linked; the scheme must
+		// start a word, so no such link can be matched from its middle.
+		if ($type !== 'email' && preg_match_all('#((?<!\w)(?!(?:java|vb|live)script:|data:)\w*://|www\.)[a-z0-9]+(-+[a-z0-9]+)*(\.[a-z0-9]+(-+[a-z0-9]+)*)+(/([^\s()<>;]+\w)?/?)?#i', $str, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER))
 		{
 			// Set our target HTML if using popup links.
 			$target = ($popup) ? ' target="_blank" rel="noopener"' : '';
@@ -417,7 +444,9 @@ if ( ! function_exists('auto_link'))
 				//
 				// With PREG_OFFSET_CAPTURE, both of the above is an array,
 				// where the actual value is held in [0] and its offset at the [1] index.
-				$a = '<a href="'.(strpos($match[1][0], '/') ? '' : 'http://').$match[0][0].'"'.$target.'>'.$match[0][0].'</a>';
+				// A double quote in the URL would end the href attribute. Only
+				// that is replaced: the text may already be HTML-escaped.
+				$a = '<a href="'.(strpos($match[1][0], '/') ? '' : 'http://').str_replace('"', '&quot;', $match[0][0]).'"'.$target.'>'.$match[0][0].'</a>';
 				$str = substr_replace($str, $a, $match[0][1], strlen($match[0][0]));
 			}
 		}

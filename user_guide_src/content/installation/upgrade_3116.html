@@ -350,4 +350,36 @@ charset, matching the other HTML error pages. Custom templates under
 <em>application/views/errors/</em> are unaffected unless updated separately.</li>
 </ul>
 </div>
+<div class="section" id="escaping-security-and-cache-notes">
+<h2>Escaping, security, and cache notes<a class="headerlink" href="#escaping-security-and-cache-notes" title="Permalink to this headline">¶</a></h2>
+<ul class="simple">
+<li>HTML, URL, and Form helpers now HTML-escape generated URLs and attribute values.
+Review views that passed pre-built HTML or trusted snippets into <code class="docutils literal"><span class="pre">img()</span></code>,
+<code class="docutils literal"><span class="pre">link_tag()</span></code>, <code class="docutils literal"><span class="pre">meta()</span></code>, <code class="docutils literal"><span class="pre">anchor()</span></code>,
+<code class="docutils literal"><span class="pre">mailto()</span></code>, hidden field names, label targets, and select option text.
+Already escaped entities are preserved, and title/label text and literal attribute strings
+remain HTML as before. <code class="docutils literal"><span class="pre">auto_link()</span></code> no longer links
+<code class="docutils literal"><span class="pre">javascript:</span></code>, <code class="docutils literal"><span class="pre">vbscript:</span></code>,
+<code class="docutils literal"><span class="pre">livescript:</span></code>, or <code class="docutils literal"><span class="pre">data:</span></code> URLs.</li>
+<li>When CSRF protection is enabled, <code class="docutils literal"><span class="pre">form_open()</span></code> adds the
+hidden CSRF field only to non-GET forms whose action starts with the configured
+<code class="docutils literal"><span class="pre">base_url()</span></code>. Forms posted to external URLs no longer include the token;
+if an external endpoint needs it, add the field manually with
+<code class="docutils literal"><span class="pre">get_csrf_token_name()</span></code> and <code class="docutils literal"><span class="pre">get_csrf_hash()</span></code>.</li>
+<li><code class="docutils literal"><span class="pre">sanitize_filename()</span></code> removes backslashes as part of
+sanitizing, so Windows-style paths cannot bypass directory traversal filtering.</li>
+<li>File cache IDs containing NUL bytes or <code class="docutils literal"><span class="pre">..</span></code> path segments are
+rejected, and empty or <code class="docutils literal"><span class="pre">NULL</span></code> <code class="docutils literal"><span class="pre">cache_path</span></code>
+values use <em>application/cache/</em>. Trailing slashes or backslashes in
+<code class="docutils literal"><span class="pre">cache_path</span></code> are normalized for output and file caching.</li>
+<li>Email SMTP addresses containing carriage returns or line feeds are rejected before
+sending, and e-mail validation rejects inputs longer than 4096 bytes. Review application
+code that supplied raw line breaks in recipient addresses; they now fail instead of being
+sent.</li>
+<li>The Image Manipulation Class replaces the predictable NetPBM temporary file with a
+unique file in the destination folder and escapes command arguments. Check that the
+destination directory is writable and that existing custom code does not depend on the
+old <em>netpbm.tmp</em> name.</li>
+</ul>
+</div>
 </div>

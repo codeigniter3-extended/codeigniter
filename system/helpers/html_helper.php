@@ -190,25 +190,20 @@ if ( ! function_exists('img'))
 
 		$img = '<img';
 
+		// The URL and attribute values are escaped. Text that is already
+		// escaped is left as it is. Attribute names are written as given.
 		foreach ($src as $k => $v)
 		{
 			$v = (string) $v;
 
 			if ($k === 'src' && ! preg_match('#^(data:[a-z,;])|(([a-z]+:)?(?<!data:)//)#i', $v))
 			{
-				if ($index_page === TRUE)
-				{
-					$img .= ' src="'.get_instance()->config->site_url($v).'"';
-				}
-				else
-				{
-					$img .= ' src="'.get_instance()->config->base_url($v).'"';
-				}
+				$v = ($index_page === TRUE)
+					? get_instance()->config->site_url($v)
+					: get_instance()->config->base_url($v);
 			}
-			else
-			{
-				$img .= ' '.$k.'="'.$v.'"';
-			}
+
+			$img .= ' '.$k.'="'.html_escape($v, FALSE).'"';
 		}
 
 		return $img._stringify_attributes($attributes).' />';
@@ -290,19 +285,12 @@ if ( ! function_exists('link_tag'))
 
 				if ($k === 'href' && ! preg_match('#^([a-z]+:)?//#i', $v))
 				{
-					if ($index_page === TRUE)
-					{
-						$link .= 'href="'.$CI->config->site_url($v).'" ';
-					}
-					else
-					{
-						$link .= 'href="'.$CI->config->base_url($v).'" ';
-					}
+					$v = ($index_page === TRUE)
+						? $CI->config->site_url($v)
+						: $CI->config->base_url($v);
 				}
-				else
-				{
-					$link .= $k.'="'.$v.'" ';
-				}
+
+				$link .= $k.'="'.html_escape($v, FALSE).'" ';
 			}
 		}
 		else
@@ -311,27 +299,27 @@ if ( ! function_exists('link_tag'))
 
 			if (preg_match('#^([a-z]+:)?//#i', $href))
 			{
-				$link .= 'href="'.$href.'" ';
+				$link .= 'href="'.html_escape($href, FALSE).'" ';
 			}
 			elseif ($index_page === TRUE)
 			{
-				$link .= 'href="'.$CI->config->site_url($href).'" ';
+				$link .= 'href="'.html_escape($CI->config->site_url($href), FALSE).'" ';
 			}
 			else
 			{
-				$link .= 'href="'.$CI->config->base_url($href).'" ';
+				$link .= 'href="'.html_escape($CI->config->base_url($href), FALSE).'" ';
 			}
 
-			$link .= 'rel="'.$rel.'" type="'.$type.'" ';
+			$link .= 'rel="'.html_escape((string) $rel, FALSE).'" type="'.html_escape((string) $type, FALSE).'" ';
 
 			if ($media !== '')
 			{
-				$link .= 'media="'.$media.'" ';
+				$link .= 'media="'.html_escape((string) $media, FALSE).'" ';
 			}
 
 			if ($title !== '')
 			{
-				$link .= 'title="'.$title.'" ';
+				$link .= 'title="'.html_escape((string) $title, FALSE).'" ';
 			}
 		}
 
@@ -389,7 +377,9 @@ if ( ! function_exists('meta'))
 			$content = isset($meta['content']) ? $meta['content'] : '';
 			$newline = isset($meta['newline']) ? $meta['newline'] : "\n";
 
-			$str .= '<meta '.$type.'="'.$name.($type === 'charset' ? '' : '" content="'.$content).'" />'.$newline;
+			$str .= '<meta '.$type.'="'.html_escape((string) $name, FALSE)
+				.($type === 'charset' ? '' : '" content="'.html_escape((string) $content, FALSE))
+				.'" />'.$newline;
 		}
 
 		return $str;

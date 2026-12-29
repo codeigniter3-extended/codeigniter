@@ -66,7 +66,9 @@ class CI_Cache_file extends CI_Driver {
 		$CI =& get_instance();
 		$CI->load->helper('file');
 		$path = $CI->config->item('cache_path');
-		$this->_cache_path = ($path === '' OR $path === NULL) ? APPPATH.'cache/' : $path;
+		$this->_cache_path = empty($path)
+			? APPPATH.'cache'.DIRECTORY_SEPARATOR
+			: rtrim($path, '/\\').DIRECTORY_SEPARATOR;
 	}
 
 	// ------------------------------------------------------------------------
@@ -97,7 +99,7 @@ class CI_Cache_file extends CI_Driver {
 	public function save($id, $data, $ttl = 60, $raw = FALSE)
 	{
 		$id = (string) $id;
-		if ($id === '')
+		if ($id === '' OR ! $this->_valid_id($id))
 		{
 			return FALSE;
 		}
@@ -128,7 +130,7 @@ class CI_Cache_file extends CI_Driver {
 	public function delete($id)
 	{
 		$id = (string) $id;
-		if ($id === '')
+		if ($id === '' OR ! $this->_valid_id($id))
 		{
 			return FALSE;
 		}
@@ -230,7 +232,7 @@ class CI_Cache_file extends CI_Driver {
 	public function get_metadata($id)
 	{
 		$id = (string) $id;
-		if ($id === '' OR ! is_file($this->_cache_path.$id))
+		if ($id === '' OR ! $this->_valid_id($id) OR ! is_file($this->_cache_path.$id))
 		{
 			return FALSE;
 		}
@@ -282,7 +284,7 @@ class CI_Cache_file extends CI_Driver {
 	protected function _get($id)
 	{
 		$id = (string) $id;
-		if ($id === '' OR ! is_file($this->_cache_path.$id))
+		if ($id === '' OR ! $this->_valid_id($id) OR ! is_file($this->_cache_path.$id))
 		{
 			return FALSE;
 		}
@@ -301,6 +303,26 @@ class CI_Cache_file extends CI_Driver {
 		}
 
 		return $data;
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * Check a cache ID
+	 *
+	 * The ID is used as a path below the cache directory. Subdirectories
+	 * are allowed, but a '..' segment could reach files outside it. A NUL
+	 * byte is refused too: file functions throw a ValueError for it on
+	 * PHP 8.
+	 *
+	 * @param	string	$id	Cache ID
+	 * @return	bool
+	 */
+	protected function _valid_id($id)
+	{
+		$id = (string) $id;
+
+		return (strpos($id, "\0") === FALSE && ! preg_match('#(?:^|[/\\\\])\.\.(?:[/\\\\]|$)#', $id));
 	}
 
 }

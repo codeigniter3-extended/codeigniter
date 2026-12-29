@@ -84,6 +84,10 @@ It will optionally let you add form attributes and hidden input fields, and
 will always add the <cite>accept-charset</cite> attribute based on the charset value in your
 config file. A <code class="docutils literal"><span class="pre">NULL</span></code> charset configuration value is
 treated as an empty string.</p>
+<p>The action URL and hidden field names and values are HTML-escaped. When CSRF
+protection is enabled, the hidden CSRF field is added only to non-GET forms
+whose action starts with the configured <code class="docutils literal"><span class="pre">base_url()</span></code>,
+so GET forms and forms targeting external sites do not receive it.</p>
 <p>The main benefit of using this tag rather than hard coding your own HTML is that
 it permits your site to be more portable in the event your URLs ever change.</p>
 <p>Here’s a simple example:</p>
@@ -178,8 +182,8 @@ would like to use the form to upload files with.</p>
 </tr>
 </tbody>
 </table>
-<p>Lets you generate hidden input fields. You can either submit a
-name/value string to create one field:</p>
+<p>Lets you generate hidden input fields. Field names and values are
+HTML-escaped. You can either submit a name/value string to create one field:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nx">form_hidden</span><span class="p">(</span><span class="s1">&#39;username&#39;</span><span class="p">,</span> <span class="s1">&#39;johndoe&#39;</span><span class="p">);</span>
 <span class="c1">// Would produce: &lt;input type=&quot;hidden&quot; name=&quot;username&quot; value=&quot;johndoe&quot; /&gt;</span>
 </pre></div>
@@ -465,7 +469,8 @@ parameter:</p>
 </div>
 <p>If the array passed as <code class="docutils literal"><span class="pre">$options</span></code> is a multidimensional array, then
 <code class="docutils literal"><span class="pre">form_dropdown()</span></code> will produce an &lt;optgroup&gt; with the array key as the
-label.</p>
+label. Option values, option text, and optgroup labels are HTML-escaped, as are
+values in attribute arrays; a literal attribute string is used as given.</p>
 </dd></dl>
 
 <dl class="function">
@@ -697,7 +702,9 @@ function above except that it uses the “radio” input type.</p>
 </tr>
 </tbody>
 </table>
-<p>Lets you generate a &lt;label&gt;. Simple example:</p>
+<p>Lets you generate a &lt;label&gt;. The label text is output as given so it may
+contain HTML, while the <code class="docutils literal"><span class="pre">for</span></code> value and attribute array values are
+HTML-escaped. Simple example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">form_label</span><span class="p">(</span><span class="s1">&#39;What is your Name&#39;</span><span class="p">,</span> <span class="s1">&#39;username&#39;</span><span class="p">);</span>
 <span class="c1">// Would produce:  &lt;label for=&quot;username&quot;&gt;What is your Name&lt;/label&gt;</span>
 </pre></div>

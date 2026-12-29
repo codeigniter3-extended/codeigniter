@@ -269,9 +269,9 @@ EOH;
 		$expected = <<<'EOH'
 <select name="mixed">
 <optgroup label="Group">
-<option value="a&amp;b" selected="selected">A & B</option>
+<option value="a&amp;b" selected="selected">A &amp; B</option>
 </optgroup>
-<option value="x&amp;y">X & Y</option>
+<option value="x&amp;y">X &amp; Y</option>
 </select>
 
 EOH;

@@ -325,7 +325,9 @@ change the name you can add a “name” key into the field defining array.</p>
 update <code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly. A
 <code class="docutils literal"><span class="pre">name</span></code> equal to the existing column name is treated as
 no rename, and defaults are placed before <code class="docutils literal"><span class="pre">NOT NULL</span></code>
-in generated column definitions.</p>
+in generated column definitions. On the PostgreSQL and PDO PostgreSQL forges,
+a column comment supplied during a rename is emitted with
+<code class="docutils literal"><span class="pre">COMMENT ON COLUMN</span></code> for the new column name.</p>
 </div>
 </div>
 <div class="section" id="class-reference">

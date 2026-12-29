@@ -108,7 +108,9 @@ Presumably, this would be if you were using a media controller:</p>
 </div>
 <p>Additionally, an associative array can be passed to the <code class="docutils literal"><span class="pre">img()</span></code> function
 for complete control over all attributes and values. If an <em>alt</em> attribute
-is not provided, CodeIgniter will generate an empty string.</p>
+is not provided, CodeIgniter will generate an empty string. The image URL and
+all attribute values are HTML-escaped, while already escaped values are left
+unchanged.</p>
 <p>Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$image_properties</span> <span class="o">=</span> <span class="k">array</span><span class="p">(</span>
         <span class="s1">&#39;src&#39;</span>   <span class="o">=&gt;</span> <span class="s1">&#39;images/picture.jpg&#39;</span><span class="p">,</span>
@@ -155,7 +157,9 @@ is not provided, CodeIgniter will generate an empty string.</p>
 as well as other links. The parameters are <em>href</em>, with optional <em>rel</em>,
 <em>type</em>, <em>title</em>, <em>media</em> and <em>index_page</em>.</p>
 <p><em>index_page</em> is a boolean value that specifies if the <em>href</em> should have
-the page specified by <code class="docutils literal"><span class="pre">$config['index_page']</span></code> added to the address it creates.</p>
+the page specified by <code class="docutils literal"><span class="pre">$config['index_page']</span></code> added to the address it creates.
+The href URL and attribute values are HTML-escaped, while already escaped
+values are left unchanged.</p>
 <p>Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">link_tag</span><span class="p">(</span><span class="s1">&#39;css/mystyles.css&#39;</span><span class="p">);</span>
 <span class="c1">// gives &lt;link href=&quot;http://site.com/css/mystyles.css&quot; rel=&quot;stylesheet&quot; type=&quot;text/css&quot; /&gt;</span>
@@ -365,7 +369,8 @@ ordered lists instead of &lt;ul&gt;.</p>
 </tbody>
 </table>
 <p>Helps you generate meta tags. You can pass strings to the function, or
-simple arrays, or multidimensional ones.</p>
+simple arrays, or multidimensional ones. Meta names and content values are
+HTML-escaped in their attributes.</p>
 <p>Examples:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">meta</span><span class="p">(</span><span class="s1">&#39;description&#39;</span><span class="p">,</span> <span class="s1">&#39;My Great site&#39;</span><span class="p">);</span>
 <span class="c1">// Generates:  &lt;meta name=&quot;description&quot; content=&quot;My Great Site&quot; /&gt;</span>

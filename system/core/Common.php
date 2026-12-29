@@ -769,7 +769,107 @@ if ( ! function_exists('html_escape'))
 			return $var;
 		}
 
-		return htmlspecialchars($var, ENT_QUOTES, config_item('charset'), $double_encode);
+		$charset = config_item('charset');
+		$flags = ENT_QUOTES;
+
+		if (defined('ENT_SUBSTITUTE'))
+		{
+			$flags |= ENT_SUBSTITUTE;
+		}
+		elseif (is_string($var) && strtoupper((string) $charset) === 'UTF-8' && preg_match('//u', $var) === FALSE)
+		{
+			// PHP 5.3 has no ENT_SUBSTITUTE; replace invalid bytes instead of
+			// letting htmlspecialchars() discard the whole string.
+			$var = _html_escape_replace_invalid_utf8($var);
+		}
+
+		return htmlspecialchars($var, $flags, $charset, $double_encode);
+	}
+}
+
+// ------------------------------------------------------------------------
+
+if ( ! function_exists('_html_escape_replace_invalid_utf8'))
+{
+	/**
+	 * Replace invalid UTF-8 bytes with U+FFFD for PHP 5.3 compatibility.
+	 *
+	 * @param	string	$str
+	 * @return	string
+	 */
+	function _html_escape_replace_invalid_utf8($str)
+	{
+		$str = (string) $str;
+		$out = '';
+		$len = strlen($str);
+
+		for ($i = 0; $i < $len; )
+		{
+			$c = ord($str[$i]);
+
+			if ($c < 0x80)
+			{
+				$out .= $str[$i++];
+				continue;
+			}
+
+			if ($c >= 0xC2 && $c <= 0xDF)
+			{
+				$need = 1;
+				$min = 0x80;
+				$max = 0xBF;
+				$second_min = 0x80;
+				$second_max = 0xBF;
+			}
+			elseif ($c >= 0xE0 && $c <= 0xEF)
+			{
+				$need = 2;
+				$second_min = ($c === 0xE0) ? 0xA0 : 0x80;
+				$second_max = ($c === 0xED) ? 0x9F : 0xBF;
+				$min = 0x80;
+				$max = 0xBF;
+			}
+			elseif ($c >= 0xF0 && $c <= 0xF4)
+			{
+				$need = 3;
+				$second_min = ($c === 0xF0) ? 0x90 : 0x80;
+				$second_max = ($c === 0xF4) ? 0x8F : 0xBF;
+				$min = 0x80;
+				$max = 0xBF;
+			}
+			else
+			{
+				$out .= "\xEF\xBF\xBD";
+				$i++;
+				continue;
+			}
+
+			$valid = ($i + $need < $len);
+			if ($valid)
+			{
+				$b2 = ord($str[$i + 1]);
+				$valid = ($b2 >= $second_min && $b2 <= $second_max);
+
+				for ($j = 2; $valid && $j <= $need; $j++)
+				{
+					$b = ord($str[$i + $j]);
+					$valid = ($b >= $min && $b <= $max);
+				}
+			}
+
+			if ($valid)
+			{
+				$out .= substr($str, $i, $need + 1);
+				$i += $need + 1;
+			}
+			else
+			{
+				$out .= "\xEF\xBF\xBD";
+				$i++;
+			}
+		}
+
+		return $out;
 	}
 }
 

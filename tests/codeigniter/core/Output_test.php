@@ -14,6 +14,11 @@ class Output_test_Output extends CI_Output {
 		return self::strlen($str);
 	}
 
+	public function cache_path($path)
+	{
+		return $this->_get_cache_path($path);
+	}
+
 	public static function byte_substr($str, $start, $length = NULL)
 	{
 		return self::substr($str, $start, $length);
@@ -387,6 +392,43 @@ PHP;
 			'image/png; charset=UTF-8',
 			$this->output->get_header('content-type')
 		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cache_path_normalization()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_path_'.uniqid('', TRUE);
+		mkdir($dir, 0777, TRUE);
+
+		$this->assertSame($dir.DIRECTORY_SEPARATOR, $this->output->cache_path($dir));
+		$this->assertSame($dir.DIRECTORY_SEPARATOR, $this->output->cache_path($dir.'//'));
+		$this->assertSame($dir.DIRECTORY_SEPARATOR, $this->output->cache_path($dir.'/\\'));
+		$this->assertSame(APPPATH.'cache'.DIRECTORY_SEPARATOR, $this->output->cache_path(''));
+		$this->assertSame(APPPATH.'cache'.DIRECTORY_SEPARATOR, $this->output->cache_path(NULL));
+
+		$prefix = 'http://example.com/index.php';
+		$uri = new Mock_Core_URI();
+		$uri->uri_string = 'path/page';
+		$this->ci_set_config(array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE,
+			'charset' => 'UTF-8'
+		));
+		$this->ci_instance_var('uri', $uri);
+
+		$this->output->cache(10);
+		$this->output->_write_cache('Cached body');
+		$file = $dir.DIRECTORY_SEPARATOR.md5($prefix.'path/page');
+		$this->assertTrue(file_exists($file));
+
+		$deleted = $this->output->delete_cache();
+		@rmdir($dir);
+
+		$this->assertTrue($deleted);
+		$this->assertFalse(file_exists($file));
 	}
 
 	// --------------------------------------------------------------------

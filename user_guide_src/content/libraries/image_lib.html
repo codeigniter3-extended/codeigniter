@@ -23,6 +23,9 @@ actions:</p>
 </ul>
 <p>All three major image libraries are supported: GD/GD2, NetPBM, and
 ImageMagick</p>
+<p>NetPBM processing uses a unique temporary file in the destination directory
+and escapes command arguments, and reports a failure if the output cannot be
+created or copied.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">Watermarking is only available using the GD/GD2 library. In

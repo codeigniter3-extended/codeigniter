@@ -409,6 +409,65 @@ class Cache_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_file_driver_normalizes_cache_paths()
+	{
+		$property = new ReflectionProperty('CI_Cache_file', '_cache_path');
+		$property->setAccessible(TRUE);
+		$dir = rtrim($this->cache_dir, '/\\');
+
+		foreach (array($dir, $dir.'///', $dir.'/\\') as $path)
+		{
+			$this->ci_set_config('cache_path', $path);
+			$driver = new CI_Cache_file();
+			$this->assertSame($dir.DIRECTORY_SEPARATOR, $property->getValue($driver));
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_file_driver_rejects_parent_segment_and_nul_ids()
+	{
+		$base = $this->cache_dir;
+		$cache_dir = $base.'nested'.DIRECTORY_SEPARATOR;
+		$sub_dir = $cache_dir.'sub'.DIRECTORY_SEPARATOR;
+		mkdir($sub_dir, 0777, TRUE);
+
+		$outside = $base.'outside.txt';
+		$contents = serialize(array('time' => time(), 'ttl' => 0, 'data' => 'secret'));
+		file_put_contents($outside, $contents);
+
+		$this->ci_set_config('cache_path', $cache_dir);
+		$driver = new CI_Cache_file();
+
+		foreach (array('../outside.txt', 'sub/../../outside.txt', 'sub\\..\\..\\outside.txt', '..') as $id)
+		{
+			$this->assertFalse($driver->get($id), $id);
+			$this->assertFalse($driver->get_metadata($id), $id);
+			$this->assertFalse($driver->save($id, 'overwritten'), $id);
+			$this->assertFalse($driver->increment($id), $id);
+			$this->assertFalse($driver->delete($id), $id);
+		}
+
+		$this->assertFalse($driver->save("item\0.php", 'data'));
+		$this->assertTrue(file_exists($outside));
+		$this->assertSame($contents, file_get_contents($outside));
+
+		foreach (array('item', 'sub/item', 'a..b', 'sub/..item', 'item..') as $id)
+		{
+			$this->assertTrue($driver->save($id, 'value', 0), $id);
+			$this->assertSame('value', $driver->get($id), $id);
+			$this->assertTrue(is_array($driver->get_metadata($id)), $id);
+			$this->assertTrue($driver->delete($id), $id);
+			$this->assertFalse($driver->get($id), $id);
+		}
+
+		@unlink($outside);
+		@rmdir($sub_dir);
+		@rmdir($cache_dir);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_apc_driver_support_detection()
 	{
 		$driver = new CI_Cache_apc();

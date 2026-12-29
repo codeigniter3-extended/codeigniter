@@ -224,7 +224,9 @@ Include only the URI segments you wish appended to the URL.</p>
 leave it blank, the URL will be used.</p>
 <p>The third parameter can contain a list of attributes you would like
 added to the link. The attributes can be a simple string or an
-associative array.</p>
+associative array. The generated URL is HTML-escaped (without double-encoding
+existing entities), and the title and attribute strings are output as given
+so they may contain HTML.</p>
 <p>Here are some examples:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">anchor</span><span class="p">(</span><span class="s1">&#39;news/local/123&#39;</span><span class="p">,</span> <span class="s1">&#39;My News&#39;</span><span class="p">,</span> <span class="s1">&#39;title=&quot;News title&quot;&#39;</span><span class="p">);</span>
 <span class="c1">// Prints: &lt;a href=&quot;http://example.com/index.php/news/local/123&quot; title=&quot;News title&quot;&gt;My News&lt;/a&gt;</span>
@@ -264,7 +266,8 @@ associative array.</p>
 opens the URL in a new window. You can specify JavaScript window
 attributes in the third parameter to control how the window is opened.
 If the third parameter is not set it will simply open a new window with
-your own browser settings.</p>
+your own browser settings. The URL and attributes are escaped for both the
+HTML attribute and the JavaScript string used by the popup handler.</p>
 <p>Here is an example with attributes:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$atts</span> <span class="o">=</span> <span class="k">array</span><span class="p">(</span>
         <span class="s1">&#39;width&#39;</span>       <span class="o">=&gt;</span> <span class="mi">800</span><span class="p">,</span>
@@ -324,7 +327,9 @@ HTML attribute to the anchor tag.</p>
 </tr>
 </tbody>
 </table>
-<p>Creates a standard HTML e-mail link. Usage example:</p>
+<p>Creates a standard HTML e-mail link. The e-mail address is HTML-escaped in
+the <code class="docutils literal"><span class="pre">mailto:</span></code> URL, while the title and attribute strings are
+output as given. Usage example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">mailto</span><span class="p">(</span><span class="s1">&#39;me@my-site.com&#39;</span><span class="p">,</span> <span class="s1">&#39;Click Here to Contact Me&#39;</span><span class="p">);</span>
 </pre></div>
 </div>
@@ -386,7 +391,10 @@ help prevent the e-mail address from being harvested by spam bots.</p>
 </tbody>
 </table>
 <p>Automatically turns URLs and e-mail addresses contained in a string into
-links. Example:</p>
+links. Script schemes such as <code class="docutils literal"><span class="pre">javascript:</span></code>,
+<code class="docutils literal"><span class="pre">vbscript:</span></code>, <code class="docutils literal"><span class="pre">livescript:</span></code>, and
+<code class="docutils literal"><span class="pre">data:</span></code> are not converted, and double quotes in a matched URL are
+encoded so they cannot end the href attribute. Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$string</span> <span class="o">=</span> <span class="nx">auto_link</span><span class="p">(</span><span class="nv">$string</span><span class="p">);</span>
 </pre></div>
 </div>
