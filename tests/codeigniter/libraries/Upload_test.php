@@ -332,6 +332,18 @@ PHP;
 		$this->assertEquals($props['image_height'], $this->upload->image_height);
 		$this->assertEquals($props['image_type'], $this->upload->image_type);
 		$this->assertEquals($props['image_size_str'], $this->upload->image_size_str);
+
+		if (defined('IMAGETYPE_WEBP'))
+		{
+			$this->upload->file_type = 'image/webp';
+			$this->upload->file_temp = realpath(PROJECT_BASE.'tests/mocks/uploads/ci_logo.webp');
+			$this->upload->set_image_properties($this->upload->file_temp);
+
+			$this->assertSame(2, $this->upload->image_width);
+			$this->assertSame(3, $this->upload->image_height);
+			$this->assertSame('webp', $this->upload->image_type);
+			$this->assertSame('width="2" height="3"', $this->upload->image_size_str);
+		}
 	}
 
 	function test_set_xss_clean()
@@ -643,6 +655,21 @@ PHP;
 
 		$this->upload->file_type = 'application/pdf';
 		$this->assertFalse($this->upload->is_image());
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_is_allowed_filetype_accepts_configured_webp_mime()
+	{
+		$mimes =& get_mimes();
+		$this->assertArrayHasKey('webp', $mimes);
+		$this->assertTrue(in_array('image/webp', (array) $mimes['webp'], TRUE));
+
+		$this->upload->allowed_types = array('webp');
+		$this->upload->file_ext = '.webp';
+		$this->upload->file_type = 'image/webp';
+		$this->upload->file_temp = realpath(PROJECT_BASE.'tests/mocks/uploads/ci_logo.gif');
+		$this->assertTrue($this->upload->is_allowed_filetype());
 	}
 
 	// --------------------------------------------------------------------

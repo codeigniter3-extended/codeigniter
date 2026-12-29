@@ -482,6 +482,20 @@ quality validation compared the normalized string value strictly to integer zero
 <code class="docutils literal"><span class="pre">0</span></code>, <code class="docutils literal"><span class="pre">'0'</span></code>, and
 <code class="docutils literal"><span class="pre">'00'</span></code> were accepted instead of falling back to the default
 quality.</li>
+<li>Fixed a bug (CIE) - the shipped <em>application/config/mimes.php</em> did not include a
+<code>webp</code> entry, so file uploads that allowed <code>webp</code> in
+<code>allowed_types</code> failed MIME validation despite the
+<a class="reference internal" href="libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>
+recognizing WebP images. The default configuration now maps <code>webp</code> to
+<code>image/webp</code> and <code>image/x-webp</code>, and
+<code>set_image_properties()</code> reports <code>image_type</code> as
+<code>webp</code> when the runtime supports WebP image detection instead of
+<code>unknown</code>.</li>
+<li>Fixed a bug (CIE) - the shipped HTML exception and PHP error views rendered exception
+messages, PHP error messages, file paths, line numbers, and backtrace values without HTML
+escaping, allowing user-controlled text in an error to be interpreted as markup. Those values
+are now escaped with the configured charset, matching the other bundled HTML
+<a class="reference internal" href="general/errors.html"><span class="doc">error pages</span></a>.</li>
 </ul>
 </div>
 </div>

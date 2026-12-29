@@ -187,6 +187,12 @@ Additional PHP 8.2 coverage:
   HTTP 404 page smoke tests live in
   `tests/codeigniter/core/Application_skeleton_test.php` with full error
   reporting enabled.
+- The shipped application audit covers the default `webp` MIME mapping in
+  `application/config/mimes.php`, WebP image metadata detection in
+  `CI_Upload::set_image_properties()`, and HTML escaping in the shipped exception
+  and PHP error views; regression tests live in
+  `tests/codeigniter/libraries/Upload_test.php` and
+  `tests/codeigniter/core/Exceptions_test.php`.
 - MySQLi, PDO MySQL, PostgreSQL and PDO PostgreSQL suites were verified on
   PHP 5.3, 7.4, and 8.2 against MySQL 8.0 and PostgreSQL 13 (1 expected
   PostgreSQL skip for `REPLACE`). PDO SQLite is included in the strict PHP 8.2
@@ -217,8 +223,8 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1418 tests, 8366 assertions, 0 skipped — OK.
-- PHP 5.3: 1418 tests, 8266 assertions, 5 skipped — OK.
+- PHP 8.2: 1421 tests, 8378 assertions, 0 skipped — OK.
+- PHP 5.3: 1421 tests, 8274 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and
@@ -243,11 +249,11 @@ Known coverage limits (not known bugs):
   while redeclaring compatibility fallbacks, so the forced-fallback subprocess
   tests skip only on those intermediate versions when the relevant native
   function already exists.
-- The `application/` skeleton now has PHP 8.2 lint and CLI/HTTP smoke coverage,
-  but has not had a full line-by-line audit; the completed audit focuses on
-  `system/`.
+- The `application/` skeleton has line-by-line audit coverage plus PHP 8.2 lint
+  and CLI/HTTP smoke coverage. The audit identified and fixed the missing WebP
+  MIME mapping and unescaped dynamic values in the HTML exception and PHP error
+  views.
 
 Possible follow-up if requested: evaluate runtime integration for SQL Server,
 legacy `ibase`, Oracle, DB2, CUBRID, legacy `memcache`, APC, and WinCache where
-practical, audit the `application/` skeleton in depth, or raise PHPStan beyond
-level 1.
+practical or raise PHPStan beyond level 1.

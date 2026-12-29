@@ -87,6 +87,49 @@ class Exceptions_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_show_exception_escapes_html_in_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+
+		ob_start();
+		$exceptions->show_exception(new Exception('<script>alert("boom")</script> & more'));
+		$output = ob_get_clean();
+
+		$this->assertStringContains(
+			'<p>Message: &lt;script&gt;alert(&quot;boom&quot;)&lt;/script&gt; &amp; more</p>',
+			$output
+		);
+		$this->assertFalse(strpos($output, '<script>') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_show_php_error_escapes_html_in_html_output()
+	{
+		$exceptions = new CI_Exceptions();
+
+		ob_start();
+		$exceptions->show_php_error(
+			E_USER_WARNING,
+			'<script>alert("bad")</script> & more',
+			'/var/www/bad<b>.php',
+			77
+		);
+		$output = ob_get_clean();
+
+		$this->assertStringContains(
+			'<p>Message:  &lt;script&gt;alert(&quot;bad&quot;)&lt;/script&gt; &amp; more</p>',
+			$output
+		);
+		$this->assertStringContains(
+			'<p>Filename: www/bad&lt;b&gt;.php</p>',
+			$output
+		);
+		$this->assertFalse(strpos($output, '<script>') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_show_php_error_html_output()
 	{
 		$exceptions = new CI_Exceptions();

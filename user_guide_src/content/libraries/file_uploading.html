@@ -232,7 +232,9 @@ directory must be writable and the path can be absolute or relative.</td>
 <td>The mime types corresponding to the types of files you allow to be
 uploaded. Usually the file extension can be used as the mime type.
 Can be either an array or a pipe-separated string. <code class="docutils literal"><span class="pre">NULL</span></code>
-or non-array values are cast to strings before splitting.</td>
+or non-array values are cast to strings before splitting. The default
+<em>application/config/mimes.php</em> includes a <code>webp</code> MIME mapping for WebP
+image uploads.</td>
 </tr>
 <tr class="row-even"><td><strong>file_name</strong></td>
 <td>None</td>
@@ -530,7 +532,8 @@ data related to the file you uploaded. Here is the array prototype:</p>
 <td>Image height</td>
 </tr>
 <tr class="row-even"><td>image_type</td>
-<td>Image type (usually the file name extension without the period)</td>
+<td>Image type (usually the file name extension without the period). WebP images
+report <code>webp</code> on runtimes whose <code>getimagesize()</code> supports them.</td>
 </tr>
 <tr class="row-odd"><td>image_size_str</td>
 <td>A string containing the width and height (useful to put into an image tag)</td>

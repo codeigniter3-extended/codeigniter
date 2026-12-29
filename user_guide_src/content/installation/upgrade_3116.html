@@ -24,8 +24,12 @@ replacing the index.php file with a static one.</p>
 <p class="last">If you have any custom developed files in these directories,
 please make copies of them first.</p>
 </div>
-<p>No configuration files require updates in this release.
-The changes affect only files inside <em>system/</em>.</p>
+<p>No configuration files require mandatory updates in this release, but the shipped
+<em>application/config/mimes.php</em> and the HTML error templates
+<em>application/views/errors/html/error_exception.php</em> and
+<em>error_php.php</em> were updated. If you have not customized those files, copy the
+updated versions from the release package. If you have customized them, merge the
+<code>webp</code> MIME mapping and the HTML escaping changes into your copies.</p>
 </div>
 <div class="section" id="php-8-2-support">
 <h2>PHP 8.2 support<a class="headerlink" href="#php-8-2-support" title="Permalink to this headline">¶</a></h2>
@@ -285,6 +289,14 @@ an extra closing parenthesis.</li>
 entries have been added, instead of writing an empty invalid archive and returning
 <code class="docutils literal"><span class="pre">TRUE</span></code>. Add at least one file or directory before
 archiving.</li>
+<li>The default <em>application/config/mimes.php</em> now maps <code>webp</code> to
+<code>image/webp</code> and <code>image/x-webp</code>, so uploads allowing <code>webp</code>
+pass extension and MIME validation. On runtimes whose <code>getimagesize()</code> recognizes
+WebP, upload image properties now report <code>image_type</code> as <code>webp</code> instead
+of <code>unknown</code>. The bundled HTML exception and PHP error templates now
+escape dynamic messages, file paths, line numbers, and backtrace values using the configured
+charset, matching the other HTML error pages. Custom templates under
+<em>application/views/errors/</em> are unaffected unless updated separately.</li>
 </ul>
 </div>
 </div>

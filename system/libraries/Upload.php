@@ -816,6 +816,10 @@ class CI_Upload {
 			if (FALSE !== ($D = @getimagesize($path)))
 			{
 				$types = array(1 => 'gif', 2 => 'jpeg', 3 => 'png');
+				if (defined('IMAGETYPE_WEBP'))
+				{
+					$types[IMAGETYPE_WEBP] = 'webp';
+				}
 
 				$this->image_width	= $D[0];
 				$this->image_height	= $D[1];

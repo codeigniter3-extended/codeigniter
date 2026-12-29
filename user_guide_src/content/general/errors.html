@@ -64,6 +64,9 @@ the error template appropriate to your execution:</p>
 <p>or:</p>
 <blockquote>
 <div>application/views/errors/cli/error_general.php</div></blockquote>
+<p>The bundled HTML error templates escape dynamic headings, messages, file paths, and
+backtrace values with <code class="docutils literal"><span class="pre">htmlspecialchars()</span></code>
+using the configured charset. Custom templates are responsible for their own escaping.</p>
 <p>The optional parameter <code class="docutils literal"><span class="pre">$status_code</span></code> determines what HTTP status
 code should be sent with the error. If <code class="docutils literal"><span class="pre">$status_code</span></code> is less
 than 100, the HTTP status code will be set to 500, and the exit
