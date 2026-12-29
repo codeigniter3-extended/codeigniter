@@ -215,6 +215,8 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 	 */
 	public function parseRequest($data = '')
 	{
+		$plist = '';
+
 		//-------------------------------------
 		//  Get Data
 		//-------------------------------------
@@ -267,6 +269,7 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 		}
 		elseif ($parser_object->xh[$pname]['isf'])
 		{
+			xml_parser_free($parser);
 			return new XML_RPC_Response(0, $this->xmlrpcerr['invalid_return'], $this->xmlrpcstr['invalid_return']);
 		}
 		else
@@ -274,7 +277,6 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 			xml_parser_free($parser);
 
 			$m = new XML_RPC_Message($parser_object->xh[$pname]['method']);
-			$plist = '';
 
 			for ($i = 0, $c = count($parser_object->xh[$pname]['params']); $i < $c; $i++)
 			{
@@ -319,7 +321,7 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 		$methName = $m->method_name;
 
 		// Check to see if it is a system call
-		$system_call = (strpos($methName, 'system') === 0);
+		$system_call = (strpos($methName, 'system.') === 0);
 
 		if ($this->xss_clean === FALSE)
 		{
@@ -382,7 +384,7 @@ class CI_Xmlrpcs extends CI_Xmlrpc {
 							return new XML_RPC_Response(0,
 								$this->xmlrpcerr['incorrect_params'],
 								$this->xmlrpcstr['incorrect_params'] .
-								': Wanted '.$wanted.', got '.$pt.' at param '.$pno.')');
+								': Wanted '.$wanted.', got '.$pt.' at param '.$pno);
 						}
 					}
 				}

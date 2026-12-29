@@ -208,6 +208,9 @@ an error message.</p>
 </div>
 <p>Where item represents one of these four pieces of info: url, title,
 excerpt, or blog_name</p>
+<p>Non-URL fields are converted from the posted charset to the configured
+Trackback charset using mbstring when available, or iconv when mbstring is
+unavailable.</p>
 <p>If the Trackback data is successfully received, you will issue a success
 message using:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">trackback</span><span class="o">-&gt;</span><span class="na">send_success</span><span class="p">();</span>

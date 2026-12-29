@@ -1063,9 +1063,3 @@ parameters:
 			identifier: return.missing
 			count: 1
 			path: ../../system/libraries/Xmlrpc.php
-
-		-
-			message: '#^Variable \$plist might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Xmlrpcs.php

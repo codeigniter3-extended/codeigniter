@@ -244,6 +244,53 @@ class Trackback_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_receive_uses_iconv_when_mbstring_is_disabled()
+	{
+		if ( ! extension_loaded('iconv'))
+		{
+			$this->markTestSkipped('The iconv extension is not available.');
+		}
+
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', {$project_base}.'system/');
+function log_message(\$level, \$message) { return TRUE; }
+define('MB_ENABLED', FALSE);
+define('ICONV_ENABLED', TRUE);
+require BASEPATH.'libraries/Trackback.php';
+\$_POST = array(
+	'url' => 'http://example.com/post',
+	'title' => 'Caf'.chr(233),
+	'blog_name' => 'Blog',
+	'excerpt' => 'Excerpt',
+	'charset' => 'ISO-8859-1'
+);
+\$trackback = new CI_Trackback();
+\$result = \$trackback->receive();
+echo json_encode(array(
+	'result' => \$result,
+	'title' => bin2hex(\$trackback->data['title'])
+));
+PHP;
+
+		$response = $this->run_php_cli($script);
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+		$this->assertTrue($data['result']);
+		// iconv's //IGNORE behavior varies between implementations (it may return FALSE).
+		$this->assertTrue(in_array($data['title'], array('', '436166c3a9'), TRUE), $data['title']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_extract_urls()
 	{
 		$this->assertSame(

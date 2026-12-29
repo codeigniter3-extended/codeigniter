@@ -376,6 +376,16 @@ class Image_lib_test extends CI_TestCase {
 		)));
 		$this->assertSame(90, $img->quality);
 
+		foreach (array(0, '0', '00') as $quality)
+		{
+			$img = new CI_Image_lib();
+			$this->assertTrue($img->initialize(array(
+				'source_image' => $this->gif,
+				'quality' => $quality
+			)));
+			$this->assertSame(90, $img->quality);
+		}
+
 		$img = new CI_Image_lib();
 		$errors = array();
 		set_error_handler(function ($severity, $message) use (&$errors)

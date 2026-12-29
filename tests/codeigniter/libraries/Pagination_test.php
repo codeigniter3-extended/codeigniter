@@ -224,6 +224,19 @@ class Pagination_test extends CI_TestCase {
 		$links = $without_rel->create_links();
 		$this->assertStringContains('data-x="y"', $links);
 		$this->assertFalse(strpos($links, ' rel=') !== FALSE);
+
+		$legacy = $this->_new_pagination(array(
+			'base_url' => 'http://example.com/index.php/controller/method',
+			'total_rows' => 30,
+			'per_page' => 10,
+			'uri_segment' => 3,
+			'attributes' => array('data-test' => 'yes'),
+			'anchor_class' => 'pagination-link'
+		));
+		$links = $legacy->create_links();
+		$this->assertStringContains('class="pagination-link"', $links);
+		$this->assertStringContains('data-test="yes"', $links);
+		$this->assertStringContains('rel="next"', $links);
 	}
 
 	// --------------------------------------------------------------------

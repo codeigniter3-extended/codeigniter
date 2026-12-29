@@ -444,14 +444,14 @@ class CI_Zip {
 	{
 		$filepath = (string) $filepath;
 
-		if ($filepath === '' OR ! ($fp = @fopen($filepath, 'w+b')))
+		if ($filepath === '' OR FALSE === ($data = $this->get_zip()) OR ! ($fp = @fopen($filepath, 'w+b')))
 		{
 			return FALSE;
 		}
 
 		flock($fp, LOCK_EX);
 
-		for ($result = $written = 0, $data = $this->get_zip(), $length = self::strlen($data); $written < $length; $written += $result)
+		for ($result = $written = 0, $length = self::strlen($data); $written < $length; $written += $result)
 		{
 			if (($result = fwrite($fp, self::substr($data, $written))) === FALSE OR $result === 0)
 			{

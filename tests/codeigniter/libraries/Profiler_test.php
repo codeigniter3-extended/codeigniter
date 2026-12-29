@@ -358,6 +358,7 @@ class Profiler_test extends CI_TestCase {
 	{
 		$_SERVER['HTTP_USER_AGENT'] = 'Agent <1>';
 		$_SERVER['HTTP_ACCEPT'] = 'text/html';
+		$_SERVER['HTTP_HOST'] = 'example.test';
 
 		$profiler = new Profiler_test_Profiler();
 		$output = $profiler->compile('http_headers');
@@ -366,6 +367,9 @@ class Profiler_test extends CI_TestCase {
 		$this->assertStringContains('HTTP_USER_AGENT', $output);
 		$this->assertStringContains('Agent &lt;1&gt;', $output);
 		$this->assertStringContains('text/html', $output);
+		$this->assertStringContains('>HTTP_HOST&nbsp;&nbsp;', $output);
+		$this->assertStringContains('>example.test</td>', $output);
+		$this->assertFalse(strpos($output, '> HTTP_HOST') !== FALSE);
 	}
 
 	// --------------------------------------------------------------------

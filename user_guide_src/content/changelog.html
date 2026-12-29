@@ -452,6 +452,36 @@ and empty IDs are rejected with the no-connection error.</li>
 numeric string angles <code class="docutils literal"><span class="pre">'90'</span></code> and
 <code class="docutils literal"><span class="pre">'270'</span></code> because it compared them strictly to integers.
 Numeric string angles now swap dimensions like their integer equivalents.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/trackback.html"><span class="doc">Trackback Class</span></a>
+<code class="docutils literal"><span class="pre">receive()</span></code> nested its <code class="docutils literal"><span class="pre">ICONV_ENABLED</span></code>
+fallback inside an <code class="docutils literal"><span class="pre">MB_ENABLED</span></code> condition, so character-set
+conversion never ran when mbstring was unavailable. Incoming non-URL fields now fall back
+to iconv when available.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="general/profiling.html"><span class="doc">Profiler Library</span></a>
+listed the <code class="docutils literal"><span class="pre">HTTP_HOST</span></code> request header with a leading
+space, so the standard server value was never displayed. The header is now shown correctly.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/pagination.html"><span class="doc">Pagination Library</span></a>
+assigned the deprecated <code class="docutils literal"><span class="pre">anchor_class</span></code> option to an unused
+local variable, leaving the documented legacy setting nonfunctional. It is now merged into
+the anchor attributes and parsed with the regular <code class="docutils literal"><span class="pre">attributes</span></code> options.</li>
+<li>Fixed a bug (CIE) - the
+<a class="reference internal" href="libraries/xmlrpc.html"><span class="doc">XML-RPC Server Class</span></a>
+left <code class="docutils literal"><span class="pre">$plist</span></code> undefined when debugging invalid requests and
+did not free the XML parser for invalid request structures. It also treated any method name
+beginning with <code class="docutils literal"><span class="pre">system</span></code> as a system method and appended an
+extra parenthesis to incorrect-parameter fault strings. Debug handling, parser cleanup,
+system-method detection (now the <code class="docutils literal"><span class="pre">system.</span></code> prefix), and
+the fault string are corrected.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+<code class="docutils literal"><span class="pre">archive()</span></code> ignored the <code class="docutils literal"><span class="pre">FALSE</span></code>
+return from <code class="docutils literal"><span class="pre">get_zip()</span></code> when no entries were added, created an
+empty invalid archive file, and reported success. It now returns <code class="docutils literal"><span class="pre">FALSE</span></code>
+without creating the file when there is no archive data.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+quality validation compared the normalized string value strictly to integer zero, so
+<code class="docutils literal"><span class="pre">0</span></code>, <code class="docutils literal"><span class="pre">'0'</span></code>, and
+<code class="docutils literal"><span class="pre">'00'</span></code> were accepted instead of falling back to the default
+quality.</li>
 </ul>
 </div>
 </div>

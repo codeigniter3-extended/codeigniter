@@ -381,9 +381,11 @@ class CI_Pagination {
 	 */
 	public function initialize(array $params = array())
 	{
+		$attributes = NULL;
+
 		if (isset($params['attributes']) && is_array($params['attributes']))
 		{
-			$this->_parse_attributes($params['attributes']);
+			$attributes = $params['attributes'];
 			unset($params['attributes']);
 		}
 
@@ -391,9 +393,15 @@ class CI_Pagination {
 		// Should be removed in CI 3.1+
 		if (isset($params['anchor_class']))
 		{
-			empty($params['anchor_class']) OR $attributes['class'] = $params['anchor_class'];
+			if ( ! empty($params['anchor_class']))
+			{
+				isset($attributes) OR $attributes = array();
+				$attributes['class'] = $params['anchor_class'];
+			}
 			unset($params['anchor_class']);
 		}
+
+		isset($attributes) && $this->_parse_attributes($attributes);
 
 		foreach ($params as $key => $val)
 		{

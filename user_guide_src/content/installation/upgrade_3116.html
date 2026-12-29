@@ -255,7 +255,36 @@ no-connection error when debugging is enabled, instead of passing a
 <li>In the <a class="reference internal" href="../libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
 <code class="docutils literal"><span class="pre">rotate()</span></code> now swaps the output width and height for string
 <code class="docutils literal"><span class="pre">'90'</span></code> and <code class="docutils literal"><span class="pre">'270'</span></code>
-rotation angles, matching the documented examples and integer values.</li>
+rotation angles, matching the documented examples and integer values. Zero or non-numeric
+<code class="docutils literal"><span class="pre">quality</span></code> values, including
+<code class="docutils literal"><span class="pre">'0'</span></code>, now fall back to the default quality of
+<code class="docutils literal"><span class="pre">90</span></code>.</li>
+<li>The <a class="reference internal" href="../libraries/trackback.html"><span class="doc">Trackback Class</span></a>
+<code class="docutils literal"><span class="pre">receive()</span></code> method now uses its iconv fallback when
+mbstring is unavailable. Applications without mbstring will now have incoming non-URL
+Trackback fields converted from their declared charset to the configured charset.</li>
+<li>The <a class="reference internal" href="../general/profiling.html"><span class="doc">Profiler Library</span></a>
+HTTP headers section now includes <code class="docutils literal"><span class="pre">HTTP_HOST</span></code> when available.
+Previously it was requested with a leading space and therefore omitted.</li>
+<li>The <a class="reference internal" href="../libraries/pagination.html"><span class="doc">Pagination Library</span></a>
+again honors the deprecated <code class="docutils literal"><span class="pre">anchor_class</span></code> option by
+merging its value into the anchor <code class="docutils literal"><span class="pre">class</span></code> attribute. Use
+<code class="docutils literal"><span class="pre">attributes</span></code> instead; if both are supplied,
+<code class="docutils literal"><span class="pre">anchor_class</span></code> sets the
+<code class="docutils literal"><span class="pre">class</span></code> value.</li>
+<li>The <a class="reference internal" href="../libraries/xmlrpc.html"><span class="doc">XML-RPC Server Class</span></a>
+now treats only methods with the <code class="docutils literal"><span class="pre">system.</span></code> prefix as system
+methods, so registered methods whose names merely begin with <code class="docutils literal"><span class="pre">system</span></code>
+are dispatched normally. Request parsing with debugging enabled no longer leaves
+<code class="docutils literal"><span class="pre">$plist</span></code> undefined on invalid input, and the parser is
+freed for invalid request structures. Incorrect-parameter fault strings no longer end with
+an extra closing parenthesis.</li>
+<li>The <a class="reference internal" href="../libraries/zip.html"><span class="doc">Zip Encoding Class</span></a>
+<code class="docutils literal"><span class="pre">archive()</span></code> method now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> and does not create a file when no
+entries have been added, instead of writing an empty invalid archive and returning
+<code class="docutils literal"><span class="pre">TRUE</span></code>. Add at least one file or directory before
+archiving.</li>
 </ul>
 </div>
 </div>

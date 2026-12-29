@@ -204,7 +204,7 @@ class CI_Trackback {
 			$_POST[$val] = (string) $_POST[$val];
 			$this->data['charset'] = isset($_POST['charset']) ? strtoupper(trim((string) $_POST['charset'])) : 'auto';
 
-			if ($val !== 'url' && MB_ENABLED === TRUE)
+			if ($val !== 'url')
 			{
 				if (MB_ENABLED === TRUE)
 				{

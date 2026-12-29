@@ -169,6 +169,15 @@ class Zip_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_archive_without_entries_fails_without_creating_file()
+	{
+		$target = $this->_dir.DIRECTORY_SEPARATOR.'empty.zip';
+		$this->assertFalse($this->zip->archive($target));
+		$this->assertFalse(file_exists($target));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_clear_data()
 	{
 		$this->zip->add_dir('folder');

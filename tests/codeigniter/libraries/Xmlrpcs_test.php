@@ -265,6 +265,7 @@ class Xmlrpcs_test extends CI_TestCase {
 		$server->add_to_map('demo.badcallback', 'xmlrpcs_test_missing_function', array(), 'Bad callback');
 		$server->add_to_map('system.missing', 'this.notAFunction', array(), 'Missing system');
 		$server->add_to_map('demo.instance', 'Xmlrpcs_test_handler.instanceMethod', array(), 'Instance');
+		$server->add_to_map('systematic.echo', 'Xmlrpcs_test_handler.echoParam', array(), 'Echo with a non-system prefix');
 
 		$message = new XML_RPC_Message('demo.echo', array(new XML_RPC_Values('hello', 'string')));
 		$response = $this->_execute($server, $message);
@@ -293,7 +294,7 @@ class Xmlrpcs_test extends CI_TestCase {
 		$response = $this->_execute($server, $message);
 		$this->assertEquals(3, $response->faultCode());
 		$this->assertSame(
-			'Incorrect parameters were passed to method: Wanted alpha, got ALPHA at param 1)',
+			'Incorrect parameters were passed to method: Wanted alpha, got ALPHA at param 1',
 			$response->faultString()
 		);
 
@@ -318,6 +319,11 @@ class Xmlrpcs_test extends CI_TestCase {
 		$message = new XML_RPC_Message('system.missing');
 		$response = $this->_execute($server, $message);
 		$this->assertEquals(1, $response->faultCode());
+
+		$message = new XML_RPC_Message('systematic.echo', array(new XML_RPC_Values('prefixed', 'string')));
+		$response = $this->_execute($server, $message);
+		$this->assertSame(0, $response->faultCode());
+		$this->assertSame('prefixed', $response->value()->scalarval());
 
 		$message = new XML_RPC_Message('missing.method');
 		$response = $this->_execute($server, $message);
@@ -494,6 +500,31 @@ class Xmlrpcs_test extends CI_TestCase {
 		$this->assertStringContains('---PLIST END---', $debug_output);
 		$this->assertStringContains('DEBUG INFO', $server->debug_msg);
 		$this->assertStringContains('END DEBUG', $server->debug_msg);
+
+		$server->debug_msg = '';
+		ob_start();
+		$response = $this->ci_call_without_php_errors(function () use ($server)
+		{
+			return $server->parseRequest('<methodCall><methodName>broken</methodName>');
+		});
+		$debug_output = ob_get_clean();
+
+		$this->assertTrue($response->faultCode() >= 100);
+		$this->assertSame('', $debug_output);
+		$this->assertStringContains('DEBUG INFO', $server->debug_msg);
+		$this->assertStringContains('END DEBUG', $server->debug_msg);
+
+		$server->debug_msg = '';
+		ob_start();
+		$response = $this->ci_call_without_php_errors(function () use ($server)
+		{
+			return $server->parseRequest('<methodCall><name>x</name></methodCall>');
+		});
+		$debug_output = ob_get_clean();
+
+		$this->assertEquals(2, $response->faultCode());
+		$this->assertSame('', $debug_output);
+		$this->assertSame('', $server->debug_msg);
 	}
 
 	// --------------------------------------------------------------------
