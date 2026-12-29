@@ -75,49 +75,22 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 	 */
 	protected $_null		= '';
 
-	// --------------------------------------------------------------------
+	/**
+	 * CREATE DATABASE statement
+	 *
+	 * PDO Firebird requires an existing database to connect to and cannot
+	 * execute CREATE DATABASE or DROP DATABASE.
+	 *
+	 * @var	bool
+	 */
+	protected $_create_database	= FALSE;
 
 	/**
-	 * Create database
+	 * DROP DATABASE statement
 	 *
-	 * @param	string	$db_name
-	 * @return	string
+	 * @var	bool
 	 */
-	public function create_database($db_name)
-	{
-		// Firebird databases are flat files, so a path is required
-
-		// Hostname is needed for remote access
-		empty($this->db->hostname) OR $db_name = $this->hostname.':'.$db_name;
-
-		return parent::create_database('"'.$db_name.'"');
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Drop database
-	 *
-	 * @param	string	$db_name	(ignored)
-	 * @return	bool
-	 */
-	public function drop_database($db_name)
-	{
-		if ( ! ibase_drop_db($this->conn_id))
-		{
-			return ($this->db->db_debug) ? $this->db->display_error('db_unable_to_drop') : FALSE;
-		}
-		elseif ( ! empty($this->db->data_cache['db_names']))
-		{
-			$key = array_search(strtolower((string) $this->db->database), array_map('strtolower', array_map('strval', $this->db->data_cache['db_names'])), TRUE);
-			if ($key !== FALSE)
-			{
-				unset($this->db->data_cache['db_names'][$key]);
-			}
-		}
-
-		return TRUE;
-	}
+	protected $_drop_database	= FALSE;
 
 	// --------------------------------------------------------------------
 

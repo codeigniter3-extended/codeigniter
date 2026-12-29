@@ -148,11 +148,11 @@ class CI_DB_pdo_odbc_driver extends CI_DB_pdo_driver {
 
 			if (isset($this->PORT))
 			{
-				$this->dsn .= 'PORT='.$this->port.';';
+				$this->dsn .= 'PORT='.$this->PORT.';';
 			}
 			elseif ( ! empty($this->port))
 			{
-				$this->dsn .= ';PORT='.$this->port.';';
+				$this->dsn .= 'PORT='.$this->port.';';
 			}
 
 			$this->dsn .= 'PROTOCOL='.(isset($this->PROTOCOL) ? $this->PROTOCOL.';' : 'TCPIP;');
@@ -170,6 +170,7 @@ class CI_DB_pdo_odbc_driver extends CI_DB_pdo_driver {
 	protected function _escape_str($str)
 	{
 		$this->display_error('db_unsupported_feature');
+		return '';
 	}
 
 	// --------------------------------------------------------------------

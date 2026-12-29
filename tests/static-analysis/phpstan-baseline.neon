@@ -283,18 +283,6 @@ parameters:
 			path: ../../system/database/DB_utility.php
 
 		-
-			message: '#^Access to an undefined property CI_DB_ibase_forge\:\:\$conn_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../../system/database/drivers/ibase/ibase_forge.php
-
-		-
-			message: '#^Access to an undefined property CI_DB_ibase_forge\:\:\$hostname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../../system/database/drivers/ibase/ibase_forge.php
-
-		-
 			message: '#^Function mssql_close not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -619,40 +607,18 @@ parameters:
 			path: ../../system/database/drivers/mysqli/mysqli_utility.php
 
 		-
-			message: '#^Method CI_DB_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: ../../system/database/drivers/odbc/odbc_driver.php
-
-		-
 			message: '#^Access to an undefined property CI_DB_pdo_result\:\:\$db\.$#'
 			identifier: property.notFound
 			count: 2
 			path: ../../system/database/drivers/pdo/pdo_result.php
 
-		-
-			message: '#^Access to an undefined property CI_DB_pdo_firebird_forge\:\:\$conn_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../../system/database/drivers/pdo/subdrivers/pdo_firebird_forge.php
 
-		-
-			message: '#^Access to an undefined property CI_DB_pdo_firebird_forge\:\:\$hostname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../../system/database/drivers/pdo/subdrivers/pdo_firebird_forge.php
 
 		-
 			message: '#^Variable \$sql in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 1
 			path: ../../system/database/drivers/pdo/subdrivers/pdo_mysql_driver.php
-
-		-
-			message: '#^Method CI_DB_pdo_odbc_driver\:\:_escape_str\(\) should return string but return statement is missing\.$#'
-			identifier: return.missing
-			count: 1
-			path: ../../system/database/drivers/pdo/subdrivers/pdo_odbc_driver.php
 
 		-
 			message: '#^Variable \$final might not be defined\.$#'

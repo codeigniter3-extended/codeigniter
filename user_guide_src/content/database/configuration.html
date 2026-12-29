@@ -71,6 +71,11 @@ non-string connection settings such as <code class="docutils literal"><span clas
 strings before validating or using them. A <code class="docutils literal"><span class="pre">NULL</span></code> value is
 therefore treated as an empty string, and a PDO connection with an empty DSN fails
 cleanly instead of raising a PHP 8.1+ deprecation or type error.</p>
+<p>The ‘cubrid’ driver accepts DSN ports of one to five digits, honors an explicit
+<code class="docutils literal"><span class="pre">port</span></code> setting, and defaults to port
+<code class="docutils literal"><span class="pre">33000</span></code> when no port is supplied. The ‘pdo/odbc’
+driver’s DSN builder reads the configured <code class="docutils literal"><span class="pre">PORT</span></code> value
+when the DSN is assembled from individual settings.</p>
 <p>You can also specify failovers for the situation when the main connection cannot connect for some reason.
 These failovers can be specified by setting the failover for a connection like this:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$db</span><span class="p">[</span><span class="s1">&#39;default&#39;</span><span class="p">][</span><span class="s1">&#39;failover&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="k">array</span><span class="p">(</span>

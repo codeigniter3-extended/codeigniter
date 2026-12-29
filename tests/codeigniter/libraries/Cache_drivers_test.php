@@ -476,6 +476,190 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_memcache_driver_operations_with_legacy_client()
+	{
+		if (extension_loaded('memcached') || extension_loaded('memcache'))
+		{
+			$this->markTestSkipped('Memcache extension is loaded; cannot stub client classes.');
+		}
+
+		$script = str_replace('__PROJECT_BASE__', var_export(PROJECT_BASE, TRUE), <<<'PHP'
+define('BASEPATH', __PROJECT_BASE__.'system/');
+define('ENVIRONMENT', 'development');
+function log_message($level, $message)
+{
+    return TRUE;
+}
+class Memcache
+{
+    public $store = array();
+    public $servers = array();
+    public $set_calls = array();
+    public $flushed = 0;
+    public $closed = FALSE;
+
+    public function addServer($host, $port = 11211, $persistent = TRUE, $weight = 1)
+    {
+        $this->servers[] = array($host, $port, $persistent, $weight);
+        return TRUE;
+    }
+
+    public function get($key)
+    {
+        return array_key_exists($key, $this->store) ? $this->store[$key] : FALSE;
+    }
+
+    public function set($key, $value, $flag = 0, $ttl = 0)
+    {
+        $this->set_calls[] = array($key, $value, $flag, $ttl);
+        $this->store[$key] = $value;
+        return TRUE;
+    }
+
+    public function delete($key)
+    {
+        if (array_key_exists($key, $this->store))
+        {
+            unset($this->store[$key]);
+            return TRUE;
+        }
+
+        return FALSE;
+    }
+
+    public function increment($key, $offset = 1)
+    {
+        if ( ! isset($this->store[$key]) || ! is_int($this->store[$key]))
+        {
+            return FALSE;
+        }
+
+        $this->store[$key] += $offset;
+        return $this->store[$key];
+    }
+
+    public function decrement($key, $offset = 1)
+    {
+        if ( ! isset($this->store[$key]) || ! is_int($this->store[$key]))
+        {
+            return FALSE;
+        }
+
+        $this->store[$key] -= $offset;
+        return $this->store[$key];
+    }
+
+    public function add($key, $value = 0)
+    {
+        $this->store[$key] = $value;
+        return TRUE;
+    }
+
+    public function flush()
+    {
+        $this->store = array();
+        $this->flushed++;
+        return TRUE;
+    }
+
+    public function getStats()
+    {
+        return array('legacy' => 'stats');
+    }
+
+    public function close()
+    {
+        $this->closed = TRUE;
+    }
+}
+class Cache_test_memcache_config
+{
+    public $config = array('memcached' => array(
+        array('hostname' => 'cache.local', 'port' => 11212)
+    ));
+
+    public function load($file, $use_sections = FALSE, $fail_gracefully = FALSE)
+    {
+        return TRUE;
+    }
+}
+function &get_instance()
+{
+    static $ci;
+    if ( ! is_object($ci))
+    {
+        $ci = new stdClass();
+        $ci->config = new Cache_test_memcache_config();
+    }
+
+    return $ci;
+}
+require BASEPATH.'libraries/Driver.php';
+require BASEPATH.'libraries/Cache/drivers/Cache_memcached.php';
+$driver = new CI_Cache_memcached();
+$reflection = new ReflectionClass('CI_Cache_memcached');
+$property = $reflection->getProperty('_memcached');
+$property->setAccessible(TRUE);
+$client = $property->getValue($driver);
+$results = array();
+$results['servers'] = $client->servers;
+$results['get_missing'] = $driver->get('missing');
+$results['save'] = $driver->save('key', 'value', 90);
+$results['set_calls'] = $client->set_calls;
+$results['get_existing'] = $driver->get('key');
+$results['delete_existing'] = $driver->delete('key');
+$results['delete_missing'] = $driver->delete('key');
+$results['increment_missing'] = $driver->increment('counter', 3);
+$results['increment_existing'] = $driver->increment('counter', 2);
+$results['decrement_missing'] = $driver->decrement('dec_counter', 2);
+$results['decrement_existing'] = $driver->decrement('dec_counter', 1);
+$results['clean'] = $driver->clean();
+$results['flushed'] = $client->flushed;
+$results['cache_info'] = $driver->cache_info();
+$before = time();
+$driver->save('meta', 'meta_value', 120);
+$metadata = $driver->get_metadata('meta');
+$results['metadata_time_ok'] = is_array($metadata)
+    && $metadata['data'] === 'meta_value'
+    && $metadata['mtime'] >= $before
+    && $metadata['expire'] === $metadata['mtime'] + 120;
+$results['metadata_missing'] = $driver->get_metadata('missing');
+$results['is_supported'] = $driver->is_supported();
+unset($driver);
+$results['closed'] = $client->closed;
+echo json_encode($results);
+PHP
+);
+
+		$response = $this->_run_script($script);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output'].$response['stderr']);
+
+		$this->assertSame(array(array('cache.local', 11212, TRUE, 1)), $data['servers']);
+		$this->assertFalse($data['get_missing']);
+		$this->assertTrue($data['save']);
+		$this->assertSame(
+			array(array('key', array('value', $data['set_calls'][0][1][1], 90), 0, 90)),
+			$data['set_calls']
+		);
+		$this->assertSame('value', $data['get_existing']);
+		$this->assertTrue($data['delete_existing']);
+		$this->assertFalse($data['delete_missing']);
+		$this->assertSame(3, $data['increment_missing']);
+		$this->assertSame(5, $data['increment_existing']);
+		$this->assertSame(0, $data['decrement_missing']);
+		$this->assertSame(-1, $data['decrement_existing']);
+		$this->assertTrue($data['clean']);
+		$this->assertSame(1, $data['flushed']);
+		$this->assertSame(array('legacy' => 'stats'), $data['cache_info']);
+		$this->assertTrue($data['metadata_time_ok']);
+		$this->assertFalse($data['metadata_missing']);
+		$this->assertFalse($data['is_supported']);
+		$this->assertTrue($data['closed']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_operations_with_fake_client()
 	{
 		if (extension_loaded('redis'))

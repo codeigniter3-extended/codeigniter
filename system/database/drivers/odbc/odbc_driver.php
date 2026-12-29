@@ -318,6 +318,7 @@ class CI_DB_odbc_driver extends CI_DB_driver {
 	protected function _escape_str($str)
 	{
 		$this->display_error('db_unsupported_feature');
+		return '';
 	}
 
 	// --------------------------------------------------------------------

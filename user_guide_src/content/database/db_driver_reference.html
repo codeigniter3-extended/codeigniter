@@ -534,7 +534,9 @@ NULLs.</p>
 <p>Escapes string values. If a driver’s native escape routine returns
 <code class="docutils literal"><span class="pre">NULL</span></code>, it is normalized to an empty string so that
 <code class="docutils literal"><span class="pre">escape_str()</span></code> and <code class="docutils literal"><span class="pre">escape_like_str()</span></code>
-always return strings and avoid PHP 8.1+ deprecations.</p>
+always return strings and avoid PHP 8.1+ deprecations. The ‘odbc’ and ‘pdo/odbc’
+drivers report <code class="docutils literal"><span class="pre">db_unsupported_feature</span></code> and return
+an empty string from <code class="docutils literal"><span class="pre">escape_str()</span></code>.</p>
 <div class="admonition warning">
 <p class="first admonition-title">Warning</p>
 <p class="last">The returned strings do NOT include quotes

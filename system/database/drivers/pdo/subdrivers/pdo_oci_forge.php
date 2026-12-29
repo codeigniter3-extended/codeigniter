@@ -127,6 +127,8 @@ class CI_DB_pdo_oci_forge extends CI_DB_pdo_forge {
 					$sqls[] = $sql.' RENAME COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
 						.' TO '.$this->db->escape_identifiers($field[$i]['new_name']);
 				}
+
+				$field[$i] = $field[$i]['_literal'];
 			}
 		}
 
@@ -137,7 +139,7 @@ class CI_DB_pdo_oci_forge extends CI_DB_pdo_forge {
 
 		// RENAME COLUMN must be executed after MODIFY
 		array_unshift($sqls, $sql);
-		return $sql;
+		return $sqls;
 	}
 
 	// --------------------------------------------------------------------

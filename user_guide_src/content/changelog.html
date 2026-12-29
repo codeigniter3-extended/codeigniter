@@ -390,6 +390,50 @@ string and regular expression operations.</li>
 entries, triggering a PHP 8 <code class="docutils literal"><span class="pre">TypeError</span></code>. The ‘file’ driver now
 also treats corrupt, non-array, or incomplete cache records as misses and returns
 <code class="docutils literal"><span class="pre">FALSE</span></code> without PHP warnings.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/forge.html"><span class="doc">Database Forge</span></a>
+<code class="docutils literal"><span class="pre">unsigned</span></code> field attribute emitted the original type instead of
+the mapped replacement type when a driver defined a
+<code class="docutils literal"><span class="pre">TYPE =&gt; UTYPE</span></code> unsigned map, such as the ‘ibase’ and ‘sqlsrv’
+forge drivers. Mapped unsigned types now switch to the configured target type.</li>
+<li>Fixed a bug (CIE) - the ‘ibase’ <a class="reference internal" href="database/forge.html"><span class="doc">Forge driver</span></a>
+used undefined properties and connector escaping when creating and dropping databases,
+generated invalid <code class="docutils literal"><span class="pre">CREATE DATABASE</span></code> paths, emitted explicit
+<code class="docutils literal"><span class="pre">NULL</span></code> constraints, misordered column attributes, and generated broken
+<code class="docutils literal"><span class="pre">ALTER TABLE</span></code> SQL for defaults, nullability, type changes, and renames.
+Database creation now uses the configured database hostname and a quoted path,
+<code class="docutils literal"><span class="pre">drop_database()</span></code> uses the active connection, and the forge emits
+Firebird-compatible column and alteration statements.</li>
+<li>Fixed a bug (CIE) - the ‘ibase’ database driver’s prefix-filtered
+<code class="docutils literal"><span class="pre">list_tables()</span></code> query contained an invalid
+<code class="docutils literal"><span class="pre">TRIM(...) AS ... LIKE</span></code> expression and did not exclude
+<code class="docutils literal"><span class="pre">SEC$</span></code> system tables. The query now filters
+<code class="docutils literal"><span class="pre">TRIM("RDB$RELATION_NAME")</span></code> correctly and excludes
+<code class="docutils literal"><span class="pre">RDB$</span></code>, <code class="docutils literal"><span class="pre">MON$</span></code>, and
+<code class="docutils literal"><span class="pre">SEC$</span></code> system tables.</li>
+<li>Fixed a bug (CIE) - the
+<a class="reference internal" href="database/forge.html"><span class="doc">‘pdo_firebird’ Forge driver</span></a>
+exposed broken <code class="docutils literal"><span class="pre">create_database()</span></code> and
+<code class="docutils literal"><span class="pre">drop_database()</span></code> implementations that cannot work through an
+existing PDO Firebird connection. Both methods now report
+<code class="docutils literal"><span class="pre">db_unsupported_feature</span></code> when database debugging is enabled and return
+<code class="docutils literal"><span class="pre">FALSE</span></code> otherwise.</li>
+<li>Fixed a bug (CIE) - the ‘cubrid’ database driver rejected valid DSN ports containing
+zeros, always overwrote an explicitly configured <code class="docutils literal"><span class="pre">port</span></code> with
+<code class="docutils literal"><span class="pre">33000</span></code>, left the default port unset when omitted, and read an
+undefined DSN match when parsing <code class="docutils literal"><span class="pre">autocommit</span></code>. Ports are now parsed
+as one to five digits, explicit ports are preserved, and an omitted port defaults to
+<code class="docutils literal"><span class="pre">33000</span></code>.</li>
+<li>Fixed a bug (CIE) - the ‘odbc’ and ‘pdo/odbc’ drivers’ <code class="docutils literal"><span class="pre">_escape_str()</span></code>
+methods reported the unsupported feature without returning a string, and the
+‘pdo/odbc’ DSN builder used an undefined <code class="docutils literal"><span class="pre">$this-&gt;port</span></code>
+property for uppercase <code class="docutils literal"><span class="pre">PORT</span></code> configuration and added an extra
+semicolon. Unsupported escapes now return an empty string and the DSN uses the configured
+port property consistently.</li>
+<li>Fixed a bug (CIE) - the ‘pdo/oci’ <a class="reference internal" href="database/forge.html"><span class="doc">Forge driver</span></a>
+returned only the table prefix string instead of the generated SQL statement array from
+<code class="docutils literal"><span class="pre">modify_column()</span></code> and left processed field arrays in place where strings
+were expected, causing <code class="docutils literal"><span class="pre">Array</span> <span class="pre">to</span> <span class="pre">string</span> <span class="pre">conversion</span></code>
+warnings and dropped statements.</li>
 </ul>
 </div>
 </div>

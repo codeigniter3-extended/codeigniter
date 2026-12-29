@@ -84,7 +84,7 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 	 *
 	 * @var	string
 	 */
-	protected $_null		= 'NULL';
+	protected $_null		= '';
 
 	// --------------------------------------------------------------------
 
@@ -99,9 +99,19 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 		// Firebird databases are flat files, so a path is required
 
 		// Hostname is needed for remote access
-		empty($this->db->hostname) OR $db_name = $this->hostname.':'.$db_name;
+		empty($this->db->hostname) OR $db_name = $this->db->hostname.':'.$db_name;
 
-		return parent::create_database('"'.$db_name.'"');
+		if ( ! $this->db->query('CREATE DATABASE '.$this->db->escape($db_name)))
+		{
+			return ($this->db->db_debug) ? $this->db->display_error('db_unable_to_create', $db_name) : FALSE;
+		}
+
+		if ( ! empty($this->db->data_cache['db_names']))
+		{
+			$this->db->data_cache['db_names'][] = $db_name;
+		}
+
+		return TRUE;
 	}
 
 	// --------------------------------------------------------------------
@@ -114,7 +124,7 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 	 */
 	public function drop_database($db_name)
 	{
-		if ( ! ibase_drop_db($this->conn_id))
+		if ( ! ibase_drop_db($this->db->conn_id))
 		{
 			return ($this->db->db_debug) ? $this->db->display_error('db_unable_to_drop') : FALSE;
 		}
@@ -158,25 +168,33 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 
 			if (isset($field[$i]['type']))
 			{
-				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identififers($field[$i]['name'])
+				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
 					.' TYPE '.$field[$i]['type'].$field[$i]['length'];
 			}
 
 			if ( ! empty($field[$i]['default']))
 			{
 				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
-					.' SET DEFAULT '.$field[$i]['default'];
+					.' SET'.$field[$i]['default'];
 			}
 
 			if (isset($field[$i]['null']))
 			{
-				$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = '
-					.($field[$i]['null'] === TRUE ? 'NULL' : '1')
-					.' WHERE "RDB$FIELD_NAME" = '.$this->db->escape($field[$i]['name'])
-					.' AND "RDB$RELATION_NAME" = '.$this->db->escape($table);
+				if ($this->_supports_alter_not_null())
+				{
+					$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
+						.(trim($field[$i]['null']) === '' ? ' DROP NOT NULL' : ' SET NOT NULL');
+				}
+				else
+				{
+					$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = '
+						.(trim($field[$i]['null']) === '' ? 'NULL' : '1')
+						.' WHERE "RDB$FIELD_NAME" = '.$this->db->escape($field[$i]['name'])
+						.' AND "RDB$RELATION_NAME" = '.$this->db->escape($table);
+				}
 			}
 
-			if ( ! empty($field[$i]['new_name']))
+			if ( ! empty($field[$i]['new_name']) && $field[$i]['new_name'] !== $field[$i]['name'])
 			{
 				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
 					.' TO '.$this->db->escape_identifiers($field[$i]['new_name']);
@@ -184,6 +202,25 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 		}
 
 		return $sqls;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Whether the server supports ALTER COLUMN SET/DROP NOT NULL
+	 *
+	 * Firebird 3 added SQL syntax for changing column nullability and
+	 * disallows direct updates to the RDB$RELATION_FIELDS system table.
+	 *
+	 * @return	bool
+	 */
+	protected function _supports_alter_not_null()
+	{
+		$version = $this->db->version();
+
+		return is_string($version)
+			&& preg_match('/Firebird\s+(\d+)(?:\.|$)/i', $version, $match)
+			&& (int) $match[1] >= 3;
 	}
 
 	// --------------------------------------------------------------------
@@ -198,9 +235,9 @@ class CI_DB_ibase_forge extends CI_DB_forge {
 	{
 		return $this->db->escape_identifiers($field['name'])
 			.' '.$field['type'].$field['length']
+			.$field['default']
 			.$field['null']
-			.$field['unique']
-			.$field['default'];
+			.$field['unique'];
 	}
 
 	// --------------------------------------------------------------------

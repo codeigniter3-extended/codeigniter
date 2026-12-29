@@ -860,16 +860,16 @@ abstract class CI_DB_forge {
 
 		if (is_array($this->_unsigned))
 		{
-			foreach (array_keys($this->_unsigned) as $key)
+			foreach ($this->_unsigned as $key => $value)
 			{
-				if (is_int($key) && strcasecmp($attributes['TYPE'], $this->_unsigned[$key]) === 0)
+				if (is_int($key) && strcasecmp($attributes['TYPE'], $value) === 0)
 				{
 					$field['unsigned'] = ' UNSIGNED';
 					return;
 				}
 				elseif (is_string($key) && strcasecmp($attributes['TYPE'], $key) === 0)
 				{
-					$field['type'] = $key;
+					$field['type'] = $value;
 					return;
 				}
 			}

@@ -121,13 +121,13 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
 - Only commit when requested. Before committing, run relevant checks and
   `git diff --check`.
 
-## PHP 8.2 Compatibility Audit Status (2026-12-28)
+## PHP 8.2 Compatibility Audit Status (2026-12-29)
 
 Static PHP 8.2 audit of `system/` is complete through local commit `cbb438d`
 (commits `d68fcb2..cbb438d`), plus the follow-up hash compatibility fix,
-stricter PHP 8.2 regression-test coverage, and stream-write failure handling.
-Do not repeat the completed static scans unless new code, dependency changes,
-or failing tests indicate a gap.
+stricter PHP 8.2 regression-test coverage, stream-write failure handling, and
+expanded driver/forge edge-case coverage. Do not repeat the completed static
+scans unless new code, dependency changes, or failing tests indicate a gap.
 
 Completed coverage:
 
@@ -162,6 +162,13 @@ Completed coverage:
   preventing infinite loops and returning failure consistently. Regression
   tests cover failed stream writes for each path, including partial output
   cache cleanup without cache headers and failed session writes.
+- Driver/forge edge-case coverage: `DB_forge::_attr_unsigned()` now handles
+  string `TYPE` keys correctly; CUBRID default port/DSN parsing, iBase
+  metadata/forge quoting and drop behavior, ODBC/PDO ODBC escaping and DSN
+  handling, PDO Oracle alter handling, and PDO Firebird unsupported database
+  operations are covered by unit/stub tests. Cache driver metadata/edge cases,
+  session database driver lifecycle, and application skeleton smoke tests are
+  also covered.
 
 Additional PHP 8.2 coverage:
 
@@ -199,8 +206,8 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1359 tests, 7960 assertions, 0 skipped — OK.
-- PHP 5.3: 1359 tests, 7860 assertions, 5 skipped — OK.
+- PHP 8.2: 1412 tests, 8295 assertions, 0 skipped — OK.
+- PHP 5.3: 1412 tests, 8195 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and
@@ -211,9 +218,10 @@ Known coverage limits (not known bugs):
 - Runtime integration for unavailable extensions/drivers is not exercised:
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
   SQLite/MySQL/PostgreSQL/Firebird, the legacy `memcache` extension, `apc`, and
-  `wincache`. Redis, Memcached, and PDO Firebird are exercised by the dedicated
-  PHP 8.2 `external-drivers` job and `tests/integration/`, not the default unit
-  suite.
+  `wincache`. These drivers/forges have unit/stub coverage where practical, but
+  not live-server coverage. Redis, Memcached, and PDO Firebird are exercised by
+  the dedicated PHP 8.2 `external-drivers` job and `tests/integration/`, not the
+  default unit suite.
 - Firebird runtime integration targets Firebird 3.0.12; the pre-3 forge
   nullability fallback is unit tested but not runtime tested.
 - Skips depend on optional extensions/binaries missing from the test

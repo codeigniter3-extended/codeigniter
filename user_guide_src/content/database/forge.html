@@ -91,7 +91,12 @@ Returns TRUE/FALSE based on success or failure:</p>
 </div>
 <p>Database names and cached database-name entries are normalized to strings before SQL and cache
 operations; a <code class="docutils literal"><span class="pre">NULL</span></code> database name is matched as an empty
-string, including in the ‘sqlite’, ‘sqlite3’, ‘pdo_sqlite’, ‘ibase’, and ‘pdo_firebird’ forge drivers.</p>
+string, including in the ‘sqlite’, ‘sqlite3’, ‘pdo_sqlite’, ‘ibase’, and ‘pdo_firebird’ forge drivers.
+The ‘ibase’ forge driver creates Firebird database files with a quoted path and optional configured
+hostname, while the ‘pdo_firebird’ forge driver reports
+<code class="docutils literal"><span class="pre">create_database()</span></code> and
+<code class="docutils literal"><span class="pre">drop_database()</span></code> as unsupported because PDO Firebird
+cannot create or drop databases through an existing connection.</p>
 </div>
 <div class="section" id="creating-and-dropping-tables">
 <h2><a class="toc-backref" href="#id4">Creating and Dropping Tables</a><a class="headerlink" href="#creating-and-dropping-tables" title="Permalink to this headline">¶</a></h2>
@@ -115,7 +120,9 @@ also require a ‘constraint’ key.</p>
 </div>
 <p>Additionally, the following key/values can be used:</p>
 <ul class="simple">
-<li>unsigned/true : to generate “UNSIGNED” in the field definition.</li>
+<li>unsigned/true : to generate “UNSIGNED” in the field definition. Drivers
+that map an unsigned type to a wider type (such as the ‘ibase’ and ‘sqlsrv’
+forge drivers) substitute the mapped type instead.</li>
 <li>default/value : to generate a default value in the field definition.
 For date/time fields, <code class="docutils literal"><span class="pre">CURRENT_TIMESTAMP</span></code> and similar date/time
 expressions are used as-is instead of being quoted.</li>
@@ -311,12 +318,14 @@ change the name you can add a “name” key into the field defining array.</p>
 <span class="c1">// gives ALTER TABLE table_name CHANGE old_name new_name TEXT</span>
 </pre></div>
 </div>
-<p>On Firebird, changing a column’s <code class="docutils literal"><span class="pre">null</span></code>
-attribute emits <code class="docutils literal"><span class="pre">ALTER COLUMN ... SET NOT NULL</span></code> or
+<p>On Firebird (both the ‘ibase’ and ‘pdo_firebird’ forge drivers), changing a column’s
+<code class="docutils literal"><span class="pre">null</span></code> attribute emits
+<code class="docutils literal"><span class="pre">ALTER COLUMN ... SET NOT NULL</span></code> or
 <code class="docutils literal"><span class="pre">DROP NOT NULL</span></code> on Firebird 3 and newer; older servers
 update <code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly. A
 <code class="docutils literal"><span class="pre">name</span></code> equal to the existing column name is treated as
-no rename.</p>
+no rename, and defaults are placed before <code class="docutils literal"><span class="pre">NOT NULL</span></code>
+in generated column definitions.</p>
 </div>
 </div>
 <div class="section" id="class-reference">

@@ -952,7 +952,7 @@ class DB_forge_test extends CI_TestCase {
 		}
 
 		$array_forge = new DB_forge_test_Forge($db);
-		$array_forge->set_property('_unsigned', array('INT', 'BIGINT' => 'BIGINT'));
+		$array_forge->set_property('_unsigned', array('INT', 'BIGINT' => 'INT64'));
 		$array_forge->add_field(array(
 			'a' => array('type' => 'int', 'unsigned' => TRUE),
 			'b' => array('type' => 'BIGINT', 'unsigned' => TRUE),
@@ -960,7 +960,7 @@ class DB_forge_test extends CI_TestCase {
 		));
 		$array_fields = $array_forge->process_fields(FALSE);
 		$this->assertSame(' UNSIGNED', $array_fields[0]['unsigned']);
-		$this->assertSame('BIGINT', $array_fields[1]['type']);
+		$this->assertSame('INT64', $array_fields[1]['type']);
 		$this->assertSame('', $array_fields[1]['unsigned']);
 		$this->assertSame('', $array_fields[2]['unsigned']);
 
@@ -1079,16 +1079,20 @@ class DB_forge_test extends CI_TestCase {
 			$this->assertFalse($results[$class], $class);
 		}
 
-		if (function_exists('ibase_drop_db'))
-		{
-			$this->markTestSkipped('The Interbase/Firebird extension is loaded, so drop calls cannot be stubbed.');
-		}
-		else
+		if ( ! function_exists('ibase_drop_db'))
 		{
 			function ibase_drop_db($conn_id)
 			{
-				return TRUE;
+				return isset($GLOBALS['ci_test_ibase_drop_db_result'])
+					? $GLOBALS['ci_test_ibase_drop_db_result']
+					: TRUE;
 			}
+		}
+
+		$ibase_drop_db = new ReflectionFunction('ibase_drop_db');
+		if ($ibase_drop_db->isInternal())
+		{
+			$this->markTestSkipped('The Interbase/Firebird extension is loaded, so drop calls cannot be stubbed.');
 		}
 
 		$db = new DB_forge_test_Fake_Db();
@@ -1107,9 +1111,9 @@ class DB_forge_test extends CI_TestCase {
 		});
 
 		$this->assertTrue($results[0]);
-		$this->assertTrue($results[1]);
+		$this->assertFalse($results[1]);
 		$this->assertSame(array(1 => 'Other'), $db->data_cache['db_names']);
-		$this->assertSame(array(1 => 'Other'), $firebird_db->data_cache['db_names']);
+		$this->assertSame(array(0 => NULL, 1 => 'Other'), $firebird_db->data_cache['db_names']);
 	}
 
 	// --------------------------------------------------------------------

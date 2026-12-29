@@ -177,6 +177,106 @@ PHP;
 	// ------------------------------------------------------------------------
 
 	/**
+	 * The default HTTP route must render the welcome page with status 200 and
+	 * without leaking PHP warnings or notices.
+	 */
+	public function test_application_skeleton_http_default_route_renders_welcome()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+chdir({$project_base});
+require {$project_base}.'index.php';
+PHP;
+
+		$response = $this->run_php_cgi($script, array(
+			'REQUEST_URI' => '/',
+			'REQUEST_METHOD' => 'GET',
+			'CI_ENV' => 'development'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('php-cgi is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr'].$response['body']);
+		$this->assertSame(200, $response['status']);
+		$this->assertStringContains('Welcome to CodeIgniter', $response['body']);
+		$this->assertStringContains('application/views/welcome_message.php', $response['body']);
+		$this->assertTrue(
+			strpos($response['body'], 'A PHP Error was encountered') === FALSE,
+			$response['body']
+		);
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
+	 * Every shipped application config file must load cleanly under full error
+	 * reporting and provide the expected defaults used by the skeleton.
+	 */
+	public function test_application_skeleton_config_files_load_without_errors()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+error_reporting(-1);
+define('BASEPATH', {$project_base}.'system/');
+define('APPPATH', {$project_base}.'application/');
+define('ENVIRONMENT', 'development');
+\$files = glob({$project_base}.'application/config/*.php');
+sort(\$files);
+foreach (\$files as \$file)
+{
+    \$load = function () use (\$file) { require \$file; };
+    \$load();
+}
+require {$project_base}.'application/config/config.php';
+\$config_values = \$config;
+require {$project_base}.'application/config/database.php';
+require {$project_base}.'application/config/routes.php';
+require {$project_base}.'application/config/autoload.php';
+require {$project_base}.'application/config/migration.php';
+echo json_encode(array(
+    'count' => count(\$files),
+    'base_url' => \$config_values['base_url'],
+    'index_page' => \$config_values['index_page'],
+    'uri_protocol' => \$config_values['uri_protocol'],
+    'charset' => \$config_values['charset'],
+    'dbdriver' => \$db['default']['dbdriver'],
+    'default_controller' => \$route['default_controller'],
+    'autoload_libraries' => \$autoload['libraries'],
+    'migration_version' => \$config['migration_version']
+));
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array(
+			'error_reporting' => '-1',
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$this->assertSame('', trim($response['stderr']), $response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output']);
+		$this->assertSame(14, $data['count']);
+		$this->assertSame('', $data['base_url']);
+		$this->assertSame('index.php', $data['index_page']);
+		$this->assertSame('REQUEST_URI', $data['uri_protocol']);
+		$this->assertSame('UTF-8', $data['charset']);
+		$this->assertSame('mysqli', $data['dbdriver']);
+		$this->assertSame('welcome', $data['default_controller']);
+		$this->assertSame(array(), $data['autoload_libraries']);
+		$this->assertTrue(is_int($data['migration_version']));
+	}
+
+	// ------------------------------------------------------------------------
+
+	/**
 	 * @return	array
 	 */
 	private function application_php_files()

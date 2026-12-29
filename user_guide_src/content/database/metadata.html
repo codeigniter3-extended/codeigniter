@@ -21,7 +21,9 @@ schema, owner, and username values to strings before building their queries, so 
 (<code class="docutils literal"><span class="pre">= ''</span></code>) without PHP 8.1+ deprecation warnings.
 When listing tables with a prefix constraint, the ‘sqlsrv’ driver also uses its
 configured LIKE escape properties so the generated query includes
-<code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>.</p>
+<code class="docutils literal"><span class="pre">ESCAPE '!'</span></code>. The ‘ibase’ and ‘pdo_firebird’ drivers
+exclude Firebird system tables from <code class="docutils literal"><span class="pre">list_tables()</span></code>,
+including the <code class="docutils literal"><span class="pre">SEC$</span></code> tables introduced in Firebird 3.</p>
 <div class="section" id="list-the-tables-in-your-database">
 <h3>List the Tables in Your Database<a class="headerlink" href="#list-the-tables-in-your-database" title="Permalink to this headline">¶</a></h3>
 <p><strong>$this-&gt;db-&gt;list_tables();</strong></p>

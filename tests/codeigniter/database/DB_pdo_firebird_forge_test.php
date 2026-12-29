@@ -195,6 +195,22 @@ class DB_pdo_firebird_forge_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_create_and_drop_database_are_unsupported()
+	{
+		list($forge, $db) = $this->_forge();
+
+		$this->assertFalse($forge->create_database('sample'));
+		$this->assertFalse($forge->drop_database('sample'));
+		$this->assertSame(array(), $db->queries);
+
+		$db->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $forge->create_database('sample'));
+		$this->assertSame('display_error:db_unsupported_feature', $forge->drop_database('sample'));
+		$this->assertSame(array(), $db->queries);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_modify_column_uses_alter_syntax_on_firebird_4()
 	{
 		list($forge, $db) = $this->_forge();

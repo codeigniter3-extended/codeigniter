@@ -317,7 +317,35 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 			));
 		});
 
+		$this->assertSame(33000, $driver->port);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cubrid_dsn_ports_and_autocommit()
+	{
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => 'CUBRID:localhost:33000:demodb:dba::',
+			'hostname' => '',
+			'database' => '',
+			'username' => '',
+			'password' => '',
+			'db_debug' => FALSE
+		));
 		$this->assertNull($driver->port);
+
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => '',
+			'hostname' => 'localhost',
+			'port' => 33001,
+			'database' => 'demodb',
+			'username' => '',
+			'password' => '',
+			'db_debug' => FALSE
+		));
+		$this->assertSame(33001, $driver->port);
 	}
 
 	// --------------------------------------------------------------------
@@ -346,7 +374,7 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 		});
 
 		$this->assertFalse($result);
-		$this->assertSame(array(NULL, NULL, NULL, NULL, NULL), $GLOBALS['db_null_test_cubrid_args']);
+		$this->assertSame(array(NULL, 33000, NULL, NULL, NULL), $GLOBALS['db_null_test_cubrid_args']);
 	}
 
 	// --------------------------------------------------------------------

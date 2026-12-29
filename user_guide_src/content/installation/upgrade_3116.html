@@ -211,7 +211,34 @@ explicit <code class="docutils literal"><span class="pre">NULL</span></code> con
 <code class="docutils literal"><span class="pre">DROP column</span></code> syntax, and switches column
 nullability with <code class="docutils literal"><span class="pre">ALTER COLUMN ... SET/DROP NOT NULL</span></code>
 on Firebird 3 and newer instead of updating
-<code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly.</li>
+<code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly.
+The ‘pdo_firebird’ Forge now also reports
+<code class="docutils literal"><span class="pre">create_database()</span></code> and
+<code class="docutils literal"><span class="pre">drop_database()</span></code> as unsupported
+(<code class="docutils literal"><span class="pre">db_unsupported_feature</span></code>) instead of attempting SQL
+that PDO Firebird cannot execute through an existing connection.</li>
+<li>The ‘cubrid’ database driver now parses DSN ports of one to five digits, preserves an
+explicitly configured <code class="docutils literal"><span class="pre">port</span></code>, and uses
+<code class="docutils literal"><span class="pre">33000</span></code> when no port is supplied. Previously an omitted port
+remained unset while a supplied port could be overwritten with
+<code class="docutils literal"><span class="pre">33000</span></code>. Review CUBRID configurations that relied on the previous
+behavior.</li>
+<li>The ‘ibase’ <a class="reference internal" href="../database/forge.html"><span class="doc">Forge driver</span></a>
+now builds valid <code class="docutils literal"><span class="pre">CREATE DATABASE</span></code> statements using the
+configured database hostname and a quoted path, uses the active connection when dropping a
+database, and generates corrected
+<code class="docutils literal"><span class="pre">ALTER TABLE</span></code> statements for type, default,
+nullability, and rename changes. The ‘ibase’ database driver’s prefix-filtered table list
+also excludes <code class="docutils literal"><span class="pre">SEC$</span></code> system tables and uses a valid
+<code class="docutils literal"><span class="pre">TRIM()</span></code> filter.</li>
+<li>Database Forge drivers that map a type to a wider unsigned replacement type now use the
+mapped target type rather than leaving the original type name in place. This affects the
+‘ibase’ and ‘sqlsrv’ / ‘pdo_sqlsrv’ forge type conversions. The ‘odbc’ and ‘pdo/odbc’
+<code class="docutils literal"><span class="pre">escape_str()</span></code> methods now return an empty string after reporting
+the unsupported feature, and the ‘pdo/odbc’ DSN builder honors uppercase
+<code class="docutils literal"><span class="pre">PORT</span></code> configuration without emitting an extra semicolon. The
+‘pdo/oci’ forge now returns its full SQL statement list from
+<code class="docutils literal"><span class="pre">modify_column()</span></code>.</li>
 </ul>
 </div>
 </div>

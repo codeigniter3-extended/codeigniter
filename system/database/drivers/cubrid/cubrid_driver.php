@@ -95,9 +95,9 @@ class CI_DB_cubrid_driver extends CI_DB {
 	{
 		parent::__construct($params);
 
-		if (preg_match('/^CUBRID:[^:]+(:[0-9][1-9]{0,4})?:[^:]+:[^:]*:[^:]*:(\?.+)?$/', (string) $this->dsn, $matches))
+		if (preg_match('/^CUBRID:[^:]+(:[0-9]{1,5})?:[^:]+:[^:]*:[^:]*:(\?.+)?$/', (string) $this->dsn, $matches))
 		{
-			if (stripos($matches[2], 'autocommit=off') !== FALSE)
+			if (isset($matches[2]) && stripos($matches[2], 'autocommit=off') !== FALSE)
 			{
 				$this->auto_commit = FALSE;
 			}
@@ -105,7 +105,7 @@ class CI_DB_cubrid_driver extends CI_DB {
 		else
 		{
 			// If no port is defined by the user, use the default value
-			empty($this->port) OR $this->port = 33000;
+			empty($this->port) && $this->port = 33000;
 		}
 	}
 
@@ -119,7 +119,7 @@ class CI_DB_cubrid_driver extends CI_DB {
 	 */
 	public function db_connect($persistent = FALSE)
 	{
-		if (preg_match('/^CUBRID:[^:]+(:[0-9][1-9]{0,4})?:[^:]+:([^:]*):([^:]*):(\?.+)?$/', (string) $this->dsn, $matches))
+		if (preg_match('/^CUBRID:[^:]+(:[0-9]{1,5})?:[^:]+:([^:]*):([^:]*):(\?.+)?$/', (string) $this->dsn, $matches))
 		{
 			$func = ($persistent !== TRUE) ? 'cubrid_connect_with_url' : 'cubrid_pconnect_with_url';
 			return ($matches[2] === '' && $matches[3] === '' && $this->username !== '' && $this->password !== '')
