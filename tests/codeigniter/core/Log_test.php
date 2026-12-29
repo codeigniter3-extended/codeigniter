@@ -296,6 +296,45 @@ class Log_test extends CI_TestCase {
 		$this->assertSame(1, Log_test_Zero_Write_Stream::$writes);
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_write_log_returns_false_for_empty_content_without_errors()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_log_empty_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$file = $dir.'log-'.date('Y-m-d').'.php';
+		file_put_contents($file, 'existing');
+
+		$this->ci_set_config(array(
+			'log_path' => $dir,
+			'log_threshold' => 4,
+			'log_date_format' => '',
+			'log_file_extension' => 'php',
+			'log_file_permissions' => 0644
+		));
+		$log = new Log_test_Empty_Format_Log();
+
+		$result = $this->ci_call_without_php_errors(function () use ($log)
+		{
+			return $log->write_log('error', 'Empty formatted message');
+		});
+		$contents = file_get_contents($file);
+
+		@unlink($file);
+		@rmdir($dir);
+
+		$this->assertFalse($result);
+		$this->assertSame('existing', $contents);
+	}
+
+}
+
+class Log_test_Empty_Format_Log extends CI_Log {
+
+	protected function _format_line($level, $date, $message)
+	{
+		return '';
+	}
 }
 
 class Log_test_Zero_Write_Stream {

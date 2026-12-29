@@ -302,7 +302,15 @@ no-connection error when debugging is enabled, instead of passing a
 <li>In the <a class="reference internal" href="../libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>,
 <code class="docutils literal"><span class="pre">rotate()</span></code> now swaps the output width and height for string
 <code class="docutils literal"><span class="pre">'90'</span></code> and <code class="docutils literal"><span class="pre">'270'</span></code>
-rotation angles, matching the documented examples and integer values. Zero or non-numeric
+rotation angles, matching the documented examples and integer values. Rotation angles are
+normalized from integer, float, or string forms (ignoring surrounding whitespace), and values
+outside <code class="docutils literal"><span class="pre">90</span></code>,
+<code class="docutils literal"><span class="pre">180</span></code>,
+<code class="docutils literal"><span class="pre">270</span></code>,
+<code class="docutils literal"><span class="pre">'hor'</span></code>, and
+<code class="docutils literal"><span class="pre">'vrt'</span></code> are rejected; unsupported values
+previously accepted by loose comparison now fail with
+<code class="docutils literal"><span class="pre">imglib_rotation_angle_required</span></code>. Zero or non-numeric
 <code class="docutils literal"><span class="pre">quality</span></code> values, including
 <code class="docutils literal"><span class="pre">'0'</span></code>, now fall back to the default quality of
 <code class="docutils literal"><span class="pre">90</span></code>.</li>

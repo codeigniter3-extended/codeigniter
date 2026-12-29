@@ -445,7 +445,10 @@ and empty IDs are rejected with the no-connection error.</li>
 <code class="docutils literal"><span class="pre">rotate()</span></code> did not swap width and height for the documented
 numeric string angles <code class="docutils literal"><span class="pre">'90'</span></code> and
 <code class="docutils literal"><span class="pre">'270'</span></code> because it compared them strictly to integers.
-Numeric string angles now swap dimensions like their integer equivalents.</li>
+Numeric rotation angles are now normalized from integer, float, or string forms
+(including surrounding whitespace) before validation, so supported numeric angles swap
+dimensions like their integer equivalents, while unsupported or manipulated values are
+rejected instead of being accepted by a loose comparison.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/trackback.html"><span class="doc">Trackback Class</span></a>
 <code class="docutils literal"><span class="pre">receive()</span></code> nested its <code class="docutils literal"><span class="pre">ICONV_ENABLED</span></code>
 fallback inside an <code class="docutils literal"><span class="pre">MB_ENABLED</span></code> condition, so character-set

@@ -905,12 +905,15 @@ PHP;
 	public function test_rotate_swaps_dimensions_for_numeric_string_angles()
 	{
 		$cases = array(
-			array('90', 20, 40),
-			array('270', 20, 40),
-			array(90, 20, 40),
-			array(270, 20, 40),
-			array('180', 40, 20),
-			array(180, 40, 20)
+			array('90', 20, 40, 90),
+			array('270', 20, 40, 270),
+			array(90, 20, 40, 90),
+			array(270, 20, 40, 270),
+			array('180', 40, 20, 180),
+			array(180, 40, 20, 180),
+			array(' 90 ', 20, 40, 90),
+			array('90 ', 20, 40, 90),
+			array(90.0, 20, 40, 90)
 		);
 
 		foreach ($cases as $case)
@@ -921,8 +924,24 @@ PHP;
 			$img->rotation_angle = $case[0];
 
 			$this->assertTrue($img->rotate());
+			$this->assertSame($case[3], $img->rotation_angle);
 			$this->assertSame($case[1], $img->width);
 			$this->assertSame($case[2], $img->height);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_rotate_rejects_invalid_angles()
+	{
+		foreach (array('90;id', '180 && id', '270|id', TRUE, FALSE, 0, '-90', '0x5A', 1e20, '') as $angle)
+		{
+			$img = new Image_lib_test_Rotate_Image();
+			$img->image_library = 'imagemagick';
+			$img->rotation_angle = $angle;
+
+			$this->assertFalse($img->rotate(), var_export($angle, TRUE));
+			$this->assertSame(array('imglib_rotation_angle_required'), $img->error_msg, var_export($angle, TRUE));
 		}
 	}
 

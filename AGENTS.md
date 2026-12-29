@@ -17,6 +17,17 @@ Guidance for coding agents working on CodeIgniter 3 Extended (CIE).
 - Security reports go through GitHub private vulnerability reporting, not public
   issues.
 
+## Reference Repositories
+
+Check these reference forks and related projects when reviewing compatibility
+gaps, including PHP 8.3 support:
+
+- https://github.com/pocketarc/codeigniter
+- https://github.com/NielBuys/CodeIgniter
+- https://github.com/jpdagostin0/betterci3
+- https://github.com/amift/codeigniter
+- https://github.com/webbyphp/webby
+
 ## Compatibility
 
 - Supported PHP range: **5.3.7 through 8.3** (8.3 recommended). Do not claim or
@@ -159,8 +170,8 @@ tests indicate a gap.
   session data on PostgreSQL and PDO PostgreSQL while still asserting decoded
   values from `read()`. This keeps the four database suites valid across the
   supported versions.
-- PHP 8.3 strict unit coverage: SQLite 1421 tests, 8350 assertions, 0 skipped;
-  PDO SQLite 1421 tests, 8349 assertions, 0 skipped.
+- PHP 8.3 strict unit coverage: SQLite 1423 tests, 8393 assertions, 0 skipped;
+  PDO SQLite 1423 tests, 8392 assertions, 0 skipped.
 - PHP 8.3 strict database suites against MySQL 8.0 and PostgreSQL 13: MySQLi
   1421 tests/8355 assertions/0 skipped; PDO MySQL 1421/8350/0 skipped;
   PostgreSQL 1421/8352/0 skipped; PDO PostgreSQL 1421/8349/0 skipped. The
@@ -316,9 +327,9 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.3: 1421 tests, 8350 assertions, 0 skipped — OK.
-- PHP 8.2: 1421 tests, 8378 assertions, 0 skipped — OK.
-- PHP 5.3: 1421 tests, 8274 assertions, 5 skipped — OK.
+- PHP 8.3: 1423 tests, 8393 assertions, 0 skipped — OK.
+- PHP 8.2: 1423 tests, 8421 assertions, 0 skipped — OK.
+- PHP 5.3: 1423 tests, 8317 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.3 SQLite matrix and the PHP 8.2 and 8.3 strict runs
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suites and

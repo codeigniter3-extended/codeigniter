@@ -718,14 +718,22 @@ class CI_Image_lib {
 		// Allowed rotation values
 		$degs = array(90, 180, 270, 'vrt', 'hor');
 
-		if ($this->rotation_angle === '' OR ! in_array($this->rotation_angle, $degs))
+		// Normalize allowed numeric strings and floats to integers so that a
+		// rotation angle can only be one of the supported values.
+		$angle = is_string($this->rotation_angle) ? trim($this->rotation_angle) : $this->rotation_angle;
+		if (is_numeric($angle) && in_array((float) $angle, array(90.0, 180.0, 270.0), TRUE))
+		{
+			$this->rotation_angle = (int) $angle;
+		}
+
+		if ($this->rotation_angle === '' OR ! in_array($this->rotation_angle, $degs, TRUE))
 		{
 			$this->set_error('imglib_rotation_angle_required');
 			return FALSE;
 		}
 
 		// Reassign the width and height
-		if (in_array($this->rotation_angle, array(90, 270)))
+		if (in_array($this->rotation_angle, array(90, 270), TRUE))
 		{
 			$this->width	= $this->orig_height;
 			$this->height	= $this->orig_width;
