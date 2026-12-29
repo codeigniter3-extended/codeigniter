@@ -195,7 +195,7 @@ Additional PHP 8.2 coverage:
   connection reuse against dedicated Firebird 3.0.12. Unit regression tests
   cover the Firebird driver and forge SQL generation without a server.
 - The combined external suite was verified on PHP 8.2 against Redis 7,
-  Memcached 1.6, and Firebird 3.0.12: 15 tests, 347 assertions, 0 skipped.
+  Memcached 1.6, and Firebird 3.0.12: 16 tests, 360 assertions, 0 skipped.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 

@@ -85,6 +85,15 @@ class Database_firebird_external_drivers_test extends CI_TestCase {
 			$this->assertFalse(stripos($listed_table, 'SEC$') === 0);
 		}
 
+		$prefixed = $this->_driver();
+		$prefixed->dbprefix = $this->prefix.'_';
+		$prefixed_tables = $prefixed->list_tables(TRUE);
+		$this->assertContains($table, $prefixed_tables);
+		foreach ($prefixed_tables as $listed_table)
+		{
+			$this->assertSame(0, strpos($listed_table, $this->prefix.'_'));
+		}
+
 		$fields = $db->field_data($table);
 		$this->assertCount(4, $fields);
 		$this->assertSame('id', $fields[0]->name);
@@ -225,6 +234,62 @@ class Database_firebird_external_drivers_test extends CI_TestCase {
 		$this->assertSame('Alpha', $row['name']);
 		$this->assertSame("O'Reilly", $row['details']);
 		$this->assertSame('active', $row['status']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_forge_modify_column_combined_changes()
+	{
+		$db = $this->_driver();
+		$table = $this->_table('combined');
+		$forge = $this->_create_table($db, $table);
+
+		$this->assertTrue($db->insert($table, array(
+			'id' => 1,
+			'name' => 'Alpha',
+			'note' => 'initial',
+			'status' => 'active'
+		)));
+
+		$this->assertTrue(
+			$forge->modify_column($table, array(
+				'note' => array(
+					'name' => 'details',
+					'type' => 'VARCHAR',
+					'constraint' => 120,
+					'default' => 'none',
+					'null' => FALSE
+				)
+			)),
+			'Failed to modify column: '.json_encode($db->error())
+		);
+
+		$this->assertSame(
+			array('id', 'name', 'details', 'status'),
+			$db->list_fields($table)
+		);
+		$this->assertSame(
+			'initial',
+			$db->from($table)->select('details')->where('id', 1)->get()->row()->details
+		);
+
+		$this->assertTrue($db->insert($table, array(
+			'id' => 2,
+			'name' => 'Beta',
+			'status' => 'pending'
+		)));
+		$this->assertSame(
+			'none',
+			$db->from($table)->select('details')->where('id', 2)->get()->row()->details
+		);
+
+		$this->assertFalse($db->insert($table, array(
+			'id' => 3,
+			'name' => 'Gamma',
+			'details' => NULL,
+			'status' => 'active'
+		)));
+		$this->assertSame(2, $db->count_all($table));
 	}
 
 	// --------------------------------------------------------------------
