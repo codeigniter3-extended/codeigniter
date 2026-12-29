@@ -210,6 +210,100 @@ tests indicate a gap.
   to `tests/docker/build-matrix.sh`; rebuilt the Hugo guide and passed local
   link/anchor validation.
 
+### Upstream bcit-ci/CodeIgniter Audit (2026-12-29)
+
+Audited upstream `bcit-ci/CodeIgniter` branches `develop` (HEAD `3658d731e`,
+2024-03-19), `master`, and `3.1-stable`, tag `3.1.13`, plus related PRs and
+issues. Upstream is effectively inactive for PHP 8.3 support; issue `#6340`
+proposes archiving the repository and pointing to forks. Do not assume upstream
+contains fixes that are not merged there.
+
+- No upstream PHP 8.3 compatibility PR has been merged. The main open PR is
+  `#6339` (opened 2026-12-06, commit `0baf3c006`), "Make CodeIgniter 3 run
+  cleanly on PHP 8.2 through 8.6". Its PHP 8.3-relevant pieces are already
+  present in this tree: dynamic property allowances/properties, restored
+  `CI_Model::__construct()`, `E_DEPRECATED`/`E_USER_DEPRECATED`/
+  `E_RECOVERABLE_ERROR` labels, the `highlight_code()` PHP 8.3 normalization,
+  and XML-RPC XMLParser object handling via `_parser_id()` using
+  `spl_object_hash()` (preserves PHP 5.3 syntax compatibility).
+- Local commit `8a7287a` ports the remaining small fixes found during the
+  reference-fork review: initialize `$result = FALSE` before the `Log` write
+  loop, normalize/strictly validate `Image_lib::rotate()` angles, and add
+  no-PHP-tag coverage for `highlight_code()`. The `Log` and `Image_lib` tests
+  cover the regressions.
+- Upstream PRs/issues mapped to this tree:
+  - `#6299`, `#6298`, `#6291` (dynamic properties PHP 8.2/8.3; duplicates
+    `#6312`-`#6315`, `#6328`): covered by `#[\AllowDynamicProperties]` and
+    declared properties on `Controller`, `Loader`, `Model`, `Router`, `URI`,
+    `DB_driver`, `Driver`, `Profiler`, `Migration`, `Image_lib`, and `Table`.
+  - `#6173` (PHP 8.2 support): system changes already present, including
+    `Table` temporary template handling, `Image_lib::$dest_image`, and
+    PostgreSQL forge `_create_table_if`.
+  - `#6264` and `#6187` (XML-RPC PHP 8): covered by `_parser_id()`; upstream's
+    per-message `xh` refactor and `xml_set_object()` removal are not required
+    for PHP 8.3.
+  - `#6227` (`convert_accented_characters()` and `highlight_code()`): covered.
+  - `#6286` (PostgreSQL `ctype_digit()` cast), `#6117` (`URI::ruri_string()`
+    cast), `#6136` (`ReflectionMethod` constructor guard), `#6129`
+    (`remove_invisible_characters()` null guard), `#6217` (`Output` empty
+    guard), `#6193` (`CI_URI::$config`), `#6281`/`#6280` (static variables in
+    inherited database methods): all already implemented or verified.
+  - `#6278` closed (PHP 8.3 support; only reported dynamic property
+    `CI_URI::$config`, already fixed), `#6244` closed (PHP 8.3 deprecations;
+    only `MT_RAND_PHP`, audited safe). `#6275` (`mt_rand()` replacement),
+    `#6243` (SMTP on PHP 8.2), `#6229` (optional parameter before required),
+    and `#6185` (`CI_SessionWrapper` on PHP 8.2) remain open upstream and are
+    not PHP 8.3-specific regressions in this tree.
+- Intentionally not ported from `#6339` because they target PHP 8.4-8.6, not
+  the supported PHP 8.3 ceiling: `E_STRICT` removal/guarding (8.4),
+  `mysqli::ping()` replacement (8.4), `PDO::MYSQL_ATTR_*` to `Pdo\Mysql::ATTR_*`
+  (8.5), `session.sid_length` guard and `SessionIdInterface::create_sid()`
+  (8.4/8.6), implicitly nullable `Encryption` parameters (8.4), skipping
+  `imagedestroy()`/`finfo_close()`/`xml_parser_free()` (8.5), XML-RPC callable
+  arrays replacing `xml_set_object()`/string handlers (8.4), and
+  `Lang::line(NULL)` guard (8.5). PHP 8.3.38 was checked directly: none of these
+  emit warnings there. Revisit only if PHP 8.4+ becomes an explicit target with
+  updated docs/CI.
+
+### Reference Repository Review (2026-12-29)
+
+Reviewed the six reference repositories listed at the top of this file
+(`pocketarc/codeigniter`, `NielBuys/CodeIgniter`, `jpdagostin0/betterci3`,
+`amift/codeigniter`, `webbyphp/webby`, and the `webbyphp/engine` framework
+history) against this 3.1 branch. The table records the review outcome. The
+Category 1 items below are reference-fork improvements, not upstream changes,
+and are deferred for now: this branch is focused on PHP version compatibility
+and following upstream. Do not reintroduce them until the PHP compatibility
+work is complete and the changes are explicitly approved. Form Validation items
+that already existed in this tree are noted separately.
+
+| Item | Repo referensi | Referensi perubahan | Kategori | Status dan alasan |
+| --- | --- | --- | --- | --- |
+| HTML helper URL and attribute escaping in `img()`, `link_tag()`, `meta()` | NielBuys/CodeIgniter | `08276eee3` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Escapes URLs and values with `html_escape(..., FALSE)`, shared helper enhanced for invalid UTF-8 on PHP 5.3. |
+| URL helper escaping and `auto_link()` script-scheme filtering | NielBuys/CodeIgniter | `92b6b71d6`, `3e2fba7a7` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. `anchor()`, `anchor_popup()`, `mailto()`, and `auto_link()` escape URL/attributes/JavaScript values and skip script schemes. |
+| Form helper escaping of attributes, hidden names, labels, and option text | NielBuys/CodeIgniter | `3dc96fe57` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Attribute values, form action, hidden field names, label `for`, and select/optgroup text are escaped. |
+| CSRF hidden field only for same-site form actions | NielBuys/CodeIgniter | `e4670c4b9`, `2c05e3d6a` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. The action must start with `base_url()`; protocol-relative base URLs are handled without treating external URLs containing the base URL as local. |
+| `sanitize_filename()` backslash removal | NielBuys/CodeIgniter | `735f9769b` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Backslashes are removed inside the sanitizing loop instead of relying on post-loop `stripslashes()`. |
+| File cache ID validation | NielBuys/CodeIgniter | `f9787d620` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Rejects NUL bytes and `..` path segments for `save()`, `delete()`, `get_metadata()`, reads, and increments; valid subdirectories remain supported. |
+| Cache path normalization for output and file cache | pocketarc/codeigniter | `5eed7b938`, `25428f656` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Empty or `NULL` paths fall back to `application/cache/`; trailing `/\` separators are normalized consistently for write, read, delete, and save. |
+| Email SMTP CR/LF rejection | NielBuys/CodeIgniter | `e83392d09` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. `from`, `to`, `cc`, and `bcc` addresses containing CR/LF are rejected by `_send_command()` so they cannot inject SMTP commands. |
+| Email and Form Validation long-IDN input guard | NielBuys/CodeIgniter | `5ca88e6d3` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Inputs longer than 4096 bytes fail validation before expensive `idn_to_ascii()` conversion. |
+| Form Validation NULL labels and blank array-notation fields | NielBuys/CodeIgniter, pocketarc/codeigniter | `fa9e105ca`, `18b862671`, `2ebbcffc9` | 1 | Sudah ada di tree dengan tes regresi; diverifikasi tidak perlu perubahan sumber tambahan. |
+| PostgreSQL Forge comment on renamed columns | NielBuys/CodeIgniter, pocketarc/codeigniter | `e312a2a73`, `f553c4d70` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. In both `postgre` and `pdo_pgsql` forges, `COMMENT ON COLUMN` uses `new_name` when a column is renamed. |
+| Image_lib NetPBM command escaping and unique temporary file | NielBuys/CodeIgniter | `20995c5b1` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Uses `tempnam()` in the destination folder, verifies `realpath()`, escapes shell arguments, cleans up failures, and checks `copy()`. |
+| Image_lib WebP transparency and GD/NetPBM support | NielBuys/CodeIgniter | `8cfdd88a8`, `9613532ba`, `1ff6a1a65` | 1 | Ditunda. Bukan perubahan upstream dan belum diambil selama fokus pada kompatibilitas PHP. Adds WebP type 18 handling, alpha preservation, GD create/save/display, NetPBM cases, properties MIME mapping, and availability error language. |
+| Opt-in right-to-left `X-Forwarded-For` parsing | NielBuys/CodeIgniter | `b5eea66c8` | 2 | Ditunda. Adds a trust/proxy configuration decision and needs documentation and proxy-chain tests. |
+| Database bind-marker parsing matches server string escaping | NielBuys/CodeIgniter | `1025c7fcb`, `713867c02` | 2 | Ditunda. Parser behavior is broad across all database drivers; requires full driver and edge-case verification. |
+| `field_data()` adds `is_nullable` metadata | NielBuys/CodeIgniter | `ed531d39a` | 2 | Ditunda. Public metadata shape addition; requires tests across all supported database drivers. |
+| Shared DB driver escape-character handling | pocketarc/codeigniter | `c762fe68b` | 2 | Ditunda. Changes cross-driver escape behavior and must be evaluated against PHP 5.3-8.3 and database matrix. |
+| Query Builder `order_by()` and `join()` NULL handling | NielBuys/CodeIgniter, pocketarc/codeigniter, amift/codeigniter | `cc7731d26`, `179abcb1b`, `b008b9ad5`, `62c846360` | 2 | Ditunda. Compare with existing PHP 8.2 normalizations already in this tree and add driver-specific regression coverage before changing. |
+| Redis session TLS, port, and save-path handling | pocketarc/codeigniter | `929f65182`, `1e2becfbf`, `e6091256a`, `f69a69e55` | 2 | Ditunda. Several related fixes are already present; requires Redis integration comparison and tests before taking further changes. |
+| CAPTCHA integer arguments and timestamp-image cleanup | NielBuys/CodeIgniter, pocketarc/codeigniter | `16e9c5be3`, `a257aee02`, `020416071` | 2 | Ditunda. The existing tree already casts GD/mt_rand arguments; cleanup changes the files removed by CAPTCHA and needs dedicated review. |
+| PHP 8.4-8.6 compatibility batches | pocketarc/codeigniter, NielBuys/CodeIgniter | `96fcced12`, `28467baca`, `b20f6cdda`, `9cad199f2`, `4c54df635` | 3 | Tidak diambil. Outside the explicitly supported PHP 5.3.7-8.3 range; revisit only with updated tests, docs, and CI. |
+| Redis cache scalar/type behavior from newer branches | pocketarc/codeigniter | `0fc1a1247`, `00be03f52`, `67486ece9` | 3 | Tidak diambil. Tied to newer cache semantics and storage compatibility; not a safe 3.1 branch change without a compatibility design. |
+| 3.2-dev architecture and PHP 8-only syntax changes | pocketarc/codeigniter, jpdagostin0/betterci3, amift/codeigniter, webbyphp/webby | `de08df41f`, `e7fafb604`, `bd963de`, `f9f1ed6` and related history | 3 | Tidak diambil. Breaks this branch's 3.1 compatibility and PHP 5.3.7 syntax floor or belongs to a different branch/version. |
+| Restored removed libraries and 3.2 back-compat shims | pocketarc/codeigniter | `f534bc3a0`, `3bb853dc4`, `f04361707` | 3 | Tidak diambil. Targets a different 3.2 removal history; not needed for this 3.1 tree. |
+
 ### PHP 8.2
 
 Static PHP 8.2 audit of `system/` is complete through local commit `cbb438d`
