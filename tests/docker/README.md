@@ -93,8 +93,9 @@ iterator methods (or a patched copy) to avoid PHPUnit 9.6 deprecation warnings.
 The custom images are test-only and do not install Composer or vfsStream
 themselves.
 
-The Redis, Memcached, and Firebird runtime integration tests are not included
-in these images. CI installs the PECL `redis` and `memcached` extensions plus
-the `pdo_firebird` extension support, and starts dedicated Redis, Memcached, and
+The Redis, Memcached, Firebird, and ODBC runtime integration tests are not
+included in these images. CI installs the PECL `redis`, `memcached`, and
+legacy `memcache` extensions plus the `pdo_firebird`, `odbc`, and `pdo_odbc`
+extensions and SQLite ODBC support, and starts dedicated Redis, Memcached, and
 Firebird service containers; see `tests/README.md` for the separate integration
-suite command.
+suite commands and the `memcache-legacy` job.

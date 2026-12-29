@@ -14,29 +14,10 @@ next:
 <p>Release Date: Not Released</p>
 <ul class="simple">
 <li>General Changes<ul>
-<li>Added support for PHP 8.2 to the framework, tests, and CI matrix while
-preserving compatibility with PHP 5.3.7 through 8.1.</li>
-<li>Added support for PHP 8.3 to the framework, tests, Docker test matrix,
-PHPStan target, and CI matrix while preserving compatibility with PHP 5.3.7
-through 8.2. Strict SQLite and PDO SQLite coverage now runs on PHP 8.2 and
-8.3, database driver coverage includes PHP 8.3, and the external driver
-integrations run on PHP 8.2 and 8.3.</li>
-<li>Expanded PHP 8.2 and PHP 5.3 test coverage for the legacy
-<a class="reference internal" href="libraries/encrypt.html"><span class="doc">Encrypt Class</span></a>
-without mcrypt, the modern <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>,
-server-side MySQL and PostgreSQL SQL generation, and MySQL, PostgreSQL, and PDO
-database test configurations.</li>
-<li>Expanded PHP 8.2 test coverage for the hash, password, standard, mbstring,
-and Inflector compatibility fallbacks and for the legacy Encrypt and Encryption
-classes with Mcrypt isolated behind subprocess test shims, eliminating all
-skipped tests on PHP 8.2.</li>
-<li>Expanded CI database coverage to PHP 5.3, 7.4, 8.2, and 8.3 for MySQLi,
-PDO MySQL, PostgreSQL, and PDO PostgreSQL, added CLI and HTTP error-page smoke
-coverage for the application skeleton, and raised PHPStan analysis from level 0
-to level 1 with framework constant stubs and an updated baseline.</li>
-<li>Added runtime integration tests and an <code class="docutils literal"><span class="pre">external-drivers</span></code>
-CI job covering the Redis, Memcached, and PDO Firebird cache, session, and
-database drivers against dedicated services on PHP 8.2 and 8.3.</li>
+<li>Added support for PHP 8.2 to the framework while preserving compatibility
+with PHP 5.3.7 through 8.1.</li>
+<li>Added support for PHP 8.3 to the framework while preserving compatibility
+with PHP 5.3.7 through 8.2.</li>
 </ul>
 </li>
 </ul>

@@ -171,11 +171,6 @@ class Insert_test extends CI_TestCase {
 
 	public function test_replace_inserts_and_overwrites_rows()
 	{
-		if (strpos(DB_DRIVER, 'pgsql') !== FALSE OR strpos(DB_DRIVER, 'postgre') !== FALSE)
-		{
-			$this->markTestSkipped('REPLACE is not supported by PostgreSQL drivers.');
-		}
-
 		$this->db->reset_query();
 
 		$data = array(
@@ -183,6 +178,36 @@ class Insert_test extends CI_TestCase {
 			'name' => 'Replacement',
 			'description' => 'Inserted by replace'
 		);
+
+		if (strpos(DB_DRIVER, 'pgsql') !== FALSE OR strpos(DB_DRIVER, 'postgre') !== FALSE)
+		{
+			$this->assertTrue($this->db->insert('job', array(
+				'id' => 80,
+				'name' => 'Original',
+				'description' => 'Original row'
+			)));
+			$this->db->reset_query();
+
+			set_error_handler(array($this, '_ignore_query_warning'));
+			try
+			{
+				$result = $this->db->replace('job', $data);
+			}
+			catch (Exception $e)
+			{
+				restore_error_handler();
+				throw $e;
+			}
+			restore_error_handler();
+
+			$this->assertFalse($result);
+			$row = $this->db->where('id', 80)->get('job')->row();
+			$this->assertNotNull($row);
+			$this->assertEquals('Original', $row->name);
+			$this->assertEquals('Original row', $row->description);
+			return;
+		}
+
 		$this->assertTrue($this->db->replace('job', $data));
 
 		$first = $this->db->where('id', 80)->get('job')->row();
@@ -198,6 +223,13 @@ class Insert_test extends CI_TestCase {
 		$second = $this->db->where('id', 80)->get('job')->row();
 		$this->assertNotNull($second);
 		$this->assertEquals('Overwritten Replacement', $second->name);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function _ignore_query_warning()
+	{
+		return TRUE;
 	}
 
 }

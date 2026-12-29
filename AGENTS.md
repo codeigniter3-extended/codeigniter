@@ -98,15 +98,23 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
   PHP 5.3–8.3. It ignores docs-only paths to save CI minutes. PHP 8.2 and 8.3
   run with `--fail-on-skipped --fail-on-warning` and also cover PDO SQLite. The
-  database job runs for PHP 5.3, 7.4, 8.2, and 8.3 against MySQL 8.0 (started
-  with native password authentication and `utf8mb4_general_ci` for PHP 5.3
-  compatibility) and PostgreSQL 13, covering MySQLi, PDO MySQL, PostgreSQL, and
-  PDO PostgreSQL. The `external-drivers` job runs on PHP 8.2 and 8.3 with Redis
-  7, Memcached 1.6, and Firebird 3.0.12 service containers plus the `redis`,
-  `memcached`, and `pdo_firebird` extensions, exercising the real cache,
-  session, and PDO Firebird database drivers through `tests/integration/` and
-  `tests/travis/external.phpunit.xml`. PHPStan level 1 runs on PHP 8.3 at
-  `phpVersion: 80300` with a checked-in baseline.
+  database matrix runs every supported PHP version 5.3 through 8.3 against
+  MySQL 8.0 and PostgreSQL 13, plus PHP 8.2 and 8.3 against MySQL 8.4 and
+  PostgreSQL 17, covering MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL.
+  MySQL 8.0 is started with
+  `--default-authentication-plugin=mysql_native_password` and
+  `utf8mb4_general_ci` for PHP 5.3 compatibility; MySQL 8.4 uses its default
+  authentication because the native password option was removed. PHP 8.2 and
+  8.3 database runs are strict (`--fail-on-skipped --fail-on-warning`). The
+  `external-drivers` job runs on PHP 8.2 and 8.3 with Redis 7, Memcached 1.6,
+  and Firebird 3.0.12 service containers plus the `redis`, `memcached`,
+  `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and SQLite ODBC
+  (`unixodbc` + `libsqliteodbc`), exercising the real cache, session, PDO
+  Firebird, ODBC, and PDO ODBC drivers through `tests/integration/` and
+  `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on PHP
+  8.3 with only PECL `memcache` loaded against Memcached 1.6 and filters the
+  cache driver tests to exercise the `Memcache` fallback. PHPStan level 1 runs
+  on PHP 8.3 at `phpVersion: 80300` with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -149,12 +157,36 @@ tests indicate a gap.
   supported versions.
 - PHP 8.3 strict unit coverage: SQLite 1421 tests, 8350 assertions, 0 skipped;
   PDO SQLite 1421 tests, 8349 assertions, 0 skipped.
-- PHP 8.3 database suites against MySQL 8.0 and PostgreSQL 13: MySQLi 1421
-  tests/8355 assertions/0 skipped; PDO MySQL 1421/8350/0 skipped; PostgreSQL
-  1421/8347/1 skipped; PDO PostgreSQL 1421/8344/1 skipped. The PostgreSQL skip
-  is the expected `REPLACE` unsupported-case skip.
+- PHP 8.3 strict database suites against MySQL 8.0 and PostgreSQL 13: MySQLi
+  1421 tests/8355 assertions/0 skipped; PDO MySQL 1421/8350/0 skipped;
+  PostgreSQL 1421/8352/0 skipped; PDO PostgreSQL 1421/8349/0 skipped. The
+  PostgreSQL `REPLACE` unsupported case now asserts that the query fails and
+  leaves the original row unchanged instead of skipping.
+- PHP 8.2/8.3 strict database suites against MySQL 8.4 and PostgreSQL 17:
+  MySQL 8.4 MySQLi 1421 tests/8383 assertions/0 skipped on PHP 8.2 and
+  1421/8355/0 skipped on PHP 8.3; PDO MySQL 1421/8378/0 skipped on PHP 8.2 and
+  1421/8350/0 skipped on PHP 8.3; PostgreSQL 17 PostgreSQL 1421/8380/0 skipped
+  on PHP 8.2 and 1421/8352/0 skipped on PHP 8.3; PDO PostgreSQL 1421/8377/0
+  skipped on PHP 8.2 and 1421/8349/0 skipped on PHP 8.3.
+- The updated `Insert_test` assertions (`insert_test.php`, including the
+  PostgreSQL `REPLACE` failure/unchanged-row path) were verified on every
+  supported PHP version 5.3–8.3 against SQLite, MySQLi, PDO MySQL, PostgreSQL,
+  and PDO PostgreSQL (8 tests per driver: 32 assertions on MySQL, 31 on
+  PostgreSQL, 29 on SQLite).
 - PHP 8.3 external driver integrations against Redis 7, Memcached 1.6, and
-  Firebird 3.0.12: 16 tests, 360 assertions, 0 skipped.
+  Firebird 3.0.12: 16 tests, 360 assertions, 0 skipped. The ODBC and PDO ODBC
+  SQLite ODBC runtime tests add 2 tests/81 assertions; the separate legacy PECL
+  `memcache` fallback run passes 2 tests/51 assertions with only `memcache`
+  loaded.
+- One-time PHP 8.3 `pcov` coverage audit over the full SQLite suite (176 files,
+  not a CI gate): 10,803/14,953 statements covered (72.2%) and 1,127/1,585
+  methods covered (71.1%). By top-level directory: `system/core`
+  1,568/2,326 (67.4%), `system/database` 2,760/4,720 (58.5%), `system/helpers`
+  1,532/1,632 (93.9%), `system/language` 61/287 (21.3%), and
+  `system/libraries` 4,882/5,988 (81.5%). The lowest coverage is concentrated
+  in database driver/forge/result files not loaded by the SQLite suite,
+  language files, and compatibility or boot paths exercised only in isolated
+  subprocesses (whose coverage `pcov` does not attribute to the parent run).
 - PHPStan 2.4.1 level 1 at `phpVersion: 80300` reports no errors.
 - Updated PHP 8.3 references in the user guide (`requirements`,
   `contributing/code`, `styleguide`, `text_helper`), `changelog.html`,
@@ -235,11 +267,15 @@ Additional PHP 8.2 coverage:
   and PHP error views; regression tests live in
   `tests/codeigniter/libraries/Upload_test.php` and
   `tests/codeigniter/core/Exceptions_test.php`.
-- MySQLi, PDO MySQL, PostgreSQL and PDO PostgreSQL suites were verified on
-  PHP 5.3, 7.4, 8.2, and 8.3 against MySQL 8.0 and PostgreSQL 13 (with the
-  expected PostgreSQL skip for `REPLACE` where applicable, plus the existing
-  legacy skips on PHP 5.3 and 7.4). PDO SQLite is included in the strict PHP
-  8.2 and 8.3 CI runs.
+- The CI database matrix covers every supported PHP version 5.3–8.3 against
+  MySQL 8.0 and PostgreSQL 13, and PHP 8.2/8.3 against MySQL 8.4 and
+  PostgreSQL 17, across MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL.
+  Full suites were verified locally on PHP 5.3, 7.4, 8.2, and 8.3; the updated
+  `Insert_test` was verified on every PHP version 5.3–8.3. PHP 8.2 and 8.3 run
+  strictly with zero skipped tests after the PostgreSQL `REPLACE` unsupported
+  case was changed to assert failure with unchanged rows; the existing legacy
+  skips on PHP 5.3 and 7.4 remain. PDO SQLite is included in the strict PHP 8.2
+  and 8.3 CI runs.
 - PHPStan 2.4.1 level 1 runs on `system/` using
   `tests/static-analysis/phpstan.neon`,
   `tests/static-analysis/phpstan-baseline.neon`, and the `CI_DB` plus
@@ -262,9 +298,17 @@ Additional PHP 8.2 coverage:
   affected rows, and transaction commit/rollback/test mode/nested/failure plus
   connection reuse against dedicated Firebird 3.0.12. Unit regression tests
   cover the Firebird driver and forge SQL generation without a server.
-- The combined external suite was verified on PHP 8.2 and 8.3 against Redis 7,
-  Memcached 1.6, and Firebird 3.0.12: 16 tests, 360 assertions, 0 skipped on
-  each version.
+- ODBC runtime integration tests live in
+  `tests/integration/Database_odbc_external_drivers_test.php` and cover the
+  legacy ODBC and PDO ODBC drivers against temporary SQLite ODBC databases:
+  connection, forge create/drop, raw SQL and prepared binds, result metadata,
+  result objects/arrays, count/limit, PDO ODBC integer Query Builder
+  update/delete, errors, and transactions (2 tests, 81 assertions, 0 skipped).
+  The legacy PECL `memcache` fallback test run passes 2 tests, 51 assertions
+  with only `memcache` loaded.
+- The Redis, Memcached, and Firebird portion of the external suite was verified
+  on PHP 8.2 and 8.3 against Redis 7, Memcached 1.6, and Firebird 3.0.12:
+  16 tests, 360 assertions, 0 skipped on each version.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
@@ -274,17 +318,29 @@ Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
 The full PHP 5.3–8.3 SQLite matrix and the PHP 8.2 and 8.3 strict runs
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suites and
-the PHP 5.3, 7.4, 8.2, and 8.3 database driver suites.
+the database driver suites on PHP 5.3, 7.4, 8.2, and 8.3. The updated
+`Insert_test` passes all four database drivers on every PHP version 5.3–8.3,
+and the database CI matrix runs all supported PHP versions.
 
 Known coverage limits (not known bugs):
 
 - Runtime integration for unavailable extensions/drivers is not exercised:
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
-  SQLite/MySQL/PostgreSQL/Firebird, the legacy `memcache` extension, `apc`, and
-  `wincache`. These drivers/forges have unit/stub coverage where practical, but
-  not live-server coverage. Redis, Memcached, and PDO Firebird are exercised by
-  the dedicated PHP 8.2 and 8.3 `external-drivers` jobs and `tests/integration/`,
-  not the default unit suite.
+  SQLite/MySQL/PostgreSQL/Firebird/ODBC, legacy `apc`, and `wincache`. These
+  drivers/forges have unit/stub coverage where practical, but not live-server
+  coverage. Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by
+  the dedicated PHP 8.2 and 8.3 `external-drivers` job and `tests/integration/`,
+  not the default unit suite; the legacy PECL `memcache` fallback is exercised
+  by the PHP 8.3 `memcache-legacy` job. The integration test files are
+  syntax-compatible with PHP 5.3–8.3, but the service-backed jobs stay on PHP
+  8.2/8.3 because older setup-php builds do not provide the required ODBC/PDO
+  Firebird extensions and only PHPUnit 9 supports the strict skip/warning flags.
+- ODBC runtime coverage uses SQLite ODBC and the supported raw SQL, prepared
+  bind, forge, result metadata, and transaction paths. The legacy
+  `CI_DB_odbc_driver` extends `CI_DB_driver` (so Query Builder methods are not
+  available) and both ODBC drivers report string escaping as unsupported;
+  legacy ODBC `affected_rows()` is not exercised because its `result_id` is a
+  boolean for write queries.
 - Firebird runtime integration targets Firebird 3.0.12; the pre-3 forge
   nullability fallback is unit tested but not runtime tested.
 - Skips depend on optional extensions/binaries missing from the test
@@ -301,5 +357,5 @@ Known coverage limits (not known bugs):
   and PHP error views.
 
 Possible follow-up if requested: evaluate runtime integration for SQL Server,
-legacy `ibase`, Oracle, DB2, CUBRID, legacy `memcache`, APC, and WinCache where
-practical or raise PHPStan beyond level 1.
+legacy `ibase`, Oracle, DB2, CUBRID, APC, and WinCache where practical or raise
+PHPStan beyond level 1.

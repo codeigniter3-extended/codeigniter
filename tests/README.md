@@ -227,11 +227,11 @@ as well as packages that are used by multiple applications (library distribution
 
 ## External Driver Integration Tests
 
-Redis, Memcached, and Firebird runtime integration tests live in
+Redis, Memcached, Firebird, and ODBC runtime integration tests live in
 `tests/integration/` and are not part of the default unit suites. They require
-the PHP `redis`, `memcached`, and `pdo_firebird` extensions plus dedicated
-services (the cache/session tests flush the Redis database/Memcached instance
-and use Redis database 15).
+the PHP `redis`, `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions
+plus dedicated services (the cache/session tests flush the Redis
+database/Memcached instance and use Redis database 15).
 
 Configure the Redis and Memcached endpoints with `CI_REDIS_HOST`/`CI_REDIS_PORT`
 and `CI_MEMCACHED_HOST`/`CI_MEMCACHED_PORT`; they default to `127.0.0.1:6379`
@@ -245,6 +245,11 @@ the database is empty. Configure the connection with `CI_FIREBIRD_HOST`,
 `127.0.0.1`, `3050`, `/var/lib/firebird/data/ci_test.fdb`, `SYSDBA`,
 `masterkey`, and `UTF8`.
 
+The ODBC and PDO ODBC tests require `unixodbc` plus the SQLite3 ODBC driver
+(`libsqliteodbc` on Debian/Ubuntu, with the `SQLite3` driver registered in
+`odbcinst.ini`). They create temporary SQLite database files and require no
+external database service.
+
 ```sh
 vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml
 ```
@@ -252,4 +257,10 @@ vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configu
 Use `--fail-on-skipped` in CI so missing extensions or unreachable services fail
 the job instead of silently skipping the integration suite. The `external-drivers`
 CI job on PHP 8.2 and 8.3 starts Redis 7, Memcached 1.6, and Firebird 3.0.12
-services and runs this command.
+services, installs `unixodbc` and `libsqliteodbc`, and runs this command.
+
+The legacy `memcache` extension is covered by the separate `memcache-legacy` CI
+job on PHP 8.3. It loads only PECL `memcache` (not `memcached`) against
+Memcached 1.6 and runs the cache driver tests with `--filter
+'Cache_external_drivers_test::test_memcached_cache_driver_'`, exercising the
+`Memcache` fallback in `CI_Cache_memcached`.

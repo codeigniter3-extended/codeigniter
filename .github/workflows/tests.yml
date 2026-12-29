@@ -80,19 +80,60 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
-    name: PHP ${{ matrix.php }} database drivers
+    name: PHP ${{ matrix.php }} database drivers (MySQL ${{ matrix.mysql }}, PostgreSQL ${{ matrix.postgres }})
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - '5.3'
-          - '7.4'
-          - '8.2'
-          - '8.3'
+        include:
+          - php: '5.3'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '5.4'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '5.5'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '5.6'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '7.0'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '7.1'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '7.2'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '7.3'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '7.4'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '8.0'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '8.1'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '8.2'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '8.3'
+            mysql: '8.0'
+            postgres: '13'
+          - php: '8.2'
+            mysql: '8.4'
+            postgres: '17'
+          - php: '8.3'
+            mysql: '8.4'
+            postgres: '17'
 
     services:
       postgres:
-        image: postgres:13-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -109,18 +150,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Start MySQL 8.0
+      - name: Start MySQL ${{ matrix.mysql }}
         run: |
+          mysql_options="--character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci"
+          if [ "${{ matrix.mysql }}" = "8.0" ]; then
+            mysql_options="--default-authentication-plugin=mysql_native_password $mysql_options"
+          fi
           docker run -d --name mysql \
             -e MYSQL_ROOT_PASSWORD=root \
             -e MYSQL_DATABASE=ci_test \
             -e MYSQL_USER=travis \
             -e MYSQL_PASSWORD=travis \
             -p 3306:3306 \
-            mysql:8.0 \
-            --default-authentication-plugin=mysql_native_password \
-            --character-set-server=utf8mb4 \
-            --collation-server=utf8mb4_general_ci
+            "mysql:${{ matrix.mysql }}" \
+            $mysql_options
           for i in $(seq 1 60); do
             if docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -proot --silent >/dev/null 2>&1; then
               exit 0
@@ -141,17 +184,18 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Run MySQLi tests
-        run: vendor/bin/phpunit --colors=always --configuration tests/travis/mysqli.phpunit.xml
-
-      - name: Run PDO MySQL tests
-        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/mysql.phpunit.xml
-
-      - name: Run PostgreSQL tests
-        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pgsql.phpunit.xml
-
-      - name: Run PDO PostgreSQL tests
-        run: vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/pgsql.phpunit.xml
+      - name: Run database tests
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          flags=(--colors=always)
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ]; then
+            flags+=(--fail-on-skipped --fail-on-warning)
+          fi
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/mysqli.phpunit.xml
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pdo/mysql.phpunit.xml
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pgsql.phpunit.xml
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pdo/pgsql.phpunit.xml
 
   external-drivers:
     runs-on: ubuntu-latest
@@ -200,9 +244,23 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, redis, memcached, pdo_firebird
+          extensions: mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc
           coverage: none
           tools: composer:2.2
+
+      - name: Install SQLite ODBC driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unixodbc libsqliteodbc
+          if ! odbcinst -q -d | grep -q '^\[SQLite3\]$'; then
+            sudo tee -a /etc/odbcinst.ini >/dev/null <<'EOF'
+          [SQLite3]
+          Description=SQLite3 ODBC Driver
+          Driver=libsqlite3odbc.so
+          Setup=libsqlite3odbc.so
+          EOF
+          fi
+          odbcinst -q -d
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -219,6 +277,39 @@ jobs:
 
       - name: Run external driver integration tests
         run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml
+
+  memcache-legacy:
+    runs-on: ubuntu-latest
+    name: PHP 8.3 legacy memcache integration
+
+    services:
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+        options: >-
+          --health-cmd "nc -z 127.0.0.1 11211"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, memcache
+          coverage: none
+          tools: composer:2.2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run legacy memcache integration tests
+        run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml --filter 'Cache_external_drivers_test::test_memcached_cache_driver_'
 
   static-analysis:
     runs-on: ubuntu-latest

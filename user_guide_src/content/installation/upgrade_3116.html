@@ -68,6 +68,25 @@ now normalizes that output to the previous
 consistent HTML on PHP 5.3.7 through 8.3. No application changes are required
 beyond replacing the <em>system/</em> files.</p>
 </div>
+<div class="section" id="testing-and-ci-updates">
+<h2>Testing and CI updates<a class="headerlink" href="#testing-and-ci-updates" title="Permalink to this headline">¶</a></h2>
+<p>This release expands verification without changing application behavior.
+PHP 8.2 and 8.3 database suites now run strictly with
+<code class="docutils literal"><span class="pre">--fail-on-skipped</span></code> and
+<code class="docutils literal"><span class="pre">--fail-on-warning</span></code>;
+the PostgreSQL <code class="docutils literal"><span class="pre">REPLACE</span></code>
+unsupported case is asserted instead of skipped, and the CI matrix runs MySQL 8.0
+and PostgreSQL 13 on every supported PHP version 5.3 through 8.3, with MySQL 8.4
+and PostgreSQL 17 added on PHP 8.2 and 8.3. The updated
+<code class="docutils literal"><span class="pre">Insert_test</span></code>
+assertions pass all four database drivers on every supported PHP version.
+Runtime integration coverage now includes the ODBC
+and PDO ODBC drivers against SQLite ODBC, plus a separate PHP 8.3 job for the
+legacy PECL <code class="docutils literal"><span class="pre">memcache</span></code>
+extension fallback. A one-time PHP 8.3 coverage audit reported 72.2% statement
+coverage and 71.1% method coverage for the SQLite unit suite; it is not a CI
+gate. No application changes are required for these testing updates.</p>
+</div>
 <div class="section" id="behavior-and-compatibility-notes">
 <h2>Behavior and compatibility notes<a class="headerlink" href="#behavior-and-compatibility-notes" title="Permalink to this headline">¶</a></h2>
 <p>Most of the remaining changes normalize <code class="docutils literal"><span class="pre">NULL</span></code> and non-string
