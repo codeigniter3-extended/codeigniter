@@ -16,6 +16,11 @@ next:
 <li>General Changes<ul>
 <li>Added support for PHP 8.2 to the framework, tests, and CI matrix while
 preserving compatibility with PHP 5.3.7 through 8.1.</li>
+<li>Added support for PHP 8.3 to the framework, tests, Docker test matrix,
+PHPStan target, and CI matrix while preserving compatibility with PHP 5.3.7
+through 8.2. Strict SQLite and PDO SQLite coverage now runs on PHP 8.2 and
+8.3, database driver coverage includes PHP 8.3, and the external driver
+integrations run on PHP 8.2 and 8.3.</li>
 <li>Expanded PHP 8.2 and PHP 5.3 test coverage for the legacy
 <a class="reference internal" href="libraries/encrypt.html"><span class="doc">Encrypt Class</span></a>
 without mcrypt, the modern <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>,
@@ -25,19 +30,27 @@ database test configurations.</li>
 and Inflector compatibility fallbacks and for the legacy Encrypt and Encryption
 classes with Mcrypt isolated behind subprocess test shims, eliminating all
 skipped tests on PHP 8.2.</li>
-<li>Expanded CI database coverage to PHP 5.3, 7.4, and 8.2 for MySQLi,
+<li>Expanded CI database coverage to PHP 5.3, 7.4, 8.2, and 8.3 for MySQLi,
 PDO MySQL, PostgreSQL, and PDO PostgreSQL, added CLI and HTTP error-page smoke
 coverage for the application skeleton, and raised PHPStan analysis from level 0
 to level 1 with framework constant stubs and an updated baseline.</li>
 <li>Added runtime integration tests and an <code class="docutils literal"><span class="pre">external-drivers</span></code>
 CI job covering the Redis, Memcached, and PDO Firebird cache, session, and
-database drivers against dedicated services on PHP 8.2.</li>
+database drivers against dedicated services on PHP 8.2 and 8.3.</li>
 </ul>
 </li>
 </ul>
 <div class="section" id="bug-fixes-for-3-1-16">
 <h3>Bug fixes for 3.1.16<a class="headerlink" href="#bug-fixes-for-3-1-16" title="Permalink to this headline">¶</a></h3>
 <ul class="simple">
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/text_helper.html"><span class="doc">Text Helper</span></a>
+function <a class="reference internal" href="helpers/text_helper.html#highlight_code" title="highlight_code"><code class="xref php php-func docutils literal"><span class="pre">highlight_code()</span></code></a>
+returned PHP 8.3's new <code class="docutils literal"><span class="pre">&lt;pre&gt;&lt;code&gt;</span></code>
+markup and raw whitespace instead of the existing
+<code class="docutils literal"><span class="pre">&lt;code&gt;&lt;span&gt;</span></code>
+markup. It now normalizes PHP 8.3's
+<code class="docutils literal"><span class="pre">highlight_string()</span></code> output to the
+previous markup so callers receive consistent HTML across PHP 5.3.7 through 8.3.</li>
 <li>Fixed a bug (CIE) - classes that intentionally accept dynamic
 properties, including <a class="reference internal" href="general/controllers.html"><span class="doc">Controller</span></a>,
 <a class="reference internal" href="general/models.html"><span class="doc">Model</span></a>,

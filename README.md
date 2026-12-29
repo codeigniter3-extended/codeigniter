@@ -27,11 +27,11 @@ You can find a list of all changes for each release in the
 ## Server Requirements
 
 CodeIgniter Extended requires PHP 5.3.7 or newer and supports PHP versions up
-to 8.2. PHP 8.2 is recommended.
+to 8.3. PHP 8.3 is recommended.
 
 We strongly advise against running PHP versions older than 5.6 because of
 potential security and performance issues, as well as missing features.
-PHP versions newer than 8.2 are not officially supported or tested.
+PHP versions newer than 8.3 are not officially supported or tested.
 
 ## Installation
 

@@ -113,6 +113,18 @@ class Session_database_driver_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	protected function _stored_data($data)
+	{
+		$db = Mock_Database_Schema_Skeleton::$db;
+		$driver = $db->dbdriver.(empty($db->subdriver) ? '' : '_'.$db->subdriver);
+
+		return in_array($driver, array('postgre', 'pdo_pgsql'), TRUE)
+			? base64_encode($data)
+			: $data;
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_session_database_driver_lifecycle()
 	{
 		$driver = $this->_driver();
@@ -123,7 +135,7 @@ class Session_database_driver_test extends CI_TestCase {
 
 		$row = $this->_row('session-one');
 		$this->assertNotNull($row);
-		$this->assertSame('first-data', $row->data);
+		$this->assertSame($this->_stored_data('first-data'), $row->data);
 		$this->assertSame('127.0.0.1', $row->ip_address);
 
 		$first_timestamp = (int) $row->timestamp;
@@ -134,23 +146,23 @@ class Session_database_driver_test extends CI_TestCase {
 		// Writing unchanged data only refreshes the timestamp.
 		$driver->write('session-one', 'first-data');
 		$row = $this->_row('session-one');
-		$this->assertSame('first-data', $row->data);
+		$this->assertSame($this->_stored_data('first-data'), $row->data);
 		$this->assertTrue((int) $row->timestamp >= $first_timestamp);
 
 		$this->assertSame($this->_success(), $driver->write('session-one', 'updated-data'));
-		$this->assertSame('updated-data', $this->_row('session-one')->data);
+		$this->assertSame($this->_stored_data('updated-data'), $this->_row('session-one')->data);
 		$this->assertSame('updated-data', $driver->read('session-one'));
 
 		// ID regeneration inserts a new row while keeping the driver lock.
 		$this->assertSame($this->_success(), $driver->write('session-two', 'regenerated-data'));
 		$new_row = $this->_row('session-two');
 		$this->assertNotNull($new_row);
-		$this->assertSame('regenerated-data', $new_row->data);
+		$this->assertSame($this->_stored_data('regenerated-data'), $new_row->data);
 
 		$before = (int) $new_row->timestamp;
 		$this->assertTrue($driver->updateTimestamp('session-two', 'unused'));
 		$after_row = $this->_row('session-two');
-		$this->assertSame('regenerated-data', $after_row->data);
+		$this->assertSame($this->_stored_data('regenerated-data'), $after_row->data);
 		$this->assertTrue((int) $after_row->timestamp >= $before);
 
 		// Garbage collection removes only expired sessions.
@@ -186,7 +198,7 @@ class Session_database_driver_test extends CI_TestCase {
 
 		$this->assertSame('', $other->read('session-ip'));
 		$this->assertFalse($other->validateId('session-ip'));
-		$this->assertSame('ip-data', $this->_row('session-ip')->data);
+		$this->assertSame($this->_stored_data('ip-data'), $this->_row('session-ip')->data);
 
 		// A client with the same IP can update and validate the row.
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
@@ -195,7 +207,7 @@ class Session_database_driver_test extends CI_TestCase {
 		$this->assertTrue($matching->validateId('session-ip'));
 		$this->assertSame('ip-data', $matching->read('session-ip'));
 		$this->assertSame($this->_success(), $matching->write('session-ip', 'updated-ip-data'));
-		$this->assertSame('updated-ip-data', $this->_row('session-ip')->data);
+		$this->assertSame($this->_stored_data('updated-ip-data'), $this->_row('session-ip')->data);
 
 		$other->close();
 		$matching->close();

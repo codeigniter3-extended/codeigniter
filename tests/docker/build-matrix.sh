@@ -36,6 +36,7 @@ fi
 common_flags="--prefix=/usr/local --with-config-file-path=/usr/local/etc/php --with-config-file-scan-dir=/usr/local/etc/php/conf.d --enable-cli --enable-cgi --with-openssl=/usr --with-zlib=/usr --with-pdo-sqlite=/usr --with-sqlite3=/usr --without-pear --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd --with-pgsql --with-pdo-pgsql"
 alpine34_packages="gcc make musl-dev linux-headers openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev postgresql-dev"
 alpine312_packages="gcc make musl-dev linux-headers pkgconf openssl-dev zlib-dev freetype-dev libpng-dev libjpeg-turbo-dev sqlite-dev libxml2-dev oniguruma-dev postgresql-dev"
+alpine318_packages="$alpine312_packages"
 legacy_gd_flags="--with-libxml-dir=/usr --with-gd --with-freetype-dir=/usr --with-png-dir=/usr --with-jpeg-dir=/usr"
 modern_gd_flags="--enable-gd --with-freetype --with-jpeg"
 legacy_mysql_flags="--with-mysql=mysqlnd"
@@ -138,16 +139,24 @@ version_config() {
 			apk_packages="$alpine312_packages"
 			configure_flags="$common_flags $mbstring_flags $modern_gd_flags"
 			;;
+		83)
+			php_version=8.3.38
+			tarball_ext=tar.xz
+			sha256=c66ae4a604629c44af9a702a60961053cbc989c3b1796c5d8f525a5a8f0ea415
+			base_image=alpine:3.18
+			apk_packages="$alpine318_packages"
+			configure_flags="$common_flags $mbstring_flags $modern_gd_flags"
+			;;
 		*)
 			echo "Unsupported PHP version selector: $1" >&2
-			echo "Supported selectors: 53 54 55 56 70 71 72 73 74 80 81 82 (or 5.3 ... 8.2)" >&2
+			echo "Supported selectors: 53 54 55 56 70 71 72 73 74 80 81 82 83 (or 5.3 ... 8.3)" >&2
 			return 1
 			;;
 	esac
 }
 
 if [ "$#" -eq 0 ]; then
-	set -- 53 54 55 56 70 71 72 73 74 80 81 82
+	set -- 53 54 55 56 70 71 72 73 74 80 81 82 83
 fi
 
 for requested in "$@"; do

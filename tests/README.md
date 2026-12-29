@@ -251,5 +251,5 @@ vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configu
 
 Use `--fail-on-skipped` in CI so missing extensions or unreachable services fail
 the job instead of silently skipping the integration suite. The `external-drivers`
-CI job on PHP 8.2 starts Redis 7, Memcached 1.6, and Firebird 3.0.12 services
-and runs this command.
+CI job on PHP 8.2 and 8.3 starts Redis 7, Memcached 1.6, and Firebird 3.0.12
+services and runs this command.

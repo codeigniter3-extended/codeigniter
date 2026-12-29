@@ -54,6 +54,20 @@ processing, pagination, the Input Library, and the Text Helper. See the
 files. Review any custom extensions of framework classes if they rely on the
 affected methods or pass <code class="docutils literal"><span class="pre">NULL</span></code> values to the updated helpers.</p>
 </div>
+<div class="section" id="php-8-3-support">
+<h2>PHP 8.3 support<a class="headerlink" href="#php-8-3-support" title="Permalink to this headline">¶</a></h2>
+<p>Version 3.1.16 also adds support for PHP 8.3 while preserving compatibility
+with PHP 5.3.7 through 8.2. The framework was audited against PHP 8.3's
+deprecations and changed APIs, and PHP 8.3 was added to the test suite, Docker
+test matrix, PHPStan target, and CI matrix.</p>
+<p>PHP 8.3 changed the markup returned by <code class="docutils literal"><span class="pre">highlight_string()</span></code>.
+The <a class="reference internal" href="../helpers/text_helper.html"><span class="doc">Text Helper</span></a>
+function <a class="reference internal" href="../helpers/text_helper.html#highlight_code" title="highlight_code"><code class="xref php php-func docutils literal"><span class="pre">highlight_code()</span></code></a>
+now normalizes that output to the previous
+<code class="docutils literal"><span class="pre">&lt;code&gt;&lt;span&gt;</span></code> markup so applications receive
+consistent HTML on PHP 5.3.7 through 8.3. No application changes are required
+beyond replacing the <em>system/</em> files.</p>
+</div>
 <div class="section" id="behavior-and-compatibility-notes">
 <h2>Behavior and compatibility notes<a class="headerlink" href="#behavior-and-compatibility-notes" title="Permalink to this headline">¶</a></h2>
 <p>Most of the remaining changes normalize <code class="docutils literal"><span class="pre">NULL</span></code> and non-string

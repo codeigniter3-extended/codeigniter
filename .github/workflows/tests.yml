@@ -45,6 +45,7 @@ jobs:
           - '8.0'
           - '8.1'
           - '8.2'
+          - '8.3'
 
     name: PHP ${{ matrix.php }}
 
@@ -68,13 +69,13 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           flags=(--colors=always --configuration tests/travis/sqlite.phpunit.xml)
-          if [ "$PHP_VERSION" = "8.2" ]; then
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
           vendor/bin/phpunit "${flags[@]}"
 
       - name: Run PDO SQLite tests
-        if: matrix.php == '8.2'
+        if: matrix.php == '8.2' || matrix.php == '8.3'
         run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/pdo/sqlite.phpunit.xml
 
   database:
@@ -87,6 +88,7 @@ jobs:
           - '5.3'
           - '7.4'
           - '8.2'
+          - '8.3'
 
     services:
       postgres:
@@ -153,7 +155,13 @@ jobs:
 
   external-drivers:
     runs-on: ubuntu-latest
-    name: PHP 8.2 external driver integrations
+    name: PHP ${{ matrix.php }} external driver integrations
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - '8.2'
+          - '8.3'
 
     services:
       redis:
@@ -191,7 +199,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, redis, memcached, pdo_firebird
           coverage: none
           tools: composer:2.2
@@ -214,7 +222,7 @@ jobs:
 
   static-analysis:
     runs-on: ubuntu-latest
-    name: PHPStan (PHP 8.2)
+    name: PHPStan (PHP 8.3)
 
     steps:
       - name: Checkout
@@ -223,7 +231,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
 
       - name: Download PHPStan

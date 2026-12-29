@@ -354,15 +354,40 @@ if ( ! function_exists('highlight_code'))
 			array(
 				'/<span style="color: #([A-Z0-9]+)">&lt;\?php(&nbsp;| )/i',
 				'/(<span style="color: #[A-Z0-9]+">.*?)\?&gt;<\/span>\n<\/span>\n<\/code>/is',
+				'/\?&gt;<\/span><\/code><\/pre>/i',
 				'/<span style="color: #[A-Z0-9]+"\><\/span>/i'
 			),
 			array(
 				'<span style="color: #$1">',
 				"$1</span>\n</span>\n</code>",
+				'</span></code></pre>',
 				''
 			),
 			$str
 		);
+
+		/* PHP 8.3 changed highlight_string() to HTML5 markup with raw
+		 * whitespace. Normalize it to the markup returned by older PHP
+		 * versions so callers receive consistent output.
+		 */
+		if (preg_match('/^<pre><code style="color: (#[A-Z0-9]+)">(.*)<\/code><\/pre>$/is', $str, $match))
+		{
+			$parts = preg_split('/(<[^>]+>)/', $match[2], -1, PREG_SPLIT_DELIM_CAPTURE);
+			foreach ($parts as &$part)
+			{
+				if ($part !== '' && $part[0] !== '<')
+				{
+					$part = str_replace(
+						array("\t", ' ', "\n"),
+						array('&nbsp;&nbsp;&nbsp;&nbsp;', '&nbsp;', '<br />'),
+						$part
+					);
+				}
+			}
+			unset($part);
+
+			$str = '<code><span style="color: '.$match[1]."\">\n".implode('', $parts)."\n</span>\n</code>";
+		}
 
 		// Replace our markers back to PHP tags.
 		return str_replace(
