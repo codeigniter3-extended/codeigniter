@@ -353,4 +353,20 @@ class DB_ibase_forge_test extends CI_TestCase {
 			$db->queries
 		);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_supports_alter_not_null_requires_firebird_version()
+	{
+		list($forge, $db) = $this->_forge();
+
+		$db->version = FALSE;
+		$this->assertFalse($forge->supports_alter_not_null());
+
+		$db->version = 'LI-V3.0.12 Firebird 3.0';
+		$this->assertTrue($forge->supports_alter_not_null());
+
+		$db->version = 'Firebird 2.5';
+		$this->assertFalse($forge->supports_alter_not_null());
+	}
 }

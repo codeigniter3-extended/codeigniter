@@ -39,6 +39,24 @@ else
 	$GLOBALS['db_null_test_cubrid_stub'] = FALSE;
 }
 
+if ( ! function_exists('cubrid_connect_with_url'))
+{
+	function cubrid_connect_with_url($url, $username = NULL, $password = NULL)
+	{
+		$GLOBALS['db_null_test_cubrid_url_args'] = array($url, $username, $password);
+		return FALSE;
+	}
+}
+
+if ( ! function_exists('cubrid_pconnect_with_url'))
+{
+	function cubrid_pconnect_with_url($url, $username = NULL, $password = NULL)
+	{
+		$GLOBALS['db_null_test_cubrid_purl_args'] = array($url, $username, $password);
+		return FALSE;
+	}
+}
+
 class DB_null_test_Mysqli_Conn {
 
 	public $selected;
@@ -334,6 +352,30 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 			'db_debug' => FALSE
 		));
 		$this->assertNull($driver->port);
+		$this->assertTrue($driver->auto_commit);
+
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => 'CUBRID:localhost:demodb:dba::?autocommit=off',
+			'hostname' => '',
+			'database' => '',
+			'username' => '',
+			'password' => '',
+			'db_debug' => FALSE
+		));
+		$this->assertNull($driver->port);
+		$this->assertFalse($driver->auto_commit);
+
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => 'CUBRID:localhost:33000:demodb:dba::?autocommit=off',
+			'hostname' => '',
+			'database' => '',
+			'username' => '',
+			'password' => '',
+			'db_debug' => FALSE
+		));
+		$this->assertFalse($driver->auto_commit);
 
 		$driver = new CI_DB_cubrid_driver(array(
 			'dbdriver' => 'cubrid',
@@ -346,6 +388,57 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 			'db_debug' => FALSE
 		));
 		$this->assertSame(33001, $driver->port);
+		$this->assertTrue($driver->auto_commit);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_cubrid_dsn_db_connect_uses_url_and_credentials()
+	{
+		if ( ! $GLOBALS['db_null_test_cubrid_stub'])
+		{
+			$this->markTestSkipped('The CUBRID extension is loaded, so connection calls cannot be intercepted.');
+		}
+
+		$dsn = 'CUBRID:localhost:33000:demodb:::';
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => $dsn,
+			'hostname' => '',
+			'database' => '',
+			'username' => '',
+			'password' => '',
+			'db_debug' => FALSE
+		));
+
+		$GLOBALS['db_null_test_cubrid_url_args'] = NULL;
+		$result = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->db_connect();
+		});
+
+		$this->assertFalse($result);
+		$this->assertSame(array($dsn, NULL, NULL), $GLOBALS['db_null_test_cubrid_url_args']);
+
+		$driver = new CI_DB_cubrid_driver(array(
+			'dbdriver' => 'cubrid',
+			'dsn' => $dsn,
+			'hostname' => '',
+			'database' => '',
+			'username' => 'dba',
+			'password' => 'secret',
+			'db_debug' => FALSE
+		));
+
+		$GLOBALS['db_null_test_cubrid_url_args'] = NULL;
+		$this->assertFalse($driver->db_connect());
+		$this->assertSame(array($dsn, 'dba', 'secret'), $GLOBALS['db_null_test_cubrid_url_args']);
+
+		$GLOBALS['db_null_test_cubrid_purl_args'] = NULL;
+		$this->assertFalse($driver->db_connect(TRUE));
+		$this->assertSame(array($dsn, 'dba', 'secret'), $GLOBALS['db_null_test_cubrid_purl_args']);
+
+		unset($GLOBALS['db_null_test_cubrid_url_args'], $GLOBALS['db_null_test_cubrid_purl_args']);
 	}
 
 	// --------------------------------------------------------------------
