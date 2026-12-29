@@ -198,6 +198,20 @@ return a failure result. Existing application code requires no changes.</li>
 raising a PHP 8 <code class="docutils literal"><span class="pre">TypeError</span></code>. Corrupt, non-array, or
 incomplete ‘file’ cache records are treated as cache misses and return
 <code class="docutils literal"><span class="pre">FALSE</span></code>.</li>
+<li>The ‘pdo_firebird’ database driver disables PDO auto-commit while an explicit
+transaction is active and restores it on commit or rollback, so
+<code class="docutils literal"><span class="pre">trans_begin()</span></code>,
+<code class="docutils literal"><span class="pre">trans_commit()</span></code>, and
+<code class="docutils literal"><span class="pre">trans_rollback()</span></code> work reliably with
+Firebird’s retained auto-commit handling. Metadata names are trimmed of Firebird’s
+fixed-width padding, <code class="docutils literal"><span class="pre">SEC$</span></code> system tables are
+excluded from <code class="docutils literal"><span class="pre">list_tables()</span></code>, and the Firebird
+<a class="reference internal" href="../database/forge.html"><span class="doc">Forge</span></a> driver no longer emits
+explicit <code class="docutils literal"><span class="pre">NULL</span></code> constraints, uses Firebird
+<code class="docutils literal"><span class="pre">DROP column</span></code> syntax, and switches column
+nullability with <code class="docutils literal"><span class="pre">ALTER COLUMN ... SET/DROP NOT NULL</span></code>
+on Firebird 3 and newer instead of updating
+<code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly.</li>
 </ul>
 </div>
 </div>

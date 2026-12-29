@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
+	bootstrap="../Bootstrap.php"
+	colors="true"
+	convertDeprecationsToExceptions="true"
+	convertNoticesToExceptions="true"
+	convertWarningsToExceptions="true"
+	stopOnError="false"
+	stopOnFailure="false"
+	stopOnIncomplete="false"
+	stopOnSkipped="false"
+	beStrictAboutTestsThatDoNotTestAnything="false">
+	<testsuites>
+		<testsuite name="CodeIgniter External Driver Integration Suite">
+			<directory suffix="test.php">../integration</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

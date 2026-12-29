@@ -293,6 +293,7 @@ AFTER and FIRST clauses to position the new column.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">dbforge</span><span class="o">-&gt;</span><span class="na">drop_column</span><span class="p">(</span><span class="s1">&#39;table_name&#39;</span><span class="p">,</span> <span class="s1">&#39;column_to_drop&#39;</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>On Firebird, this generates <code class="docutils literal"><span class="pre">ALTER TABLE ... DROP column</span></code>.</p>
 </div>
 <div class="section" id="modifying-a-column-in-a-table">
 <h3><a class="toc-backref" href="#id13">Modifying a Column in a Table</a><a class="headerlink" href="#modifying-a-column-in-a-table" title="Permalink to this headline">¶</a></h3>
@@ -310,6 +311,12 @@ change the name you can add a “name” key into the field defining array.</p>
 <span class="c1">// gives ALTER TABLE table_name CHANGE old_name new_name TEXT</span>
 </pre></div>
 </div>
+<p>On Firebird, changing a column’s <code class="docutils literal"><span class="pre">null</span></code>
+attribute emits <code class="docutils literal"><span class="pre">ALTER COLUMN ... SET NOT NULL</span></code> or
+<code class="docutils literal"><span class="pre">DROP NOT NULL</span></code> on Firebird 3 and newer; older servers
+update <code class="docutils literal"><span class="pre">RDB$RELATION_FIELDS</span></code> directly. A
+<code class="docutils literal"><span class="pre">name</span></code> equal to the existing column name is treated as
+no rename.</p>
 </div>
 </div>
 <div class="section" id="class-reference">

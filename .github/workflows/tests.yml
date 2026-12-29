@@ -151,6 +151,67 @@ jobs:
       - name: Run PDO PostgreSQL tests
         run: vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/pgsql.phpunit.xml
 
+  external-drivers:
+    runs-on: ubuntu-latest
+    name: PHP 8.2 external driver integrations
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+        options: >-
+          --health-cmd "nc -z 127.0.0.1 11211"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      firebird:
+        image: firebirdsql/firebird:3.0.12
+        env:
+          FIREBIRD_DATABASE: ci_test.fdb
+          FIREBIRD_DATABASE_DEFAULT_CHARSET: UTF8
+          FIREBIRD_ROOT_PASSWORD: masterkey
+          FIREBIRD_USE_LEGACY_AUTH: true
+        ports:
+          - 3050:3050
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, redis, memcached, pdo_firebird
+          coverage: none
+          tools: composer:2.2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Wait for Firebird
+        run: |
+          for i in $(seq 1 30); do
+            if php -r 'try { $pdo = new PDO("firebird:dbname=127.0.0.1/3050:/var/lib/firebird/data/ci_test.fdb;charset=UTF8", "SYSDBA", "masterkey"); $pdo->query("SELECT 1 FROM RDB\$DATABASE"); } catch (Exception $e) { fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Run external driver integration tests
+        run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml
+
   static-analysis:
     runs-on: ubuntu-latest
     name: PHPStan (PHP 8.2)

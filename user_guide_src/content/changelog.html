@@ -29,6 +29,9 @@ skipped tests on PHP 8.2.</li>
 PDO MySQL, PostgreSQL, and PDO PostgreSQL, added CLI and HTTP error-page smoke
 coverage for the application skeleton, and raised PHPStan analysis from level 0
 to level 1 with framework constant stubs and an updated baseline.</li>
+<li>Added runtime integration tests and an <code class="docutils literal"><span class="pre">external-drivers</span></code>
+CI job covering the Redis, Memcached, and PDO Firebird cache, session, and
+database drivers against dedicated services on PHP 8.2.</li>
 </ul>
 </li>
 </ul>
@@ -350,6 +353,23 @@ cache path, cache SQL, and backup table values to strings or empty lists before 
 regular expression, string, and SQL operations. The ‘sqlite’, ‘sqlite3’, ‘pdo_sqlite’, ‘ibase’,
 and ‘pdo_firebird’ forge drivers also cast nullable database names when updating the database-name
 cache, and the ‘mysqli’ driver safely checks an empty hostname for socket paths.</li>
+<li>Fixed a bug (CIE) - the
+<a class="reference internal" href="database/db_driver_reference.html"><span class="doc">‘pdo_firebird’ database driver</span></a>
+now disables PDO auto-commit before starting explicit transactions and restores it after
+commit or rollback, releases a previous result statement before executing new queries,
+trims padded Firebird system column names in metadata results, and excludes
+<code class="docutils literal"><span class="pre">SEC$</span></code> system tables from
+<code class="docutils literal"><span class="pre">list_tables()</span></code>. This fixes transaction rollback and
+reuse, metadata lookups, and table cleanup on Firebird 3.</li>
+<li>Fixed a bug (CIE) - the
+<a class="reference internal" href="database/forge.html"><span class="doc">‘pdo_firebird’ Forge driver</span></a>
+no longer emits unsupported explicit <code class="docutils literal"><span class="pre">NULL</span></code> column
+constraints, places <code class="docutils literal"><span class="pre">DEFAULT</span></code> before
+<code class="docutils literal"><span class="pre">NOT NULL</span></code>, uses Firebird
+<code class="docutils literal"><span class="pre">ALTER TABLE ... DROP column</span></code> syntax,
+skips no-op column renames where the new name matches the existing name, and changes column
+nullability with <code class="docutils literal"><span class="pre">ALTER COLUMN ... SET/DROP NOT NULL</span></code>
+on Firebird 3 and newer (retaining the system-table fallback on older servers).</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
 ‘database’, ‘files’, and ‘memcached’ drivers cast nullable row data, save paths, and normalized path
 values to strings before <code class="docutils literal"><span class="pre">rtrim()</span></code>,

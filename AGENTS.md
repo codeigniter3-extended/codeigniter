@@ -101,7 +101,12 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   job runs for PHP 5.3, 7.4, and 8.2 against MySQL 8.0 (started with native
   password authentication and `utf8mb4_general_ci` for PHP 5.3 compatibility)
   and PostgreSQL 13, covering MySQLi, PDO MySQL, PostgreSQL, and PDO
-  PostgreSQL. PHPStan level 1 runs with a checked-in baseline.
+  PostgreSQL. The `external-drivers` job runs on PHP 8.2 with Redis 7,
+  Memcached 1.6, and Firebird 3.0.12 service containers plus the `redis`,
+  `memcached`, and `pdo_firebird` extensions, exercising the real cache,
+  session, and PDO Firebird database drivers through `tests/integration/`
+  and `tests/travis/external.phpunit.xml`. PHPStan level 1 runs with a
+  checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -173,11 +178,29 @@ Additional PHP 8.2 coverage:
   `tests/static-analysis/phpstan-baseline.neon`, and the `CI_DB` plus
   runtime/extension constant stubs in
   `tests/static-analysis/phpstan-stubs.php`.
+- Redis and Memcached runtime integration tests live in `tests/integration/`
+  and run outside the default unit suite. They exercise `CI_Cache_redis`,
+  `CI_Cache_memcached`, `CI_Session_redis_driver`, and
+  `CI_Session_memcached_driver` lifecycle, prefix isolation, metadata,
+  counters, deletion, flushing, expiration, session ID regeneration, database
+  selection, and lock acquisition/release against dedicated Redis 7 and
+  Memcached 1.6 services.
+- Firebird runtime integration tests live in
+  `tests/integration/Database_firebird_external_drivers_test.php`. They cover
+  PDO Firebird connection/version/error state, Database Forge table and column
+  creation/modification/drop (including defaults, nullability, and rename),
+  metadata (`table_exists`, `list_tables`, `list_fields`, `field_exists`,
+  `field_data`), Query Builder CRUD/count/limit/offset/escape/truncate,
+  affected rows, and transaction commit/rollback/test mode/nested/failure plus
+  connection reuse against dedicated Firebird 3.0.12. Unit regression tests
+  cover the Firebird driver and forge SQL generation without a server.
+- The combined external suite was verified on PHP 8.2 against Redis 7,
+  Memcached 1.6, and Firebird 3.0.12: 14 tests, 335 assertions, 0 skipped.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.2: 1337 tests, 7873 assertions, 0 skipped — OK.
-- PHP 5.3: 1337 tests, 7773 assertions, 5 skipped — OK.
+- PHP 8.2: 1354 tests, 7910 assertions, 0 skipped — OK.
+- PHP 5.3: 1354 tests, 7810 assertions, 5 skipped — OK.
 
 The full PHP 5.3–8.2 SQLite matrix and the PHP 8.2 strict run
 (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suite and
@@ -187,7 +210,12 @@ Known coverage limits (not known bugs):
 
 - Runtime integration for unavailable extensions/drivers is not exercised:
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
-  SQLite/MySQL/PostgreSQL, `memcache(d)`, `redis`, `apc`, and `wincache`.
+  SQLite/MySQL/PostgreSQL/Firebird, the legacy `memcache` extension, `apc`, and
+  `wincache`. Redis, Memcached, and PDO Firebird are exercised by the dedicated
+  PHP 8.2 `external-drivers` job and `tests/integration/`, not the default unit
+  suite.
+- Firebird runtime integration targets Firebird 3.0.12; the pre-3 forge
+  nullability fallback is unit tested but not runtime tested.
 - Skips depend on optional extensions/binaries missing from the test
   environment. The remaining 5 PHP 5.3 skips are the 4 mbstring fallback
   subprocess tests (PHP 5.3 cannot disable statically compiled mbstring
@@ -200,6 +228,7 @@ Known coverage limits (not known bugs):
   but has not had a full line-by-line audit; the completed audit focuses on
   `system/`.
 
-Possible follow-up if requested: run real driver/extension integration tests
-(Redis, Memcached, SQL Server, Firebird, Oracle/DB2/CUBRID where practical),
-audit the `application/` skeleton in depth, or raise PHPStan beyond level 1.
+Possible follow-up if requested: evaluate runtime integration for SQL Server,
+legacy `ibase`, Oracle, DB2, CUBRID, legacy `memcache`, APC, and WinCache where
+practical, audit the `application/` skeleton in depth, or raise PHPStan beyond
+level 1.

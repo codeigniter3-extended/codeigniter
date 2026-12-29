@@ -91,3 +91,9 @@ On PHP 8.1 and 8.2, vfsStream 1.6.x needs `#[ReturnTypeWillChange]` on its
 iterator methods (or a patched copy) to avoid PHPUnit 9.6 deprecation warnings.
 The custom images are test-only and do not install Composer or vfsStream
 themselves.
+
+The Redis, Memcached, and Firebird runtime integration tests are not included
+in these images. CI installs the PECL `redis` and `memcached` extensions plus
+the `pdo_firebird` extension support, and starts dedicated Redis, Memcached, and
+Firebird service containers; see `tests/README.md` for the separate integration
+suite command.

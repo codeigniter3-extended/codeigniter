@@ -117,11 +117,11 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 	 */
 	protected function _list_tables($prefix_limit = FALSE)
 	{
-		$sql = 'SELECT "RDB$RELATION_NAME" FROM "RDB$RELATIONS" WHERE "RDB$RELATION_NAME" NOT LIKE \'RDB$%\' AND "RDB$RELATION_NAME" NOT LIKE \'MON$%\'';
+		$sql = 'SELECT TRIM("RDB$RELATION_NAME") AS TABLE_NAME FROM "RDB$RELATIONS" WHERE "RDB$RELATION_NAME" NOT LIKE \'RDB$%\' AND "RDB$RELATION_NAME" NOT LIKE \'MON$%\' AND "RDB$RELATION_NAME" NOT LIKE \'SEC$%\'';
 
 		if ($prefix_limit === TRUE && $this->dbprefix !== '')
 		{
-			return $sql.' AND "RDB$RELATION_NAME" LIKE \''.$this->escape_like_str($this->dbprefix)."%' "
+			return $sql.' AND TRIM("RDB$RELATION_NAME") LIKE \''.$this->escape_like_str($this->dbprefix)."%' "
 				.sprintf($this->_like_escape_str, $this->_like_escape_chr);
 		}
 
@@ -140,7 +140,7 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 	 */
 	protected function _list_columns($table = '')
 	{
-		return 'SELECT "RDB$FIELD_NAME" FROM "RDB$RELATION_FIELDS" WHERE "RDB$RELATION_NAME" = '.$this->escape($table);
+		return 'SELECT TRIM("RDB$FIELD_NAME") AS COLUMN_NAME FROM "RDB$RELATION_FIELDS" WHERE "RDB$RELATION_NAME" = '.$this->escape($table);
 	}
 
 	// --------------------------------------------------------------------
@@ -153,7 +153,7 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 	 */
 	public function field_data($table)
 	{
-		$sql = 'SELECT "rfields"."RDB$FIELD_NAME" AS "name",
+		$sql = 'SELECT TRIM("rfields"."RDB$FIELD_NAME") AS "name",
 				CASE "fields"."RDB$FIELD_TYPE"
 					WHEN 7 THEN \'SMALLINT\'
 					WHEN 8 THEN \'INTEGER\'
@@ -181,6 +181,82 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 		return (($query = $this->query($sql)) !== FALSE)
 			? $query->result_object()
 			: FALSE;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Execute the query
+	 *
+	 * Release the previous PDO statement before preparing a new one so
+	 * Firebird metadata operations (such as DROP TABLE) are not blocked by
+	 * a stale statement handle held by the driver.
+	 *
+	 * @param	string	$sql	SQL query
+	 * @return	mixed
+	 */
+	protected function _execute($sql)
+	{
+		if (is_object($this->result_id))
+		{
+			$this->result_id = NULL;
+		}
+
+		return $this->conn_id->query($sql);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Begin Transaction
+	 *
+	 * PDO Firebird starts an implicit transaction on the first query and
+	 * commits it with commit_retaining() in auto-commit mode, leaving
+	 * PDO::inTransaction() reporting TRUE. Disable auto-commit first so an
+	 * explicit transaction can be started and rolled back reliably.
+	 *
+	 * @return	bool
+	 */
+	protected function _trans_begin()
+	{
+		return $this->conn_id->setAttribute(PDO::ATTR_AUTOCOMMIT, FALSE)
+			&& $this->conn_id->beginTransaction();
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Commit Transaction
+	 *
+	 * @return	bool
+	 */
+	protected function _trans_commit()
+	{
+		if ( ! $this->conn_id->commit())
+		{
+			return FALSE;
+		}
+
+		$this->conn_id->setAttribute(PDO::ATTR_AUTOCOMMIT, TRUE);
+		return TRUE;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Rollback Transaction
+	 *
+	 * @return	bool
+	 */
+	protected function _trans_rollback()
+	{
+		if ( ! $this->conn_id->rollBack())
+		{
+			return FALSE;
+		}
+
+		$this->conn_id->setAttribute(PDO::ATTR_AUTOCOMMIT, TRUE);
+		return TRUE;
 	}
 
 	// --------------------------------------------------------------------

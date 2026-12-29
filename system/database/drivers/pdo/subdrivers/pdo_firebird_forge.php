@@ -68,9 +68,12 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 	/**
 	 * NULL value representation in CREATE/ALTER TABLE statements
 	 *
+	 * Firebird columns are nullable by default and do not accept the
+	 * explicit NULL column constraint.
+	 *
 	 * @var	string
 	 */
-	protected $_null		= 'NULL';
+	protected $_null		= '';
 
 	// --------------------------------------------------------------------
 
@@ -128,7 +131,12 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 	 */
 	protected function _alter_table($alter_type, $table, $field)
 	{
-		if (in_array($alter_type, array('DROP', 'ADD'), TRUE))
+		if ($alter_type === 'DROP')
+		{
+			return 'ALTER TABLE '.$this->db->escape_identifiers($table)
+				.' DROP '.$this->db->escape_identifiers($field);
+		}
+		elseif ($alter_type === 'ADD')
 		{
 			return parent::_alter_table($alter_type, $table, $field);
 		}
@@ -156,13 +164,21 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 
 			if (isset($field[$i]['null']))
 			{
-				$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = '
-					.($field[$i]['null'] === TRUE ? 'NULL' : '1')
-					.' WHERE "RDB$FIELD_NAME" = '.$this->db->escape($field[$i]['name'])
-					.' AND "RDB$RELATION_NAME" = '.$this->db->escape($table);
+				if ($this->_supports_alter_not_null())
+				{
+					$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
+						.(trim($field[$i]['null']) === '' ? ' DROP NOT NULL' : ' SET NOT NULL');
+				}
+				else
+				{
+					$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = '
+						.(trim($field[$i]['null']) === '' ? 'NULL' : '1')
+						.' WHERE "RDB$FIELD_NAME" = '.$this->db->escape($field[$i]['name'])
+						.' AND "RDB$RELATION_NAME" = '.$this->db->escape($table);
+				}
 			}
 
-			if ( ! empty($field[$i]['new_name']))
+			if ( ! empty($field[$i]['new_name']) && $field[$i]['new_name'] !== $field[$i]['name'])
 			{
 				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
 					.' TO '.$this->db->escape_identifiers($field[$i]['new_name']);
@@ -170,6 +186,25 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 		}
 
 		return $sqls;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Whether the server supports ALTER COLUMN SET/DROP NOT NULL
+	 *
+	 * Firebird 3 added SQL syntax for changing column nullability and
+	 * disallows direct updates to the RDB$RELATION_FIELDS system table.
+	 *
+	 * @return	bool
+	 */
+	protected function _supports_alter_not_null()
+	{
+		$version = $this->db->version();
+
+		return is_string($version)
+			&& preg_match('/Firebird\s+(\d+)(?:\.|$)/i', $version, $match)
+			&& (int) $match[1] >= 3;
 	}
 
 	// --------------------------------------------------------------------
@@ -184,9 +219,9 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 	{
 		return $this->db->escape_identifiers($field['name'])
 			.' '.$field['type'].$field['length']
+			.$field['default']
 			.$field['null']
-			.$field['unique']
-			.$field['default'];
+			.$field['unique'];
 	}
 
 	// --------------------------------------------------------------------
