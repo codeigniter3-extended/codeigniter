@@ -411,6 +411,8 @@ class Form_validation_test extends CI_TestCase {
 		$this->assertTrue($this->form_validation->valid_email('email@sample.com'));
 		$this->assertFalse($this->form_validation->valid_email('email@sample.com foo bar'));
 		$this->assertFalse($this->form_validation->valid_email('valid_email', '@sample.com'));
+		$this->assertFalse($this->form_validation->valid_email('user@'));
+		$this->assertFalse($this->form_validation->valid_email('@'));
 	}
 
 	public function test_rule_valid_emails()
@@ -420,6 +422,7 @@ class Form_validation_test extends CI_TestCase {
 
 		$this->assertFalse($this->form_validation->valid_emails('valid_email', '@sample.com'));
 		$this->assertFalse($this->form_validation->valid_emails('@sample.com,2@sample.com,validemail@email.ca'));
+		$this->assertFalse($this->form_validation->valid_emails('user@,good@example.com'));
 	}
 
 	public function test_rule_valid_ip()

@@ -658,6 +658,11 @@ class Email_test extends CI_TestCase {
 		$this->assertStringContains('Invalid address: not-an-email', $debug);
 
 		$email->set_protected('_debug_msg', array());
+		$this->assertFalse($email->validate_email(array('user@')));
+		$debug = $email->print_debugger();
+		$this->assertStringContains('Invalid address: user@', $debug);
+
+		$email->set_protected('_debug_msg', array());
 		$email->set_error_message('lang:unmapped_error', 'ignored');
 		$email->set_error_message('Custom message for %s', 'value');
 		$debug = $email->print_debugger(array('body'));
@@ -676,6 +681,8 @@ class Email_test extends CI_TestCase {
 		$this->assertTrue($email->valid_email('user.name+tag@example.co.uk'));
 		$this->assertFalse($email->valid_email('invalid-email'));
 		$this->assertFalse($email->valid_email('user@'));
+		$this->assertFalse($email->valid_email('@'));
+		$this->assertFalse($email->valid_email('@example.com'));
 
 		$valid = 'user@example.com';
 		$this->assertTrue($email->validate_email_for_shell($valid));
@@ -691,6 +698,12 @@ class Email_test extends CI_TestCase {
 		$bad = 'user.@example.com';
 		$this->assertFalse($email->validate_email_for_shell($bad));
 		$bad = 'user@';
+		$this->assertFalse($email->validate_email_for_shell($bad));
+		$this->assertSame('user@', $bad);
+		$bad = '@';
+		$this->assertFalse($email->validate_email_for_shell($bad));
+		$this->assertSame('@', $bad);
+		$bad = '@example.com';
 		$this->assertFalse($email->validate_email_for_shell($bad));
 	}
 
