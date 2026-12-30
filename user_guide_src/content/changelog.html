@@ -141,6 +141,13 @@ language line.</li>
 <code>Content-Disposition</code> header without escaping quotes or backslashes and
 without removing line breaks. The filename is now escaped and stripped of carriage
 return and line feed characters.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+<code>batch_bcc_send()</code> returned no value on success, ignored failed batches,
+and added an empty extra batch when the recipient count was an exact multiple of
+<code>bcc_batch_size</code>. Consequently <code>send()</code> returned
+<code>NULL</code> instead of <code>TRUE</code> in BCC batch mode and never cleared the
+message. Batch sending now returns a boolean, reports any failed batch, and only clears
+the message when every batch succeeds.</li>
 </ul>
 </div>
 </div>

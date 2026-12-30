@@ -304,10 +304,12 @@ class Email_test_Batch_Email extends Email_test_Email {
 
 	public $spool_calls = 0;
 
+	public $spool_result = TRUE;
+
 	public function _spool_email()
 	{
 		$this->spool_calls++;
-		return TRUE;
+		return $this->spool_result;
 	}
 }
 
@@ -1222,7 +1224,7 @@ class Email_test extends CI_TestCase {
 			'c@example.com'
 		));
 
-		$email->batch_bcc_send();
+		$this->assertTrue($email->batch_bcc_send());
 
 		$this->assertSame(2, $email->spool_calls);
 		$this->assertSame(array(
@@ -1232,6 +1234,44 @@ class Email_test extends CI_TestCase {
 		), $email->get_protected('_bcc_array'));
 		$headers = $email->get_protected('_headers');
 		$this->assertSame('c@example.com', $headers['Bcc']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_batch_bcc_send_exact_batch_multiple_has_no_empty_batch()
+	{
+		$email = new Email_test_Batch_Email();
+		$email->bcc_batch_mode = TRUE;
+		$email->bcc_batch_size = 2;
+		$email->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com',
+			'd@example.com'
+		));
+
+		$this->assertTrue($email->batch_bcc_send());
+		$this->assertSame(2, $email->spool_calls);
+		$headers = $email->get_protected('_headers');
+		$this->assertSame('c@example.com, d@example.com', $headers['Bcc']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_batch_bcc_send_returns_false_when_spool_fails()
+	{
+		$email = new Email_test_Batch_Email();
+		$email->bcc_batch_mode = TRUE;
+		$email->bcc_batch_size = 2;
+		$email->spool_result = FALSE;
+		$email->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		));
+
+		$this->assertFalse($email->batch_bcc_send());
+		$this->assertSame(2, $email->spool_calls);
 	}
 
 	// --------------------------------------------------------------------
@@ -1537,8 +1577,49 @@ class Email_test extends CI_TestCase {
 			'c@example.com'
 		));
 
-		$this->assertNull($email->send());
+		$this->assertTrue($email->send());
 		$this->assertSame(2, $email->spool_calls);
+		$this->assertSame('', $email->get_protected('_subject'));
+		$this->assertSame(array(), $email->get_protected('_bcc_array'));
+
+		$keep = new Email_test_Batch_Email();
+		$keep->from('sender@example.com')->subject('Batch')->message('Batch body');
+		$keep->bcc_batch_mode = TRUE;
+		$keep->bcc_batch_size = 2;
+		$keep->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		));
+
+		$this->assertTrue($keep->send(FALSE));
+		$this->assertSame(2, $keep->spool_calls);
+		$this->assertTrue($keep->get_protected('_subject') !== '');
+		$this->assertSame(array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		), $keep->get_protected('_bcc_array'));
+
+		$failed = new Email_test_Batch_Email();
+		$failed->from('sender@example.com')->subject('Batch')->message('Batch body');
+		$failed->bcc_batch_mode = TRUE;
+		$failed->bcc_batch_size = 2;
+		$failed->spool_result = FALSE;
+		$failed->set_protected('_bcc_array', array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		));
+
+		$this->assertFalse($failed->send());
+		$this->assertSame(2, $failed->spool_calls);
+		$this->assertTrue($failed->get_protected('_subject') !== '');
+		$this->assertSame(array(
+			'a@example.com',
+			'b@example.com',
+			'c@example.com'
+		), $failed->get_protected('_bcc_array'));
 	}
 
 	// --------------------------------------------------------------------
@@ -1554,7 +1635,7 @@ class Email_test extends CI_TestCase {
 			'c@example.com'
 		));
 
-		$email->batch_bcc_send();
+		$this->assertTrue($email->batch_bcc_send());
 
 		$this->assertSame(2, $email->spool_calls);
 		$this->assertSame(array('c@example.com'), $email->get_protected('_bcc_array'));

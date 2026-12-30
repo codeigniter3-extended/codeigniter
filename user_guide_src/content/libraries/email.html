@@ -601,6 +601,13 @@ When using SMTP, an address containing a carriage return or line feed is
 rejected and the message is not sent, so an address cannot inject extra SMTP
 commands. Addresses validated by the library must have a non-empty domain, so
 an address ending with <code>@</code> is rejected.</p>
+<p>When BCC batch mode is enabled and the BCC list is larger than
+<code class="docutils literal"><span class="pre">bcc_batch_size</span></code>,
+<code class="docutils literal"><span class="pre">send()</span></code> returns
+<code class="docutils literal"><span class="pre">TRUE</span></code> only if every batch is built and sent
+successfully, and clears the message only on success. Each batch contains at most
+<code class="docutils literal"><span class="pre">bcc_batch_size</span></code> recipients, including when the
+recipient count is an exact multiple of the batch size.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">In order to use the <code class="docutils literal"><span class="pre">print_debugger()</span></code> method, you need

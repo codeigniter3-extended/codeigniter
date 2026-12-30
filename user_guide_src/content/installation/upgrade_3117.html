@@ -236,4 +236,16 @@ carriage return and line feed characters. If you have not customized this file, 
 updated by Step 1. If you have customized it, merge the filename sanitization into your copied
 helper, then restore it.</p>
 </div>
+<div class="section" id="step-20-update-system-libraries-email-php">
+<h2>Step 20: Update system/libraries/Email.php<a class="headerlink" href="#step-20-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
+the <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>
+<code class="docutils literal"><span class="pre">batch_bcc_send()</span></code> method now returns a boolean
+result, propagates batch build and send failures, and no longer appends an empty batch when the
+recipient count is an exact multiple of <code class="docutils literal"><span class="pre">bcc_batch_size</span></code>.
+<code class="docutils literal"><span class="pre">send()</span></code> in BCC batch mode now returns that result and
+only clears message data when every batch succeeds. If you have not customized this file, it
+is already updated by Step 1. If you have customized it, merge the batch-building and result
+handling changes into your copied file, then restore it.</p>
+</div>
 </div>

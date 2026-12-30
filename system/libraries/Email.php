@@ -1769,7 +1769,7 @@ class CI_Email {
 	/**
 	 * Batch Bcc Send. Sends groups of BCCs in batches
 	 *
-	 * @return	void
+	 * @return	bool
 	 */
 	public function batch_bcc_send()
 	{
@@ -1784,18 +1784,15 @@ class CI_Email {
 				$set .= ', '.$this->_bcc_array[$i];
 			}
 
-			if ($i === $float)
+			if ($i === $float OR $i === $c-1)
 			{
 				$chunk[] = self::substr($set, 1);
 				$float += $this->bcc_batch_size;
 				$set = '';
 			}
-
-			if ($i === $c-1)
-			{
-				$chunk[] = self::substr($set, 1);
-			}
 		}
+
+		$result = TRUE;
 
 		for ($i = 0, $c = count($chunk); $i < $c; $i++)
 		{
@@ -1817,8 +1814,13 @@ class CI_Email {
 				return FALSE;
 			}
 
-			$this->_spool_email();
+			if ($this->_spool_email() === FALSE)
+			{
+				$result = FALSE;
+			}
 		}
+
+		return $result;
 	}
 
 	// --------------------------------------------------------------------
