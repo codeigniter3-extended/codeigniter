@@ -134,7 +134,7 @@ class CI_Session_redis_driver extends CI_Session_driver implements CI_Session_dr
 		{
 			log_message('error', 'Session: No Redis save path configured.');
 		}
-		elseif (preg_match('#^(?:(tcp|tls|ssl)://)?([^:?]+)(?:\:(\d+))?(\?.+)?$#i', $this->_config['save_path'], $matches))
+		elseif (preg_match('#^(?:(tcp|tls|ssl)://)?(\[[0-9a-f:.]+\]|[^:?\[\]]+)(?:\:(\d+))?(\?.+)?$#i', $this->_config['save_path'], $matches))
 		{
 			isset($matches[4]) OR $matches[4] = ''; // Just to avoid undefined index notices below
 			$scheme = isset($matches[1]) ? strtolower($matches[1]) : '';

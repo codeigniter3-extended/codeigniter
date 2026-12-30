@@ -76,6 +76,16 @@ cleanly instead of raising a PHP 8.1+ deprecation or type error.</p>
 <code class="docutils literal"><span class="pre">33000</span></code> when no port is supplied. The ‘pdo/odbc’
 driver’s DSN builder reads the configured <code class="docutils literal"><span class="pre">PORT</span></code> value
 when the DSN is assembled from individual settings.</p>
+<p>The ‘pdo/sqlite’ driver appends the configured
+<code class="docutils literal"><span class="pre">database</span></code> value (or
+<code class="docutils literal"><span class="pre">hostname</span></code> when the database is empty) to the
+<code class="docutils literal"><span class="pre">sqlite:</span></code> DSN it builds, and defaults to
+<code class="docutils literal"><span class="pre">:memory:</span></code> when neither setting is provided. The
+‘pdo/dblib’ driver builds a <code class="docutils literal"><span class="pre">dblib:</span></code> DSN even when
+the configured subdriver is the <code class="docutils literal"><span class="pre">mssql</span></code> or
+<code class="docutils literal"><span class="pre">sybase</span></code> alias. The ‘pdo/ibm’ DSN builder honors both
+<code class="docutils literal"><span class="pre">PORT</span></code> and
+<code class="docutils literal"><span class="pre">port</span></code> without adding an extra separator.</p>
 <p>You can also specify failovers for the situation when the main connection cannot connect for some reason.
 These failovers can be specified by setting the failover for a connection like this:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$db</span><span class="p">[</span><span class="s1">&#39;default&#39;</span><span class="p">][</span><span class="s1">&#39;failover&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="k">array</span><span class="p">(</span>

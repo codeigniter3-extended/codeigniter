@@ -779,9 +779,10 @@ sufficient:</p>
 <code class="docutils literal"><span class="pre">ssl://</span></code> schemes are optional and
 matched case-insensitively. The <code class="docutils literal"><span class="pre">tls://</span></code>
 and <code class="docutils literal"><span class="pre">ssl://</span></code> schemes are passed to
-phpredis so it enables TLS for the connection. Unix socket paths are also supported.
-Malformed save paths and unsupported schemes are rejected and logged instead of being
-parsed as a host name.</p>
+phpredis so it enables TLS for the connection. Unix socket paths and bracketed IPv6
+hosts such as <code class="docutils literal"><span class="pre">tcp://[::1]:6379</span></code> are also
+supported. Malformed save paths and unsupported schemes are rejected and logged instead
+of being parsed as a host name.</p>
 <p>If the server certificate is self-signed or issued by a private CA, pass
 <a class="reference external" href="https://www.php.net/manual/en/context.ssl.php">SSL context options</a>
 as <code class="docutils literal"><span class="pre">stream[...]</span></code> parameters. This
@@ -837,6 +838,13 @@ separate the multiple server paths with commas:</p>
 <span class="c1">// compared to 192.0.2.1 with a weight of 1.</span>
 <span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;sess_save_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;localhost:11211:5,192.0.2.1:11211:1&#39;</span><span class="p">;</span>
 </pre></div>
+<p>Every comma-separated entry must use the
+<code class="docutils literal"><span class="pre">host:port[:weight]</span></code> format with a port from
+<code class="docutils literal"><span class="pre">1</span></code> to
+<code class="docutils literal"><span class="pre">65535</span></code>. Malformed entries, trailing
+characters, and out-of-range ports cause the entire save path to be rejected and logged
+instead of being silently skipped or truncated. Ports and weights are passed to the
+Memcached client as integers.</p>
 </div>
 </div>
 </div>

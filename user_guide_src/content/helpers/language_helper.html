@@ -54,7 +54,10 @@ language files.</p>
 </table>
 <p>This function returns a line of text from a loaded language file with
 simplified syntax that may be more desirable for view files than
-<code class="docutils literal"><span class="pre">CI_Lang::line()</span></code>.</p>
+<code class="docutils literal"><span class="pre">CI_Lang::line()</span></code>. When a label is generated, the
+<code class="docutils literal"><span class="pre">$for</span></code> value is HTML-escaped before being placed in
+the <code class="docutils literal"><span class="pre">for</span></code> attribute, while the language line is returned
+as-is so language files may contain HTML.</p>
 <p>Examples:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="k">echo</span> <span class="nx">lang</span><span class="p">(</span><span class="s1">&#39;language_key&#39;</span><span class="p">);</span>
 <span class="c1">// Outputs: Language line</span>

@@ -104,6 +104,43 @@ DSN query-string overrides converted <code>TRUE</code>, <code>FALSE</code>, and
 and caused settings such as <code>db_debug=FALSE</code> and
 <code>pconnect=FALSE</code> to behave as enabled. DSN overrides now parse those
 case-insensitive keywords as real boolean and <code>NULL</code> values.</li>
+<li>Fixed a bug (CIE) - the <code>pdo/sqlite</code> driver built a bare
+<code>sqlite:</code> DSN without appending the configured
+<code>database</code> or <code>hostname</code>, so connections without an explicit
+<code>dsn</code> silently used a temporary database. The configured database (or
+<code>:memory:</code> when none is set) is now appended to the DSN.</li>
+<li>Fixed a bug (CIE) - the <code>pdo/dblib</code> driver used the raw
+<code>subdriver</code> configuration value as the DSN prefix, so the supported
+<code>mssql</code> and <code>sybase</code> aliases produced invalid
+<code>mssql:</code> or <code>sybase:</code> DSNs instead of using the normalized
+<code>dblib:</code> subdriver.</li>
+<li>Fixed a bug (CIE) - the <code>pdo/ibm</code> driver appended the lowercase
+<code>port</code> property in the uppercase <code>PORT</code> branch, added an extra
+semicolon before lowercase <code>port</code> values, and used
+<code>CASE "keyseq" WHEN NULL</code> so <code>field_data()</code> reported every
+column as a primary key. The DSN builder now honors both port spellings without an
+extra separator, and the metadata query uses <code>CASE WHEN "keyseq" IS NULL</code>.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+Memcached save-path parser accepted trailing characters, silently truncated overlong
+ports, and ignored malformed entries in comma-separated server lists. It now validates
+the complete save path and passes ports and weights as integers. The Redis save-path
+parser also accepts bracketed IPv6 hosts such as
+<code>tcp://[::1]:6379</code>.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="helpers/path_helper.html"><span class="doc">Path Helper</span></a>
+<code>set_realpath()</code> rejected local names beginning with
+<code>ftp</code>, such as <code>ftp_dir</code>, and did not recognize stream wrappers
+such as <code>file://</code>, <code>phar://</code>, <code>data:</code>, and
+<code>compress.zlib://</code>. It now rejects registered stream wrappers and URLs while
+allowing local paths whose names start with <code>ftp</code>.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="helpers/language_helper.html"><span class="doc">Language Helper</span></a>
+<code>lang()</code> did not escape the <code>$for</code> value placed in the label
+<code>for</code> attribute. The value is now HTML-escaped without escaping the
+language line.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="helpers/download_helper.html"><span class="doc">Download Helper</span></a>
+<code>force_download()</code> placed the filename in the
+<code>Content-Disposition</code> header without escaping quotes or backslashes and
+without removing line breaks. The filename is now escaped and stripped of carriage
+return and line feed characters.</li>
 </ul>
 </div>
 </div>

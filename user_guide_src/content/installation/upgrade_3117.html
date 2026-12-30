@@ -134,13 +134,14 @@ empty-domain guard into both validation paths in your copied file, then restore 
 <p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_redis_driver.php</span></code>,
 the Redis save-path parser now accepts <code class="docutils literal"><span class="pre">tls://</span></code> and
 <code class="docutils literal"><span class="pre">ssl://</span></code> schemes and preserves the scheme in the
-host passed to phpredis so TLS connections are enabled. It also accepts
+host passed to phpredis so TLS connections are enabled. It also accepts bracketed IPv6
+hosts such as <code class="docutils literal"><span class="pre">tcp://[::1]:6379</span></code>,
 <code class="docutils literal"><span class="pre">stream[...]</span></code> SSL context options
-through the connection context (phpredis 5.3+) and parses integer
+through the connection context (phpredis 5.3+), and parses integer
 <code class="docutils literal"><span class="pre">timeout</span></code> values. If you have not
 customized this file, it is already updated by Step 1. If you have customized it, merge
-the scheme, SSL context, and timeout parsing changes into your copied file, then
-restore it.</p>
+the IPv6 host, scheme, SSL context, and timeout parsing changes into your copied file,
+then restore it.</p>
 </div>
 <div class="section" id="step-12-update-system-database-db-php">
 <h2>Step 12: Update system/database/DB.php<a class="headerlink" href="#step-12-update-system-database-db-php" title="Permalink to this headline">¶</a></h2>
@@ -156,5 +157,83 @@ strings, so settings such as
 with their documented types. If you have not customized this file, it is already
 updated by Step 1. If you have customized it, merge the DSN override conversion into
 your copied file, then restore it.</p>
+</div>
+<div class="section" id="step-13-update-system-database-drivers-pdo-subdrivers-pdo-sqlite-driver-php">
+<h2>Step 13: Update system/database/drivers/pdo/subdrivers/pdo_sqlite_driver.php<a class="headerlink" href="#step-13-update-system-database-drivers-pdo-subdrivers-pdo-sqlite-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_sqlite_driver.php</span></code>,
+the constructor now appends the configured <code class="docutils literal"><span class="pre">database</span></code>
+value (or <code class="docutils literal"><span class="pre">hostname</span></code>, defaulting to
+<code class="docutils literal"><span class="pre">:memory:</span></code>) to the generated
+<code class="docutils literal"><span class="pre">sqlite:</span></code> DSN instead of connecting to a bare
+<code class="docutils literal"><span class="pre">sqlite:</span></code> temporary database. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+database append into your copied constructor, then restore it.</p>
+</div>
+<div class="section" id="step-14-update-system-database-drivers-pdo-subdrivers-pdo-dblib-driver-php">
+<h2>Step 14: Update system/database/drivers/pdo/subdrivers/pdo_dblib_driver.php<a class="headerlink" href="#step-14-update-system-database-drivers-pdo-subdrivers-pdo-dblib-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_dblib_driver.php</span></code>,
+the DSN builder now uses the normalized <code class="docutils literal"><span class="pre">dblib</span></code>
+subdriver for the <code class="docutils literal"><span class="pre">mssql</span></code> and
+<code class="docutils literal"><span class="pre">sybase</span></code> aliases instead of using the raw
+configuration value as the DSN prefix. If you have not customized this file, it is already
+updated by Step 1. If you have customized it, merge the normalized subdriver prefix into your
+copied constructor, then restore it.</p>
+</div>
+<div class="section" id="step-15-update-system-database-drivers-pdo-subdrivers-pdo-ibm-driver-php">
+<h2>Step 15: Update system/database/drivers/pdo/subdrivers/pdo_ibm_driver.php<a class="headerlink" href="#step-15-update-system-database-drivers-pdo-subdrivers-pdo-ibm-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_ibm_driver.php</span></code>,
+the DSN builder now uses the configured <code class="docutils literal"><span class="pre">PORT</span></code>
+value in the uppercase branch and does not add an extra semicolon before lowercase
+<code class="docutils literal"><span class="pre">port</span></code> values. The
+<code class="docutils literal"><span class="pre">field_data()</span></code> query now uses
+<code class="docutils literal"><span class="pre">CASE WHEN &quot;keyseq&quot; IS NULL</span></code> so
+non-key columns report <code class="docutils literal"><span class="pre">primary_key</span></code> as
+<code class="docutils literal"><span class="pre">0</span></code>. If you have not customized this file,
+it is already updated by Step 1. If you have customized it, merge the port handling and metadata
+query changes into your copied file, then restore it.</p>
+</div>
+<div class="section" id="step-16-update-system-libraries-session-drivers-session-memcached-driver-php">
+<h2>Step 16: Update system/libraries/Session/drivers/Session_memcached_driver.php<a class="headerlink" href="#step-16-update-system-libraries-session-drivers-session-memcached-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_memcached_driver.php</span></code>,
+the Memcached save-path parser now validates the complete comma-separated
+<code class="docutils literal"><span class="pre">host:port[:weight]</span></code> list, rejects malformed
+entries and ports outside <code class="docutils literal"><span class="pre">1</span></code> through
+<code class="docutils literal"><span class="pre">65535</span></code>, and passes ports and weights to
+<code class="docutils literal"><span class="pre">addServer()</span></code> as integers. Check that your
+configured <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code> uses
+valid entries. If you have not customized this file, it is already updated by Step 1. If you have
+customized it, merge the strict save-path parsing into your copied <code class="docutils literal"><span class="pre">open()</span></code>
+method, then restore it.</p>
+</div>
+<div class="section" id="step-17-update-system-helpers-path-helper-php">
+<h2>Step 17: Update system/helpers/path_helper.php<a class="headerlink" href="#step-17-update-system-helpers-path-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/path_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">set_realpath()</span></code> now rejects URLs and
+registered PHP stream wrappers (such as <code class="docutils literal"><span class="pre">file://</span></code>,
+<code class="docutils literal"><span class="pre">phar://</span></code>, <code class="docutils literal"><span class="pre">data:</span></code>,
+and <code class="docutils literal"><span class="pre">compress.zlib://</span></code>) while allowing local
+paths whose names begin with <code class="docutils literal"><span class="pre">ftp</span></code>, such as
+<code class="docutils literal"><span class="pre">ftp_dir</span></code>. If you have not customized this
+file, it is already updated by Step 1. If you have customized it, merge the URL and stream-wrapper
+check into your copied function, then restore it.</p>
+</div>
+<div class="section" id="step-18-update-system-helpers-language-helper-php">
+<h2>Step 18: Update system/helpers/language_helper.php<a class="headerlink" href="#step-18-update-system-helpers-language-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/language_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">lang()</span></code> now HTML-escapes the
+<code class="docutils literal"><span class="pre">$for</span></code> value placed in the label
+<code class="docutils literal"><span class="pre">for</span></code> attribute while leaving the language line
+unescaped. If you have not customized this file, it is already updated by Step 1. If you have
+customized it, merge the attribute escaping into your copied helper, then restore it.</p>
+</div>
+<div class="section" id="step-19-update-system-helpers-download-helper-php">
+<h2>Step 19: Update system/helpers/download_helper.php<a class="headerlink" href="#step-19-update-system-helpers-download-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/download_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">force_download()</span></code> now escapes backslashes
+and double quotes in the filename placed in the
+<code class="docutils literal"><span class="pre">Content-Disposition</span></code> header and removes
+carriage return and line feed characters. If you have not customized this file, it is already
+updated by Step 1. If you have customized it, merge the filename sanitization into your copied
+helper, then restore it.</p>
 </div>
 </div>

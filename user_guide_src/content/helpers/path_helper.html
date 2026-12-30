@@ -54,6 +54,13 @@ file paths on the server.</p>
 <p>This function will return a server path without symbolic links or
 relative directory structures. An optional second argument will
 cause an error to be triggered if the path cannot be resolved.</p>
+<p>URLs, <code class="docutils literal"><span class="pre">www.</span></code> host names, and registered PHP
+stream wrappers (including <code class="docutils literal"><span class="pre">http://</span></code>,
+<code class="docutils literal"><span class="pre">ftp://</span></code>, <code class="docutils literal"><span class="pre">php://</span></code>,
+<code class="docutils literal"><span class="pre">file://</span></code>, <code class="docutils literal"><span class="pre">phar://</span></code>, and
+<code class="docutils literal"><span class="pre">data:</span></code>) are rejected as local paths. Local names that
+merely begin with <code class="docutils literal"><span class="pre">ftp</span></code>, such as
+<code class="docutils literal"><span class="pre">ftp_dir</span></code>, are accepted.</p>
 <p>Examples:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$file</span> <span class="o">=</span> <span class="s1">&#39;/etc/php5/apache2/php.ini&#39;</span><span class="p">;</span>
 <span class="k">echo</span> <span class="nx">set_realpath</span><span class="p">(</span><span class="nv">$file</span><span class="p">);</span> <span class="c1">// Prints &#39;/etc/php5/apache2/php.ini&#39;</span>

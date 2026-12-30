@@ -40,6 +40,46 @@ class Path_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_set_realpath_rejects_url_schemes_and_stream_wrappers()
+	{
+		foreach (array(
+			'http://example.com/path',
+			'https://example.com/path',
+			'ftp://example.com/file',
+			'php://filter/resource=file',
+			'file:///tmp/file',
+			'phar:///tmp/archive.phar/file',
+			'data://text/plain,hello',
+			'data:text/plain,hello',
+			'file:/tmp/file',
+			'glob:/tmp/*',
+			'php:filter/resource=file',
+			'compress.zlib:///tmp/file.gz',
+			'www.example.com/path'
+		) as $path)
+		{
+			try
+			{
+				set_realpath($path);
+				$this->fail('Expected URL rejection for '.$path);
+			}
+			catch (RuntimeException $e)
+			{
+				$this->assertSame('CI Error: The path you submitted must be a local server path, not a URL', $e->getMessage());
+			}
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_set_realpath_allows_local_paths_starting_with_ftp()
+	{
+		$this->assertSame('ftp_dir', set_realpath('ftp_dir', FALSE));
+		$this->assertSame('ftpserver/file.txt', set_realpath('ftpserver/file.txt', FALSE));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_set_realpath_null_and_empty_without_php_errors()
 	{
 		$null = $this->ci_call_without_php_errors(function ()

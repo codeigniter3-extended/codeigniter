@@ -57,7 +57,10 @@ file path, then its content will be read instead.</p>
 <p>The filename and source file path are cast to strings before filesystem, extension, MIME, and
 header operations, so <code class="docutils literal"><span class="pre">NULL</span></code> and non-string filename values
 are handled without PHP 8.1+ deprecation warnings. A <code class="docutils literal"><span class="pre">NULL</span></code> filename
-with <code class="docutils literal"><span class="pre">NULL</span></code> data still returns early because no file exists to read.</p>
+with <code class="docutils literal"><span class="pre">NULL</span></code> data still returns early because no file exists to read.
+Backslashes and double quotes in the filename are escaped in the
+<code class="docutils literal"><span class="pre">Content-Disposition</span></code> header, and carriage return and line
+feed characters are removed to prevent header injection.</p>
 <p>If you set the third parameter to boolean TRUE, then the actual file MIME type
 (based on the filename extension) will be sent, so that if your browser has a
 handler for that type - it can use it.</p>

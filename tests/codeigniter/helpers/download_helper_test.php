@@ -250,6 +250,73 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_force_download_escapes_quotes_and_backslashes_in_filename()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function &get_mimes()
+{
+	static \$mimes = array();
+	return \$mimes;
+}
+require BASEPATH.'helpers/download_helper.php';
+force_download(getenv('CI_FILENAME'), 'payload', FALSE);
+PHP;
+
+		list($response, $is_cgi) = $this->_run_script($script, array(
+			'REQUEST_METHOD' => 'GET',
+			'CI_FILENAME' => 'report"; filename="evil\\.txt'
+		));
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('payload', $response['body']);
+
+		if ($is_cgi)
+		{
+			$this->assertSame(
+				'attachment; filename="report\\"; filename=\\"evil\\\\.txt"',
+				$response['headers']['content-disposition'][0]
+			);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_force_download_strips_line_breaks_from_filename()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+define('BASEPATH', {$project_base}.'system/');
+function &get_mimes()
+{
+	static \$mimes = array();
+	return \$mimes;
+}
+require BASEPATH.'helpers/download_helper.php';
+force_download(getenv('CI_FILENAME'), 'payload', FALSE);
+PHP;
+
+		list($response, $is_cgi) = $this->_run_script($script, array(
+			'REQUEST_METHOD' => 'GET',
+			'CI_FILENAME' => "report\r\nX-Injected: yes.txt"
+		));
+
+		$this->assertSame(0, $response['exit_code'], $response['stderr']);
+		$this->assertSame('payload', $response['body']);
+
+		if ($is_cgi)
+		{
+			$this->assertSame(
+				'attachment; filename="reportX-Injected: yes.txt"',
+				$response['headers']['content-disposition'][0]
+			);
+			$this->assertArrayNotHasKey('x-injected', $response['headers']);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_force_download_handles_null_filename_without_php_errors()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);

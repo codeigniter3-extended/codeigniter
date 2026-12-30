@@ -972,9 +972,30 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_redis_driver_accepts_bracketed_ipv6_hosts()
+	{
+		$config = $this->_redis_driver_config('tcp://[::1]:6379?auth=secret&database=2&prefix=ci:');
+		$this->assertSame('[::1]', $config['save_path']['host']);
+		$this->assertSame(6379, $config['save_path']['port']);
+		$this->assertSame('secret', $config['save_path']['password']);
+		$this->assertSame(2, $config['save_path']['database']);
+
+		$config = $this->_redis_driver_config('[::1]:6380');
+		$this->assertSame('[::1]', $config['save_path']['host']);
+		$this->assertSame(6380, $config['save_path']['port']);
+		$this->assertSame(0.0, $config['save_path']['timeout']);
+
+		$config = $this->_redis_driver_config('tls://[2001:db8::1]:6381?timeout=2');
+		$this->assertSame('tls://[2001:db8::1]', $config['save_path']['host']);
+		$this->assertSame(6381, $config['save_path']['port']);
+		$this->assertSame(2.0, $config['save_path']['timeout']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_rejects_malformed_or_unsupported_save_paths()
 	{
-		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'redis://127.0.0.1:6379') as $save_path)
+		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'redis://127.0.0.1:6379', 'tcp://[::1:6379', 'tcp://[zzzz]:6379') as $save_path)
 		{
 			$config = $this->_redis_driver_config($save_path);
 			$this->assertNull($config['save_path'], $save_path);
@@ -1844,6 +1865,27 @@ $invalid = make_driver(array('save_path' => 'invalid'));
 $results['open_invalid'] = norm($invalid->open('', 'name'));
 $results['open_invalid_log'] = has_log('Invalid Memcached save path format: invalid');
 
+$results['invalid_paths'] = array();
+foreach (array(
+	'127.0.0.1:11211junk',
+	'127.0.0.1:999999',
+	'127.0.0.1:0',
+	'127.0.0.1:70000',
+	'127.0.0.1:11211,bad',
+	'127.0.0.1:11211,',
+	',127.0.0.1:11211',
+	'127.0.0.1:11211:2:3'
+) as $path)
+{
+	reset_client();
+	$GLOBALS['logs'] = array();
+	$driver = make_driver(array('save_path' => $path));
+	$results['invalid_paths'][$path] = array(
+		'open' => norm($driver->open('', 'name')),
+		'log' => has_log('Invalid Memcached save path format')
+	);
+}
+
 $_SERVER['REMOTE_ADDR'] = '10.1.2.3';
 $ip_driver = make_driver(array('save_path' => '127.0.0.1:11211', 'match_ip' => TRUE));
 $results['match_ip_prefix'] = prop_value($ip_driver, '_key_prefix');
@@ -1960,14 +2002,19 @@ PHP
 		$this->assertSame('failure', $data['open_empty']);
 		$this->assertSame('failure', $data['open_invalid']);
 		$this->assertTrue($data['open_invalid_log']);
+		foreach ($data['invalid_paths'] as $path => $result)
+		{
+			$this->assertSame('failure', $result['open'], $path);
+			$this->assertTrue($result['log'], $path);
+		}
 		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
 		$this->assertSame('success', $data['open_success']);
 		$this->assertSame(
 			array(
 				array('setOption', 1, TRUE),
 				array('getServerList'),
-				array('addServer', '127.0.0.1', '11211', '2'),
-				array('addServer', '127.0.0.1', '11212', 0)
+				array('addServer', '127.0.0.1', 11211, 2),
+				array('addServer', '127.0.0.1', 11212, 0)
 			),
 			$data['open_calls']
 		);

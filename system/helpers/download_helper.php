@@ -135,6 +135,7 @@ if ( ! function_exists('force_download'))
 
 		// Generate the server headers
 		header('Content-Type: '.$mime);
+		$filename = str_replace(array('\\', '"', "\r", "\n"), array('\\\\', '\\"', '', ''), (string) $filename);
 		header('Content-Disposition: attachment; filename="'.$filename.'"');
 		header('Expires: 0');
 		header('Content-Transfer-Encoding: binary');

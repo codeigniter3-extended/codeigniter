@@ -137,6 +137,10 @@ database:</p>
 <li>primary_key - 1 if the column is a primary key</li>
 <li>type - the type of the column</li>
 </ul>
+<p>The ‘pdo/ibm’ driver’s <code class="docutils literal"><span class="pre">field_data()</span></code> query
+reports <code class="docutils literal"><span class="pre">primary_key</span></code> as
+<code class="docutils literal"><span class="pre">0</span></code> for non-key columns instead of treating every column as
+part of the primary key.</p>
 </div>
 </div>
 </div>

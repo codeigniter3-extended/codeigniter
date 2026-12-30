@@ -68,7 +68,7 @@ if ( ! function_exists('lang'))
 
 		if ($for !== '')
 		{
-			$line = '<label for="'.$for.'"'._stringify_attributes($attributes).'>'.$line.'</label>';
+			$line = '<label for="'.html_escape((string) $for, FALSE).'"'._stringify_attributes($attributes).'>'.$line.'</label>';
 		}
 
 		return $line;

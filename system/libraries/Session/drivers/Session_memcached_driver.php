@@ -114,7 +114,9 @@ class CI_Session_memcached_driver extends CI_Session_driver implements CI_Sessio
 			$server_list[] = $server['host'].':'.$server['port'];
 		}
 
-		if ( ! preg_match_all('#,?([^,:]+)\:(\d{1,5})(?:\:(\d+))?#', (string) $this->_config['save_path'], $matches, PREG_SET_ORDER))
+		$save_path = (string) $this->_config['save_path'];
+		if ( ! preg_match('#^[^,:]+:\d{1,5}(?::\d+)?(?:,[^,:]+:\d{1,5}(?::\d+)?)*$#', $save_path)
+			OR ! preg_match_all('#([^,:]+):(\d{1,5})(?::(\d+))?#', $save_path, $matches, PREG_SET_ORDER))
 		{
 			$this->_memcached = NULL;
 			log_message('error', 'Session: Invalid Memcached save path format: '.$this->_config['save_path']);
@@ -123,20 +125,32 @@ class CI_Session_memcached_driver extends CI_Session_driver implements CI_Sessio
 
 		foreach ($matches as $match)
 		{
-			// If Memcached already has this server (or if the port is invalid), skip it
-			if (in_array($match[1].':'.$match[2], $server_list, TRUE))
+			$port = (int) $match[2];
+			if ($port < 1 OR $port > 65535)
 			{
-				log_message('debug', 'Session: Memcached server pool already has '.$match[1].':'.$match[2]);
+				$this->_memcached = NULL;
+				log_message('error', 'Session: Invalid Memcached save path format: '.$this->_config['save_path']);
+				return $this->_failure;
+			}
+
+			$host = $match[1];
+			$weight = isset($match[3]) ? (int) $match[3] : 0;
+			$server = $host.':'.$port;
+
+			// If Memcached already has this server, skip it
+			if (in_array($server, $server_list, TRUE))
+			{
+				log_message('debug', 'Session: Memcached server pool already has '.$server);
 				continue;
 			}
 
-			if ( ! $this->_memcached->addServer($match[1], $match[2], isset($match[3]) ? $match[3] : 0))
+			if ( ! $this->_memcached->addServer($host, $port, $weight))
 			{
-				log_message('error', 'Could not add '.$match[1].':'.$match[2].' to Memcached server pool.');
+				log_message('error', 'Could not add '.$server.' to Memcached server pool.');
 			}
 			else
 			{
-				$server_list[] = $match[1].':'.$match[2];
+				$server_list[] = $server;
 			}
 		}
 
