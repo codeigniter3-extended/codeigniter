@@ -447,6 +447,25 @@ class Query_builder_extra_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_batch_update_index_only_rows_and_missing_index_errors()
+	{
+		$driver = new Query_builder_extra_error_driver();
+		$this->assertSame(
+			'display_error:db_data_required',
+			$driver->update_batch('job', array(array('id' => 1)), 'id')
+		);
+		$this->assertSame(array(array('db_data_required', 'update_batch()')), $driver->errors);
+
+		$driver = new Query_builder_extra_error_driver();
+		$this->assertSame(
+			'display_error:db_batch_missing_index',
+			$driver->update_batch('job', array(array('name' => 'No Index')), 'id')
+		);
+		$this->assertSame(array(array('db_batch_missing_index', '')), $driver->errors);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_insert_batch_paths_and_validation()
 	{
 		$this->assertFalse($this->db->insert_batch('job'));

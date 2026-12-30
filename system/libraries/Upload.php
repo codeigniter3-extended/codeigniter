@@ -1292,7 +1292,7 @@ class CI_Upload {
 			if ( ! ini_get('safe_mode') && function_usable('shell_exec'))
 			{
 				$mime = @shell_exec($cmd);
-				if (strlen($mime) > 0)
+				if (is_string($mime) && strlen($mime) > 0)
 				{
 					$mime = explode("\n", trim($mime));
 					if (preg_match($regexp, $mime[(count($mime) - 1)], $matches))
@@ -1310,7 +1310,7 @@ class CI_Upload {
 				{
 					$mime = @fread($proc, 512);
 					@pclose($proc);
-					if ($mime !== FALSE)
+					if (is_string($mime) && strlen($mime) > 0)
 					{
 						$mime = explode("\n", trim($mime));
 						if (preg_match($regexp, $mime[(count($mime) - 1)], $matches))
@@ -1326,9 +1326,10 @@ class CI_Upload {
 		// Fall back to mime_content_type(), if available (still better than $_FILES[$field]['type'])
 		if (function_exists('mime_content_type'))
 		{
-			$this->file_type = @mime_content_type($file['tmp_name']);
-			if (strlen($this->file_type) > 0) // It's possible that mime_content_type() returns FALSE or an empty string
+			$mime = @mime_content_type($file['tmp_name']);
+			if (is_string($mime) && strlen($mime) > 0) // It's possible that mime_content_type() returns FALSE or an empty string
 			{
+				$this->file_type = $mime;
 				return;
 			}
 		}

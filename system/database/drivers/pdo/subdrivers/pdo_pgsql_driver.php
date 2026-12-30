@@ -325,28 +325,42 @@ class CI_DB_pdo_pgsql_driver extends CI_DB_pdo_driver {
 	protected function _update_batch($table, $values, $index)
 	{
 		$ids = array();
+		$final = array();
+		$index_field = '';
 		foreach ($values as $key => $val)
 		{
-			$ids[] = $val[$index]['value'];
+			$index_field = $val[$index]['field'];
+			$has_update_fields = FALSE;
 
 			foreach (array_keys($val) as $field)
 			{
 				if ($field !== $index)
 				{
+					$has_update_fields = TRUE;
 					$final[$val[$field]['field']][] = 'WHEN '.$val[$index]['value'].' THEN '.$val[$field]['value'];
 				}
 			}
+
+			if ($has_update_fields)
+			{
+				$ids[] = $val[$index]['value'];
+			}
+		}
+
+		if (empty($final))
+		{
+			return '';
 		}
 
 		$cases = '';
 		foreach ($final as $k => $v)
 		{
-			$cases .= $k.' = (CASE '.$val[$index]['field']."\n"
+			$cases .= $k.' = (CASE '.$index_field."\n"
 				.implode("\n", $v)."\n"
 				.'ELSE '.$k.' END), ';
 		}
 
-		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', NULL, FALSE);
+		$this->where($index_field.' IN('.implode(',', $ids).')', NULL, FALSE);
 
 		return 'UPDATE '.$table.' SET '.substr($cases, 0, -2).$this->_compile_wh('qb_where');
 	}

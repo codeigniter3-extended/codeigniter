@@ -328,7 +328,9 @@ is a security risk.</td>
 </tbody>
 </table>
 <p>Image uploads whose dimensions cannot be determined are rejected during
-dimension validation.</p>
+dimension validation. Server-side MIME detection ignores empty or failed
+command output and falls back to the next available detection method before
+using the reported upload type.</p>
 </div>
 <div class="section" id="setting-preferences-in-a-config-file">
 <h3><a class="toc-backref" href="#id11">Setting preferences in a config file</a><a class="headerlink" href="#setting-preferences-in-a-config-file" title="Permalink to this headline">¶</a></h3>

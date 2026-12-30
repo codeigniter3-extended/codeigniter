@@ -2003,7 +2003,16 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				return ($this->db_debug) ? $this->display_error('db_data_required', 'update_batch()') : FALSE;
 			}
 
-			$this->set_update_batch($set, $index);
+			$qb_set_ub_count = count($this->qb_set_ub);
+			$set_result = $this->set_update_batch($set, $index);
+			if ($set_result !== $this)
+			{
+				return $set_result;
+			}
+			elseif (count($this->qb_set_ub) === $qb_set_ub_count)
+			{
+				return ($this->db_debug) ? $this->display_error('db_data_required', 'update_batch()') : FALSE;
+			}
 		}
 
 		if (strlen($table) === 0)
@@ -2047,17 +2056,31 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	protected function _update_batch($table, $values, $index)
 	{
 		$ids = array();
+		$final = array();
+		$index_field = '';
 		foreach ($values as $key => $val)
 		{
-			$ids[] = $val[$index]['value'];
+			$index_field = $val[$index]['field'];
+			$has_update_fields = FALSE;
 
 			foreach (array_keys($val) as $field)
 			{
 				if ($field !== $index)
 				{
-					$final[$val[$field]['field']][] = 'WHEN '.$val[$index]['field'].' = '.$val[$index]['value'].' THEN '.$val[$field]['value'];
+					$has_update_fields = TRUE;
+					$final[$val[$field]['field']][] = 'WHEN '.$index_field.' = '.$val[$index]['value'].' THEN '.$val[$field]['value'];
 				}
 			}
+
+			if ($has_update_fields)
+			{
+				$ids[] = $val[$index]['value'];
+			}
+		}
+
+		if (empty($final))
+		{
+			return '';
 		}
 
 		$cases = '';
@@ -2068,7 +2091,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				.'ELSE '.$k.' END, ';
 		}
 
-		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', NULL, FALSE);
+		$this->where($index_field.' IN('.implode(',', $ids).')', NULL, FALSE);
 
 		return 'UPDATE '.$table.' SET '.substr($cases, 0, -2).$this->_compile_wh('qb_where');
 	}
@@ -2097,12 +2120,17 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		foreach ($key as $k => $v)
 		{
 			$index_set = FALSE;
+			$has_update_fields = FALSE;
 			$clean = array();
 			foreach ($v as $k2 => $v2)
 			{
 				if ($k2 === $index)
 				{
 					$index_set = TRUE;
+				}
+				else
+				{
+					$has_update_fields = TRUE;
 				}
 
 				$clean[$k2] = array(
@@ -2114,6 +2142,10 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 			if ($index_set === FALSE)
 			{
 				return $this->display_error('db_batch_missing_index');
+			}
+			elseif ( ! $has_update_fields)
+			{
+				continue;
 			}
 
 			$this->qb_set_ub[] = $clean;

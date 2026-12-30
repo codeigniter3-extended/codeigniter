@@ -384,17 +384,17 @@ class CI_DB_result {
 	{
 		isset($this->custom_result_object[$type]) OR $this->custom_result_object[$type] = $this->custom_result_object($type);
 
-		if (count($this->custom_result_object[$type]) === 0)
+		if (count($this->custom_result_object[$type]) === 0 OR ! isset($this->custom_result_object[$type][$n]))
 		{
 			return NULL;
 		}
 
-		if ($n !== $this->current_row && isset($this->custom_result_object[$type][$n]))
+		if ($n !== $this->current_row)
 		{
 			$this->current_row = $n;
 		}
 
-		return $this->custom_result_object[$type][$this->current_row];
+		return $this->custom_result_object[$type][$n];
 	}
 
 	// --------------------------------------------------------------------
@@ -408,17 +408,17 @@ class CI_DB_result {
 	public function row_object($n = 0)
 	{
 		$result = $this->result_object();
-		if (count($result) === 0)
+		if (count($result) === 0 OR ! isset($result[$n]))
 		{
 			return NULL;
 		}
 
-		if ($n !== $this->current_row && isset($result[$n]))
+		if ($n !== $this->current_row)
 		{
 			$this->current_row = $n;
 		}
 
-		return $result[$this->current_row];
+		return $result[$n];
 	}
 
 	// --------------------------------------------------------------------
@@ -432,17 +432,17 @@ class CI_DB_result {
 	public function row_array($n = 0)
 	{
 		$result = $this->result_array();
-		if (count($result) === 0)
+		if (count($result) === 0 OR ! isset($result[$n]))
 		{
 			return NULL;
 		}
 
-		if ($n !== $this->current_row && isset($result[$n]))
+		if ($n !== $this->current_row)
 		{
 			$this->current_row = $n;
 		}
 
-		return $result[$this->current_row];
+		return $result[$n];
 	}
 
 	// --------------------------------------------------------------------

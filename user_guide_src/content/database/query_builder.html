@@ -806,7 +806,11 @@ Here is an example using an array:</p>
 </pre></div>
 </div>
 <p>The first parameter will contain the table name, the second is an associative
-array of values, the third parameter is the where key.</p>
+array of values, the third parameter is the where key. Rows that contain only
+the index key are ignored. If no row contains other fields to update,
+<code class="docutils literal"><span class="pre">update_batch()</span></code> fails with the
+missing-data error. The same filtering applies to
+<code class="docutils literal"><span class="pre">set_update_batch()</span></code>.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">All values are escaped automatically producing safer queries.</p>

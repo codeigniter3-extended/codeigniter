@@ -80,6 +80,35 @@ class Update_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_update_batch_skips_rows_without_update_fields()
+	{
+		$data = array(
+			array('id' => 1, 'name' => 'Updated Developer'),
+			array('id' => 2)
+		);
+
+		$this->assertEquals(1, $this->db->update_batch('job', $data, 'id'));
+		$this->assertEquals('Updated Developer', $this->db->where('id', 1)->get('job')->row()->name);
+		$this->assertEquals('Politician', $this->db->where('id', 2)->get('job')->row()->name);
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_update_batch_rejects_rows_with_only_the_index()
+	{
+		$data = array(
+			array('id' => 1),
+			array('id' => 2)
+		);
+
+		$this->assertFalse($this->db->update_batch('job', $data, 'id'));
+		$this->assertFalse($this->db->update_batch('job', array(array('id' => 1)), 'id'));
+		$this->assertEquals('Developer', $this->db->where('id', 1)->get('job')->row()->name);
+		$this->assertEquals('Politician', $this->db->where('id', 2)->get('job')->row()->name);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_get_compiled_update_resets_write_state()
 	{
 		$this->db->where('id', 1)->set('name', 'Compiled Update');

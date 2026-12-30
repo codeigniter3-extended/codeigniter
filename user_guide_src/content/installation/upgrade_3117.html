@@ -470,4 +470,65 @@ customized this file, it is already updated by Step 1. If you have customized it
 handle check into your copied <code class="docutils literal"><span class="pre">create_captcha()</span></code>
 function, then restore it.</p>
 </div>
+<div class="section" id="step-40-update-system-database-db-result-php">
+<h2>Step 40: Update system/database/DB_result.php<a class="headerlink" href="#step-40-update-system-database-db-result-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_result.php</span></code>,
+<code class="docutils literal"><span class="pre">row_array()</span></code>,
+<code class="docutils literal"><span class="pre">row_object()</span></code>, and
+<code class="docutils literal"><span class="pre">custom_row_object()</span></code> now return
+<code class="docutils literal"><span class="pre">NULL</span></code> for an out-of-range row index
+instead of returning the current row, and they leave the current row index unchanged. If you have
+not customized this file, it is already updated by Step 1. If you have customized it, merge the
+out-of-range index checks into your copied methods, then restore it.</p>
+</div>
+<div class="section" id="step-41-update-system-database-db-query-builder-php">
+<h2>Step 41: Update system/database/DB_query_builder.php<a class="headerlink" href="#step-41-update-system-database-db-query-builder-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_query_builder.php</span></code>,
+<code class="docutils literal"><span class="pre">set_update_batch()</span></code> now ignores rows that
+contain only the index column, and <code class="docutils literal"><span class="pre">update_batch()</span></code>
+fails with the existing missing-data error when no update data remains instead of generating invalid
+SQL or emitting an undefined-variable warning. The base
+<code class="docutils literal"><span class="pre">_update_batch()</span></code> method also initializes
+its update field list, omits index-only rows from the generated statement, and returns an empty
+string when no update fields remain. If you have not customized this file, it is already updated by
+Step 1. If you have customized it, merge the row filtering and SQL builder guards into your copied
+methods, then restore it.</p>
+</div>
+<div class="section" id="step-42-update-system-database-drivers-postgre-postgre-driver-php">
+<h2>Step 42: Update system/database/drivers/postgre/postgre_driver.php<a class="headerlink" href="#step-42-update-system-database-drivers-postgre-postgre-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/drivers/postgre/postgre_driver.php</span></code>,
+<code class="docutils literal"><span class="pre">_update_batch()</span></code> now initializes its
+update field list, omits index-only rows from the generated statement, uses the normalized index
+field name in the <code class="docutils literal"><span class="pre">CASE</span></code> expression, and
+returns an empty string when no update fields remain. If you have not customized this file, it is
+already updated by Step 1. If you have customized it, merge the guard into your copied
+<code class="docutils literal"><span class="pre">_update_batch()</span></code> method, then restore
+it.</p>
+</div>
+<div class="section" id="step-43-update-system-database-drivers-pdo-subdrivers-pdo-pgsql-driver-php">
+<h2>Step 43: Update system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php<a class="headerlink" href="#step-43-update-system-database-drivers-pdo-subdrivers-pdo-pgsql-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php</span></code>,
+<code class="docutils literal"><span class="pre">_update_batch()</span></code> now initializes its
+update field list, omits index-only rows from the generated statement, uses the normalized index
+field name in the <code class="docutils literal"><span class="pre">CASE</span></code> expression, and
+returns an empty string when no update fields remain. If you have not customized this file, it is
+already updated by Step 1. If you have customized it, merge the guard into your copied
+<code class="docutils literal"><span class="pre">_update_batch()</span></code> method, then restore
+it.</p>
+</div>
+<div class="section" id="step-44-update-system-libraries-upload-php">
+<h2>Step 44: Update system/libraries/Upload.php<a class="headerlink" href="#step-44-update-system-libraries-upload-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Upload.php</span></code>,
+<code class="docutils literal"><span class="pre">_file_mime_type()</span></code> now checks that
+<code class="docutils literal"><span class="pre">shell_exec()</span></code>,
+<code class="docutils literal"><span class="pre">fread()</span></code>, and
+<code class="docutils literal"><span class="pre">mime_content_type()</span></code> results are non-empty
+strings before using them, avoiding a PHP 8.1+ deprecation warning when
+<code class="docutils literal"><span class="pre">shell_exec()</span></code> returns
+<code class="docutils literal"><span class="pre">NULL</span></code> and preserving the configured file
+type fallback. If you have not customized this file, it is already updated by Step 1. If you have
+customized it, merge the result type and length checks into your copied
+<code class="docutils literal"><span class="pre">_file_mime_type()</span></code> method, then restore
+it.</p>
+</div>
 </div>

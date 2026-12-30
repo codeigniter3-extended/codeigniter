@@ -903,6 +903,65 @@ PHP;
 		$this->assertSame('123', $result['limit_int']);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_file_mime_type_handles_empty_shell_output_and_failed_mime_fallback()
+	{
+		if (DIRECTORY_SEPARATOR === '\\' OR ! function_usable('shell_exec'))
+		{
+			$this->markTestSkipped('shell_exec() must be available on a Unix-like platform.');
+		}
+
+		$dir = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'ci_upload_mime_'.uniqid('', TRUE);
+		mkdir($dir, 0777, TRUE);
+		$script = $dir.DIRECTORY_SEPARATOR.'file';
+		file_put_contents($script, "#!/bin/sh\nexit 0\n");
+		chmod($script, 0755);
+
+		$old_path = getenv('PATH');
+		putenv('PATH='.$dir.PATH_SEPARATOR.$old_path);
+
+		$upload = $this->upload;
+		$method = new ReflectionMethod($upload, '_file_mime_type');
+		$method->setAccessible(TRUE);
+		$tmp_file = $dir.DIRECTORY_SEPARATOR.'missing-upload.tmp';
+		$exception = NULL;
+
+		try
+		{
+			$file_type = $this->ci_call_without_php_errors(function () use ($upload, $method, $tmp_file)
+			{
+				$method->invoke($upload, array(
+					'tmp_name' => $tmp_file,
+					'type' => 'application/x-ci-upload-test'
+				));
+				return $upload->file_type;
+			});
+		}
+		catch (Exception $e)
+		{
+			$exception = $e;
+		}
+
+		if ($old_path !== FALSE)
+		{
+			putenv('PATH='.$old_path);
+		}
+		else
+		{
+			putenv('PATH');
+		}
+		@unlink($script);
+		@rmdir($dir);
+
+		if ($exception !== NULL)
+		{
+			throw $exception;
+		}
+
+		$this->assertSame('application/x-ci-upload-test', $file_type);
+	}
+
 }
 
 class Upload_test_Unreadable_Stream {

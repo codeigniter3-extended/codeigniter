@@ -117,6 +117,12 @@ digit in the first parameter:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$row</span> <span class="o">=</span> <span class="nv">$query</span><span class="o">-&gt;</span><span class="na">row_array</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>If the requested row number does not exist, <code class="docutils literal"><span class="pre">NULL</span></code>
+is returned without changing the current row index. This applies to
+<code class="docutils literal"><span class="pre">row()</span></code>,
+<code class="docutils literal"><span class="pre">row_array()</span></code>,
+<code class="docutils literal"><span class="pre">row_object()</span></code>, and
+<code class="docutils literal"><span class="pre">custom_row_object()</span></code>.</p>
 <p>In addition, you can walk forward/backwards/first/last through your
 results using these variations:</p>
 <blockquote>

@@ -303,6 +303,40 @@ class DB_result_test extends CI_TestCase {
 		$empty = $this->db->where('id', 999)->get('job');
 		$this->assertSame(array(), $empty->custom_result_object('DB_result_test_Row'));
 	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_out_of_range_row_indexes_return_null_without_changing_current_row()
+	{
+		$result = $this->db->select('id, name')->from('job')->order_by('id', 'asc')->get();
+
+		$row = $result->row_array(2);
+		$this->assertSame('Accountant', $row['name']);
+		$this->assertNull($result->row_array(99));
+		$this->assertNull($result->row_array(-1));
+		$this->assertNull($result->row(99, 'array'));
+		$this->assertSame(2, $result->current_row);
+		$row = $result->row_array(2);
+		$this->assertSame('Accountant', $row['name']);
+
+		$object = $result->row_object(1);
+		$this->assertSame('Politician', $object->name);
+		$this->assertNull($result->row_object(4));
+		$this->assertNull($result->row_object(-1));
+		$this->assertNull($result->row(99));
+		$this->assertSame(1, $result->current_row);
+		$object = $result->row_object(1);
+		$this->assertSame('Politician', $object->name);
+
+		$custom = $result->custom_row_object(3, 'DB_result_test_Row');
+		$this->assertSame('Musician', $custom->name);
+		$this->assertNull($result->custom_row_object(4, 'DB_result_test_Row'));
+		$this->assertNull($result->custom_row_object(-1, 'DB_result_test_Row'));
+		$this->assertNull($result->row(99, 'DB_result_test_Row'));
+		$this->assertSame(3, $result->current_row);
+		$custom = $result->custom_row_object(3, 'DB_result_test_Row');
+		$this->assertSame('Musician', $custom->name);
+	}
 	// ------------------------------------------------------------------------
 
 	public function test_base_result_cached_counts_empty_custom_and_default_hooks()

@@ -337,6 +337,11 @@ class Platform_sql_test_Pdo_Pgsql_Driver extends CI_DB_pdo_pgsql_driver {
 		return $this->_limit($sql);
 	}
 
+	public function update_batch_sql($table, $values, $index)
+	{
+		return $this->_update_batch($table, $values, $index);
+	}
+
 }
 
 class Platform_sql_test_Mysqli_Forge extends CI_DB_mysqli_forge {
@@ -538,6 +543,47 @@ class Platform_sql_test extends CI_TestCase {
 		$this->assertStringContains('WHEN 1 THEN \'One\'', $batch);
 		$this->assertStringContains('WHEN 2 THEN \'Two\'', $batch);
 		$this->assertStringContains('WHERE id IN(1,2)', $batch);
+
+		$postgre = new Platform_sql_test_Postgre_Driver();
+		$pgsql = new Platform_sql_test_Pdo_Pgsql_Driver();
+		$mixed = array(
+			array(
+				'id' => array('field' => 'id', 'value' => 1),
+				'name' => array('field' => 'name', 'value' => "'One'")
+			),
+			array(
+				'id' => array('field' => 'id', 'value' => 2)
+			)
+		);
+		$index_only = array(
+			array(
+				'id' => array('field' => 'id', 'value' => 3)
+			)
+		);
+
+		$sql = $this->ci_call_without_php_errors(function () use ($postgre, $pgsql, $mixed, $index_only)
+		{
+			$postgre->reset_query();
+			$postgre_mixed = $postgre->update_batch_sql('jobs', $mixed, 'id');
+			$postgre->reset_query();
+			$postgre_empty = $postgre->update_batch_sql('jobs', $index_only, 'id');
+
+			$pgsql->reset_query();
+			$pgsql_mixed = $pgsql->update_batch_sql('jobs', $mixed, 'id');
+			$pgsql->reset_query();
+			$pgsql_empty = $pgsql->update_batch_sql('jobs', $index_only, 'id');
+
+			return array($postgre_mixed, $postgre_empty, $pgsql_mixed, $pgsql_empty);
+		});
+
+		foreach (array($sql[0], $sql[2]) as $mixed_sql)
+		{
+			$this->assertStringContains('WHEN 1 THEN', $mixed_sql);
+			$this->assertStringContains('WHERE id IN(1)', $mixed_sql);
+			$this->assertFalse(strpos($mixed_sql, '2') !== FALSE);
+		}
+		$this->assertSame('', $sql[1]);
+		$this->assertSame('', $sql[3]);
 	}
 
 	// --------------------------------------------------------------------

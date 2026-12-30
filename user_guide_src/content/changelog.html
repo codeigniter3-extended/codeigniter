@@ -286,6 +286,31 @@ passed a failed <code class="docutils literal"><span class="pre">opendir()</span
 <code class="docutils literal"><span class="pre">readdir()</span></code> and <code class="docutils literal"><span class="pre">closedir()</span></code>,
 which throws a <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. Expired
 image cleanup is now skipped when the image directory handle cannot be opened.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/results.html"><span class="doc">Query Results</span></a>
+methods <code class="docutils literal"><span class="pre">row_array()</span></code>,
+<code class="docutils literal"><span class="pre">row_object()</span></code>, and
+<code class="docutils literal"><span class="pre">custom_row_object()</span></code> returned the current row
+when asked for an out-of-range row index instead of
+<code class="docutils literal"><span class="pre">NULL</span></code>. They now return
+<code class="docutils literal"><span class="pre">NULL</span></code> and leave the current row index unchanged.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/query_builder.html"><span class="doc">Query Builder</span></a>
+batch updates could generate an invalid
+<code class="docutils literal"><span class="pre">UPDATE ... SET WHERE ...</span></code> statement or an
+undefined-variable warning when rows contained only the index column. Such rows are now ignored,
+and <code class="docutils literal"><span class="pre">update_batch()</span></code> fails with the existing
+missing-data error when no update data remains. The base, PostgreSQL, and PDO PostgreSQL batch
+update SQL builders also initialize their update field list and omit index-only rows from the
+generated statement.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>
+MIME detection passed a <code class="docutils literal"><span class="pre">NULL</span></code>
+<code class="docutils literal"><span class="pre">shell_exec()</span></code> result to
+<code class="docutils literal"><span class="pre">strlen()</span></code>, emitting a deprecation warning on
+PHP 8.1+, and stored a <code class="docutils literal"><span class="pre">FALSE</span></code>
+<code class="docutils literal"><span class="pre">mime_content_type()</span></code> result before falling
+back. Empty or non-string detection results from <code class="docutils literal"><span class="pre">shell_exec()</span></code>,
+<code class="docutils literal"><span class="pre">fread()</span></code>, and
+<code class="docutils literal"><span class="pre">mime_content_type()</span></code> are now ignored so the
+configured file type fallback is preserved without PHP warnings.</li>
 </ul>
 </div>
 </div>
