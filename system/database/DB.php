@@ -134,9 +134,21 @@ function &DB($params = '', $query_builder_override = NULL)
 
 			foreach ($extra as $key => $val)
 			{
-				if (is_string($val) && in_array(strtoupper($val), array('TRUE', 'FALSE', 'NULL')))
+				if (is_string($val))
 				{
-					$val = var_export($val, TRUE);
+					$upper = strtoupper($val);
+					if ($upper === 'TRUE')
+					{
+						$val = TRUE;
+					}
+					elseif ($upper === 'FALSE')
+					{
+						$val = FALSE;
+					}
+					elseif ($upper === 'NULL')
+					{
+						$val = NULL;
+					}
 				}
 
 				$params[$key] = $val;

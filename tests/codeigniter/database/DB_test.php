@@ -298,7 +298,7 @@ class DB_test extends CI_TestCase {
 	{
 		$this->_create_config_driver_files();
 
-		$db = DB('dbconfig://user:p%40ss@db.example:3307/my%20db?flag=TRUE&mode=FALSE&other=NULL&charset=utf8', FALSE);
+		$db = DB('dbconfig://user:p%40ss@db.example:3307/my%20db?flag=TRUE&mode=FALSE&other=NULL&lower=true&mixed=False&nil=null&charset=utf8', FALSE);
 		$this->assertInstanceOf('CI_DB_dbconfig_driver', $db);
 		$this->assertSame('dbconfig', $db->params['dbdriver']);
 		$this->assertSame('db.example', $db->params['hostname']);
@@ -306,9 +306,12 @@ class DB_test extends CI_TestCase {
 		$this->assertSame('user', $db->params['username']);
 		$this->assertSame('p@ss', $db->params['password']);
 		$this->assertSame('my db', $db->params['database']);
-		$this->assertSame("'TRUE'", $db->params['flag']);
-		$this->assertSame("'FALSE'", $db->params['mode']);
-		$this->assertSame("'NULL'", $db->params['other']);
+		$this->assertTrue($db->params['flag']);
+		$this->assertFalse($db->params['mode']);
+		$this->assertNull($db->params['other']);
+		$this->assertTrue($db->params['lower']);
+		$this->assertFalse($db->params['mixed']);
+		$this->assertNull($db->params['nil']);
 		$this->assertSame('utf8', $db->params['charset']);
 
 		$this->_assert_db_error('Invalid DB Connection String', 'http:///');

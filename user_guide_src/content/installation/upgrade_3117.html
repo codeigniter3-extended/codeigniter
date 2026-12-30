@@ -142,4 +142,19 @@ customized this file, it is already updated by Step 1. If you have customized it
 the scheme, SSL context, and timeout parsing changes into your copied file, then
 restore it.</p>
 </div>
+<div class="section" id="step-12-update-system-database-db-php">
+<h2>Step 12: Update system/database/DB.php<a class="headerlink" href="#step-12-update-system-database-db-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB.php</span></code>,
+query-string overrides in a database DSN now convert the values
+<code class="docutils literal"><span class="pre">TRUE</span></code>,
+<code class="docutils literal"><span class="pre">FALSE</span></code>, and
+<code class="docutils literal"><span class="pre">NULL</span></code>
+(case-insensitively) to boolean and
+<code class="docutils literal"><span class="pre">NULL</span></code> values instead of quoted
+strings, so settings such as
+<code class="docutils literal"><span class="pre">db_debug=FALSE</span></code> reach the driver
+with their documented types. If you have not customized this file, it is already
+updated by Step 1. If you have customized it, merge the DSN override conversion into
+your copied file, then restore it.</p>
+</div>
 </div>

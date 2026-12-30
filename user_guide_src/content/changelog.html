@@ -98,6 +98,12 @@ and lose access to core services. The new
 <code>set_callback_object()</code> method selects a separate callback target
 while preserving the default controller behavior, and
 <code>callback_object()</code> returns the current target.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/index.html"><span class="doc">Database</span></a>
+DSN query-string overrides converted <code>TRUE</code>, <code>FALSE</code>, and
+<code>NULL</code> to quoted strings such as <code>'FALSE'</code>, which are truthy
+and caused settings such as <code>db_debug=FALSE</code> and
+<code>pconnect=FALSE</code> to behave as enabled. DSN overrides now parse those
+case-insensitive keywords as real boolean and <code>NULL</code> values.</li>
 </ul>
 </div>
 </div>

@@ -95,6 +95,11 @@ the config variables as a query string.</p>
 <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">load</span><span class="o">-&gt;</span><span class="na">database</span><span class="p">(</span><span class="nv">$dsn</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>Query-string values <code class="docutils literal"><span class="pre">TRUE</span></code>,
+<code class="docutils literal"><span class="pre">FALSE</span></code>, and
+<code class="docutils literal"><span class="pre">NULL</span></code> are matched case-insensitively
+and converted to their boolean and <code class="docutils literal"><span class="pre">NULL</span></code>
+values. All other values are passed as strings.</p>
 </div>
 </div>
 <div class="section" id="connecting-to-multiple-databases">
