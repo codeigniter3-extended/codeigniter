@@ -143,6 +143,33 @@ class UserAgent_test extends CI_TestCase {
 		$this->assertEquals('120.0.0.0', $this->agent->version());
 	}
 
+	public function test_parse_edge()
+	{
+		// Chromium-based Edge (desktop) - must not be reported as Chrome.
+		$this->agent->parse('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36 Edg/91.0.864.59');
+		$this->assertEquals('Edge', $this->agent->browser());
+		$this->assertEquals('91.0.864.59', $this->agent->version());
+		$this->assertTrue($this->agent->is_browser('Edg'));
+		$this->assertFalse($this->agent->is_browser('Chrome'));
+		$this->assertFalse($this->agent->is_browser('Edge'));
+
+		// Legacy EdgeHTML (Spartan) - the Edge rule must take precedence over Edg.
+		$this->agent->parse('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.18363');
+		$this->assertEquals('Edge Legacy', $this->agent->browser());
+		$this->assertEquals('18.18363', $this->agent->version());
+		$this->assertTrue($this->agent->is_browser('Edge'));
+		$this->assertFalse($this->agent->is_browser('Edg'));
+
+		// Mobile Chromium-based Edge tokens (EdgA and EdgiOS) omit the trailing "e".
+		$this->agent->parse('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.0.0');
+		$this->assertEquals('Edge', $this->agent->browser());
+		$this->assertEquals('120.0.0.0', $this->agent->version());
+
+		$this->agent->parse('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/120.0.2210.126 Mobile/15E148 Safari/605.1.15');
+		$this->assertEquals('Edge', $this->agent->browser());
+		$this->assertEquals('120.0.2210.126', $this->agent->version());
+	}
+
 	public function test_parse_robot()
 	{
 		$robot_agent = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';

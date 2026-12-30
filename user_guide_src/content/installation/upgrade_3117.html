@@ -99,4 +99,17 @@ that your <code class="docutils literal"><span class="pre">$config['sess_save_pa
 <code class="docutils literal"><span class="pre">tcp://</span></code>,
 <code class="docutils literal"><span class="pre">host:port</span></code>, or a Unix socket path.</p>
 </div>
+<div class="section" id="step-9-check-config-user-agents-php">
+<h2>Step 9: Check config/user_agents.php<a class="headerlink" href="#step-9-check-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
+<p><code class="docutils literal"><span class="pre">application/config/user_agents.php</span></code>
+now maps the legacy <code class="docutils literal"><span class="pre">Edge</span></code>
+browser token to <code class="docutils literal"><span class="pre">Edge Legacy</span></code>
+and maps the modern Chromium-based
+<code class="docutils literal"><span class="pre">Edg</span></code> token to
+<code class="docutils literal"><span class="pre">Edge</span></code> before
+<code class="docutils literal"><span class="pre">Chrome</span></code>. If you have
+customized this file, update your
+<code class="docutils literal"><span class="pre">$browsers</span></code> array in the
+same way so Chromium-based Microsoft Edge is not reported as Chrome.</p>
+</div>
 </div>
