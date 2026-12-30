@@ -649,9 +649,10 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 	 * @param	string	$script	PHP source code (without opening tag)
 	 * @param	array	$args	Arguments passed to the script
 	 * @param	array	$ini	PHP INI settings (key => value)
+	 * @param	array	$flags	Additional PHP CLI flags
 	 * @return	array|bool	FALSE if the PHP CLI binary is not available
 	 */
-	public function run_php_cli($script, $args = array(), $ini = array())
+	public function run_php_cli($script, $args = array(), $ini = array(), $flags = array())
 	{
 		$binary = $this->_find_php_binary('php');
 		if ($binary === FALSE)
@@ -670,7 +671,12 @@ class CI_TestCase extends \PHPUnit\Framework\TestCase {
 			: '<?php '.$script;
 		file_put_contents($script_path, $script);
 
-		$command = escapeshellarg($binary).' -d display_errors=1 -d date.timezone=UTC';
+		$command = escapeshellarg($binary);
+		foreach ($flags as $flag)
+		{
+			$command .= ' '.escapeshellarg($flag);
+		}
+		$command .= ' -d display_errors=1 -d date.timezone=UTC';
 		foreach ($ini as $key => $value)
 		{
 			$command .= ' -d '.escapeshellarg($key.'='.$value);

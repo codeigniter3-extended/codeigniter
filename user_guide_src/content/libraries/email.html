@@ -599,7 +599,8 @@ successful. To stop this behaviour pass FALSE:</p>
 <code class="docutils literal"><span class="pre">FALSE</span></code> and reports that no recipients were specified.
 When using SMTP, an address containing a carriage return or line feed is
 rejected and the message is not sent, so an address cannot inject extra SMTP
-commands.</p>
+commands. Addresses validated by the library must have a non-empty domain, so
+an address ending with <code>@</code> is rejected.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
 <p class="last">In order to use the <code class="docutils literal"><span class="pre">print_debugger()</span></code> method, you need

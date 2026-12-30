@@ -1056,13 +1056,17 @@ class CI_Email {
 		if (function_exists('idn_to_ascii') && strpos($email, '@'))
 		{
 			list($account, $domain) = explode('@', $email, 2);
-			$domain = defined('INTL_IDNA_VARIANT_UTS46')
-				? idn_to_ascii($domain, 0, INTL_IDNA_VARIANT_UTS46)
-				: idn_to_ascii($domain);
 
-			if ($domain !== FALSE)
+			if ($domain !== '')
 			{
-				$email = $account.'@'.$domain;
+				$domain = defined('INTL_IDNA_VARIANT_UTS46')
+					? idn_to_ascii($domain, 0, INTL_IDNA_VARIANT_UTS46)
+					: idn_to_ascii($domain);
+
+				if ($domain !== FALSE)
+				{
+					$email = $account.'@'.$domain;
+				}
 			}
 		}
 
@@ -1898,13 +1902,17 @@ class CI_Email {
 		if (function_exists('idn_to_ascii') && strpos($email, '@'))
 		{
 			list($account, $domain) = explode('@', $email, 2);
-			$domain = defined('INTL_IDNA_VARIANT_UTS46')
-				? idn_to_ascii($domain, 0, INTL_IDNA_VARIANT_UTS46)
-				: idn_to_ascii($domain);
 
-			if ($domain !== FALSE)
+			if ($domain !== '')
 			{
-				$email = $account.'@'.$domain;
+				$domain = defined('INTL_IDNA_VARIANT_UTS46')
+					? idn_to_ascii($domain, 0, INTL_IDNA_VARIANT_UTS46)
+					: idn_to_ascii($domain);
+
+				if ($domain !== FALSE)
+				{
+					$email = $account.'@'.$domain;
+				}
 			}
 		}
 

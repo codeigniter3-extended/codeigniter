@@ -112,4 +112,13 @@ customized this file, update your
 <code class="docutils literal"><span class="pre">$browsers</span></code> array in the
 same way so Chromium-based Microsoft Edge is not reported as Chrome.</p>
 </div>
+<div class="section" id="step-10-update-system-libraries-email-php">
+<h2>Step 10: Update system/libraries/Email.php<a class="headerlink" href="#step-10-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>
+<code class="docutils literal"><span class="pre">valid_email()</span></code> and shell-address validation now reject an
+empty domain before calling <code class="docutils literal"><span class="pre">idn_to_ascii()</span></code>, avoiding a
+<code class="docutils literal"><span class="pre">ValueError</span></code> on PHP 8.4 with the
+<code class="docutils literal"><span class="pre">intl</span></code> extension. If you have not customized
+<code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>, replace it with the version from the release package. If you have customized it, merge the empty-domain guard into both validation paths in your copy.</p>
+</div>
 </div>

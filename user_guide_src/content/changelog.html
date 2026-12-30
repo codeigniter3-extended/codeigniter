@@ -79,6 +79,11 @@ only included an ASCII <code>name="..."</code> parameter in attachment
 <code>Content-Type</code> headers, which could corrupt non-ASCII filenames in
 mail clients. Attachment headers now also include an RFC 2231
 <code>name*=</code> parameter encoded with the configured message charset.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+<code>valid_email()</code> and shell-address validation passed an empty domain to
+<code>idn_to_ascii()</code> when an address ended with <code>@</code>, which throws a
+<code>ValueError</code> on PHP 8.4 with the <code>intl</code> extension. Empty domains
+are now rejected before IDN conversion.</li>
 <li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/form_validation.html"><span class="doc">Form Validation</span></a>
 always resolved <code>callback_</code> rules against the CodeIgniter instance,
 forcing code that used model or service callbacks to overwrite <code>$CI</code>

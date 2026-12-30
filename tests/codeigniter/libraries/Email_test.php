@@ -690,6 +690,8 @@ class Email_test extends CI_TestCase {
 		$this->assertFalse($email->validate_email_for_shell($bad));
 		$bad = 'user.@example.com';
 		$this->assertFalse($email->validate_email_for_shell($bad));
+		$bad = 'user@';
+		$this->assertFalse($email->validate_email_for_shell($bad));
 	}
 
 	// --------------------------------------------------------------------
@@ -2000,6 +2002,10 @@ if ( ! function_exists('idn_to_ascii'))
 {
 	function idn_to_ascii($domain, $options = 0, $variant = 0)
 	{
+		if ($domain === '')
+		{
+			throw new Exception('idn_to_ascii() must not be called with an empty domain.');
+		}
 		if (strpos($domain, 'fail') !== FALSE)
 		{
 			return FALSE;
@@ -2014,7 +2020,7 @@ if ( ! function_exists('idn_to_ascii'))
 if (isset($argv[1]) && $argv[1] === 'variant')
 {
 	define('MOCK_INTL_UTS46', 1);
-	define('INTL_IDNA_VARIANT_UTS46', 1);
+	defined('INTL_IDNA_VARIANT_UTS46') OR define('INTL_IDNA_VARIANT_UTS46', 1);
 }
 function config_item($item) { return $item === 'charset' ? 'utf-8' : NULL; }
 function log_message($level, $message) { return TRUE; }
@@ -2033,20 +2039,28 @@ $bad = "user@fail\xC3\xBC.de";
 $shell_bad = $bad;
 $shell_bad_result = $email->shell($shell_bad);
 $valid_bad_result = $email->valid_email($bad);
+$empty = 'user@';
+$shell_empty = $empty;
+$shell_empty_result = $email->shell($shell_empty);
+$valid_empty_result = $email->valid_email($empty);
 echo json_encode(array(
 	$shell_result,
 	$shell_good,
 	$valid_result,
 	$shell_bad_result,
 	$shell_bad,
-	$valid_bad_result
+	$valid_bad_result,
+	$shell_empty_result,
+	$shell_empty,
+	$valid_empty_result
 ));
 PHP;
 		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
+		$flags = function_exists('idn_to_ascii') ? array('-d', 'disable_functions=idn_to_ascii') : array();
 
 		foreach (array('variant' => 'user@xn--variant.de', 'plain' => 'user@xn--plain.de') as $mode => $expected_email)
 		{
-			$response = $this->run_php_cli($script, array($mode));
+			$response = $this->run_php_cli($script, array($mode), array(), $flags);
 			$this->assertNotFalse($response);
 			if (trim($response['output']) === 'SKIP')
 			{
@@ -2060,6 +2074,9 @@ PHP;
 			$this->assertSame(FALSE, $data[3]);
 			$this->assertSame("user@fail\xC3\xBC.de", $data[4]);
 			$this->assertSame(FALSE, $data[5]);
+			$this->assertSame(FALSE, $data[6]);
+			$this->assertSame('user@', $data[7]);
+			$this->assertSame(FALSE, $data[8]);
 		}
 	}
 
