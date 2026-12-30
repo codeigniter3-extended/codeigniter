@@ -113,18 +113,18 @@ function &DB($params = '', $query_builder_override = NULL)
 		 * parameter. DSNs must have this prototype:
 		 * $dsn = 'driver://username:password@hostname/database';
 		 */
-		if (($dsn = @parse_url($params)) === FALSE)
+		if (($dsn = @parse_url($params)) === FALSE OR ! isset($dsn['scheme']))
 		{
 			show_error('Invalid DB Connection String');
 		}
 
 		$params = array(
 			'dbdriver'	=> $dsn['scheme'],
-			'hostname'	=> isset($dsn['host']) ? rawurldecode($dsn['host']) : '',
-			'port'		=> isset($dsn['port']) ? rawurldecode($dsn['port']) : '',
-			'username'	=> isset($dsn['user']) ? rawurldecode($dsn['user']) : '',
-			'password'	=> isset($dsn['pass']) ? rawurldecode($dsn['pass']) : '',
-			'database'	=> isset($dsn['path']) ? rawurldecode(substr($dsn['path'], 1)) : ''
+			'hostname'	=> isset($dsn['host']) ? rawurldecode((string) $dsn['host']) : '',
+			'port'		=> isset($dsn['port']) ? rawurldecode((string) $dsn['port']) : '',
+			'username'	=> isset($dsn['user']) ? rawurldecode((string) $dsn['user']) : '',
+			'password'	=> isset($dsn['pass']) ? rawurldecode((string) $dsn['pass']) : '',
+			'database'	=> isset($dsn['path']) ? rawurldecode(substr((string) $dsn['path'], 1)) : ''
 		);
 
 		// Were additional config items set?

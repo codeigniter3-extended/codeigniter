@@ -320,6 +320,18 @@ class DB_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_db_dsn_missing_scheme_rejected_without_php_warning()
+	{
+		$this->_create_config_driver_files();
+
+		$this->_assert_db_error('Invalid DB Connection String', '://host/db', FALSE);
+
+		$db = DB('dbconfig://user@db.example:3307/dbname', FALSE);
+		$this->assertSame('3307', $db->params['port']);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_db_subdriver_reload()
 	{
 		$this->_create_config_driver_files();

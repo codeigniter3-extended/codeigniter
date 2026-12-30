@@ -239,6 +239,11 @@ constructor accessed array offsets when <code class="docutils literal"><span cla
 <code class="docutils literal"><span class="pre">FALSE</span></code> for malformed server URLs, causing PHP warnings. Malformed
 URLs now produce a client with an empty host instead, and HTTP requests fail through the
 existing response error path.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/connecting.html"><span class="doc">Database</span></a>
+DSN parser accessed a missing <code class="docutils literal"><span class="pre">scheme</span></code> offset
+when a DSN string could not be parsed into a driver scheme, causing PHP warnings. Malformed DSN
+strings are now rejected with the existing invalid connection-string error, and parsed DSN
+components are cast to strings before URL decoding.</li>
 </ul>
 </div>
 </div>

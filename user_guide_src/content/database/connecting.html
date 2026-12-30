@@ -89,6 +89,9 @@ have this prototype:</p>
 <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">load</span><span class="o">-&gt;</span><span class="na">database</span><span class="p">(</span><span class="nv">$dsn</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>DSN strings must include a valid <code class="docutils literal"><span class="pre">dbdriver://</span></code>
+scheme. Strings that cannot be parsed or that omit the driver scheme are rejected with an invalid
+connection-string error.</p>
 <p>To override default config values when connecting with a DSN string, add
 the config variables as a query string.</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$dsn</span> <span class="o">=</span> <span class="s1">&#39;dbdriver://username:password@hostname/database?char_set=utf8&amp;dbcollat=utf8_general_ci&amp;cache_on=true&amp;cachedir=/path/to/cache&#39;</span><span class="p">;</span>

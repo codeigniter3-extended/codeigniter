@@ -384,4 +384,14 @@ have not customized this file, it is already updated by Step 1. If you have cust
 the <code class="docutils literal"><span class="pre">parse_url()</span></code> result checks into your copied methods,
 then restore it.</p>
 </div>
+<div class="section" id="step-32-update-system-database-db-php">
+<h2>Step 32: Update system/database/DB.php<a class="headerlink" href="#step-32-update-system-database-db-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB.php</span></code>, the database
+DSN parser now rejects parsed DSN arrays without a driver
+<code class="docutils literal"><span class="pre">scheme</span></code> as an invalid connection string
+instead of accessing a missing array offset, and casts parsed port and other components to strings
+before URL decoding. If you have not customized this file, it is already updated by Step 1. If you
+have customized it, merge the DSN scheme check and component casts into your copied
+<code class="docutils literal"><span class="pre">DB()</span></code> function, then restore it.</p>
+</div>
 </div>
