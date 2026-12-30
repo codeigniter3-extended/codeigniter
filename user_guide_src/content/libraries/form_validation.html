@@ -546,8 +546,10 @@ to create custom rules: anything that <code class="docutils literal"><span class
 <p>The above code would use the <code class="docutils literal"><span class="pre">valid_username()</span></code> method from your
 <code class="docutils literal"><span class="pre">Users_model</span></code> object.</p>
 <p>This is just an example of course, and callbacks aren’t limited to models.
-You can use any object/method that accepts the field value as its’ first
-parameter. You can also use an anonymous function:</p>
+You can use any object/method or static class method, such as
+<code class="docutils literal"><span class="pre">array('Users_model', 'valid_username')</span></code>,
+that accepts the field value as its’ first parameter. You can also use an
+anonymous function:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">form_validation</span><span class="o">-&gt;</span><span class="na">set_rules</span><span class="p">(</span>
         <span class="s1">&#39;username&#39;</span><span class="p">,</span> <span class="s1">&#39;Username&#39;</span><span class="p">,</span>
         <span class="k">array</span><span class="p">(</span>

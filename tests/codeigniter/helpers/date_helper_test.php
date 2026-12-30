@@ -472,6 +472,19 @@ class Date_helper_test extends CI_TestCase {
 			array('2012-01-01', '2012-01-02'),
 			date_range('2012-01-01', '2012-01-02', TRUE, 'Y-m-d')
 		);
+		$this->assertSame(
+			array('2012-01-01'),
+			date_range('2012-01-01', 0, FALSE, 'Y-m-d')
+		);
+		$this->assertSame(
+			array('2012-01-01'),
+			date_range('2012-01-01', '0', FALSE, 'Y-m-d')
+		);
+		$this->assertFalse(date_range('2012-01-01', -1, FALSE, 'Y-m-d'));
+		$this->assertSame(
+			array('1970-01-01'),
+			date_range(0, 0, TRUE, 'Y-m-d')
+		);
 	}
 
 	// ------------------------------------------------------------------------

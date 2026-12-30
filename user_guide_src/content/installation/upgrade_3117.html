@@ -248,4 +248,26 @@ only clears message data when every batch succeeds. If you have not customized t
 is already updated by Step 1. If you have customized it, merge the batch-building and result
 handling changes into your copied file, then restore it.</p>
 </div>
+<div class="section" id="step-21-update-system-libraries-form-validation-php">
+<h2>Step 21: Update system/libraries/Form_validation.php<a class="headerlink" href="#step-21-update-system-libraries-form-validation-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Form_validation.php</span></code>,
+the <a class="reference internal" href="../libraries/form_validation.html"><span class="doc">Form Validation</span></a>
+library now invokes callable rules with <code class="docutils literal"><span class="pre">call_user_func()</span></code>
+instead of calling array callables as object methods. This allows static method callables such
+as <code class="docutils literal"><span class="pre">array('Class', 'method')</span></code> in both direct
+and named callable rules. If you have not customized this file, it is already updated by
+Step 1. If you have customized it, merge the callable invocation change into your copied file,
+then restore it.</p>
+</div>
+<div class="section" id="step-22-update-system-helpers-date-helper-php">
+<h2>Step 22: Update system/helpers/date_helper.php<a class="headerlink" href="#step-22-update-system-helpers-date-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/date_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">date_range()</span></code> now uses strict empty-argument
+checks so the Unix timestamp <code class="docutils literal"><span class="pre">0</span></code> is accepted,
+and a zero-day interval returns an array containing the start date instead of throwing a
+<code class="docutils literal"><span class="pre">DatePeriod</span></code> exception on PHP 7.2 and newer.
+If you have not customized this file, it is already updated by Step 1. If you have customized
+it, merge the empty-argument and zero-interval handling changes into your copied file, then
+restore it.</p>
+</div>
 </div>

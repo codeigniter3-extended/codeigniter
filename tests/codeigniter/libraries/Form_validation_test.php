@@ -55,6 +55,11 @@ class Form_validation_test_Rule {
 	{
 		return $str === 'good';
 	}
+
+	public static function static_check($str)
+	{
+		return $str === 'static';
+	}
 }
 
 class Form_validation_test_Callbacks {
@@ -1191,6 +1196,34 @@ PHP;
 		));
 		$_POST = array('foo' => 'good');
 		$this->assertTrue($validator->run());
+
+		// Static method callable.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array(array('Form_validation_test_Rule', 'static_check')))
+		));
+		$_POST = array('foo' => 'static');
+		$this->assertTrue($validator->run());
+
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array('field' => 'foo', 'label' => 'Foo', 'rules' => array(array('Form_validation_test_Rule', 'static_check')))
+		));
+		$_POST = array('foo' => 'bad');
+		$this->assertFalse($validator->run());
+
+		// Named static method callable.
+		$validator->reset_validation();
+		$validator->set_rules(array(
+			array(
+				'field' => 'foo',
+				'label' => 'Foo',
+				'rules' => array(array('static_named_rule', array('Form_validation_test_Rule', 'static_check')))
+			)
+		));
+		$_POST = array('foo' => 'bad');
+		$this->assertFalse($validator->run());
+		$this->assertStringContains('(static_named_rule)', $validator->error('foo'));
 
 		// Native PHP function fallback and processing of array fields.
 		$validator->reset_validation();

@@ -507,7 +507,11 @@ it is available.</p>
 </tr>
 </tbody>
 </table>
-<p>Returns a list of dates within a specified period.</p>
+<p>Returns a list of dates within a specified period. If
+<code class="docutils literal"><span class="pre">$is_unix</span></code> is <code class="docutils literal"><span class="pre">FALSE</span></code>
+and the day interval is <code class="docutils literal"><span class="pre">0</span></code>, an array containing
+the start date is returned instead of throwing an exception on PHP 7.2 and newer.
+Invalid or empty arguments return <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 <p>Example:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$range</span> <span class="o">=</span> <span class="nx">date_range</span><span class="p">(</span><span class="s1">&#39;2012-01-01&#39;</span><span class="p">,</span> <span class="s1">&#39;2012-01-15&#39;</span><span class="p">);</span>
 <span class="k">echo</span> <span class="s2">&quot;First 15 days of 2012:&quot;</span><span class="p">;</span>

@@ -695,7 +695,9 @@ if ( ! function_exists('date_range'))
 	 */
 	function date_range($unix_start = '', $mixed = '', $is_unix = TRUE, $format = 'Y-m-d')
 	{
-		if ($unix_start == '' OR $mixed == '' OR $format == '')
+		if ($unix_start === '' OR $unix_start === NULL OR $unix_start === FALSE
+			OR $mixed === '' OR $mixed === NULL OR $mixed === FALSE
+			OR $format === '' OR $format === NULL OR $format === FALSE)
 		{
 			return FALSE;
 		}
@@ -728,6 +730,12 @@ if ( ! function_exists('date_range'))
 		else
 		{
 			$arg = (int) $mixed;
+
+			// DatePeriod requires at least one recurrence on PHP 7.2+
+			if ($arg === 0)
+			{
+				return array(date($format, $unix_start));
+			}
 		}
 
 		$period = new DatePeriod($from, new DateInterval('P1D'), $arg);

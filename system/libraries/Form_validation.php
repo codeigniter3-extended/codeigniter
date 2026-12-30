@@ -773,9 +773,7 @@ class CI_Form_validation {
 				}
 				else
 				{
-					$result = is_array($rule)
-						? $rule[0]->{$rule[1]}($postdata)
-						: $rule($postdata);
+					$result = call_user_func($rule, $postdata);
 
 					// Is $callable set to a rule name?
 					if ($callable !== FALSE)

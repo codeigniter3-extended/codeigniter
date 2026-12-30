@@ -148,6 +148,20 @@ and added an empty extra batch when the recipient count was an exact multiple of
 <code>NULL</code> instead of <code>TRUE</code> in BCC batch mode and never cleared the
 message. Batch sending now returns a boolean, reports any failed batch, and only clears
 the message when every batch succeeds.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/form_validation.html"><span class="doc">Form Validation</span></a>
+callable rules accepted static method arrays such as
+<code class="docutils literal"><span class="pre">array('Class', 'method')</span></code> as valid callables
+but then invoked them as an object method, causing a fatal error. Callable rules are now
+invoked with <code class="docutils literal"><span class="pre">call_user_func()</span></code>,
+so object methods, static methods, functions, and closures all work, including named
+callable rules.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="helpers/date_helper.html"><span class="doc">Date Helper</span></a>
+<code>date_range()</code> used loose empty-string comparisons, which rejected the valid
+Unix timestamp <code class="docutils literal"><span class="pre">0</span></code> on PHP 5.x
+and reached the <code class="docutils literal"><span class="pre">DatePeriod</span></code>
+constructor with a zero-day interval on PHP 8.x, throwing an exception. The
+empty-argument check is now strict, and a zero-day interval returns an array containing
+the start date.</li>
 </ul>
 </div>
 </div>
