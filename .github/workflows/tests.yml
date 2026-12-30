@@ -58,12 +58,15 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib
+          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, :sqlsrv, :pdo_sqlsrv, :memcache, :memcached, :redis, :ftp
           coverage: none
           tools: composer:2.2
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Allow binding privileged test ports
+        run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
 
       - name: Run unit tests
         env:
@@ -184,12 +187,15 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, pgsql, pdo_pgsql
+          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, pgsql, pdo_pgsql, :sqlsrv, :pdo_sqlsrv, :memcache, :memcached, :redis, :ftp
           coverage: none
           tools: composer:2.2
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Allow binding privileged test ports
+        run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
 
       - name: Run database tests
         env:
