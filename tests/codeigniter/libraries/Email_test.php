@@ -2056,7 +2056,9 @@ echo json_encode(array(
 ));
 PHP;
 		$script = str_replace('__PROJECT_BASE__', $project_base, $script);
-		$flags = function_exists('idn_to_ascii') ? array('-d', 'disable_functions=idn_to_ascii') : array();
+		$flags = (function_exists('idn_to_ascii') && is_php('8.0'))
+			? array('-d', 'disable_functions=idn_to_ascii')
+			: array();
 
 		foreach (array('variant' => 'user@xn--variant.de', 'plain' => 'user@xn--plain.de') as $mode => $expected_email)
 		{
