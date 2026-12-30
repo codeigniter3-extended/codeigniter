@@ -1190,17 +1190,35 @@ class CI_Image_lib {
 		}
 
 		// Fetch source image properties
-		$this->get_image_properties();
+		if ( ! $this->get_image_properties())
+		{
+			return FALSE;
+		}
 
 		// Fetch watermark image properties
-		$props		= $this->get_image_properties($this->wm_overlay_path, TRUE);
+		$props = $this->get_image_properties($this->wm_overlay_path, TRUE);
+		if ( ! is_array($props))
+		{
+			return FALSE;
+		}
+
 		$wm_img_type	= $props['image_type'];
 		$wm_width	= $props['width'];
 		$wm_height	= $props['height'];
 
 		// Create two image resources
 		$wm_img  = $this->image_create_gd($this->wm_overlay_path, $wm_img_type);
+		if ( ! $wm_img)
+		{
+			return FALSE;
+		}
+
 		$src_img = $this->image_create_gd($this->full_src_path);
+		if ( ! $src_img)
+		{
+			imagedestroy($wm_img);
+			return FALSE;
+		}
 
 		// Reverse the offset if necessary
 		// When the image is positioned at the bottom
@@ -1209,8 +1227,8 @@ class CI_Image_lib {
 		// invert the offset. Same with the horizontal
 		// offset when the image is at the right
 
-		$this->wm_vrt_alignment = strtoupper($this->wm_vrt_alignment[0]);
-		$this->wm_hor_alignment = strtoupper($this->wm_hor_alignment[0]);
+		$this->wm_vrt_alignment = strtoupper(substr((string) $this->wm_vrt_alignment, 0, 1));
+		$this->wm_hor_alignment = strtoupper(substr((string) $this->wm_hor_alignment, 0, 1));
 
 		if ($this->wm_vrt_alignment === 'B')
 			$this->wm_vrt_offset = $this->wm_vrt_offset * -1;
@@ -1279,6 +1297,8 @@ class CI_Image_lib {
 		}
 		elseif ( ! $this->image_save_gd($src_img)) // ... or save it
 		{
+			imagedestroy($src_img);
+			imagedestroy($wm_img);
 			return FALSE;
 		}
 
@@ -1302,14 +1322,24 @@ class CI_Image_lib {
 			return FALSE;
 		}
 
-		if ($this->wm_use_truetype === TRUE && ! file_exists($this->wm_font_path))
+		if ($this->wm_use_truetype === TRUE && ! file_exists((string) $this->wm_font_path))
 		{
+			imagedestroy($src_img);
 			$this->set_error('imglib_missing_font');
 			return FALSE;
 		}
 
 		// Fetch source image properties
-		$this->get_image_properties();
+		if ( ! $this->get_image_properties())
+		{
+			imagedestroy($src_img);
+			return FALSE;
+		}
+
+		$wm_text = (string) $this->wm_text;
+		$text_length = strlen($wm_text);
+		$this->wm_vrt_alignment = strtoupper(substr((string) $this->wm_vrt_alignment, 0, 1));
+		$this->wm_hor_alignment = strtoupper(substr((string) $this->wm_hor_alignment, 0, 1));
 
 		// Reverse the vertical offset
 		// When the image is positioned at the bottom
@@ -1340,10 +1370,16 @@ class CI_Image_lib {
 
 			if (function_exists('imagettfbbox'))
 			{
-				$temp = imagettfbbox($this->wm_font_size, 0, $this->wm_font_path, $this->wm_text);
-				$temp = $temp[2] - $temp[0];
+				$temp = @imagettfbbox($this->wm_font_size, 0, (string) $this->wm_font_path, $wm_text);
+				if ($temp === FALSE)
+				{
+					imagedestroy($src_img);
+					$this->set_error('imglib_missing_font');
+					return FALSE;
+				}
 
-				$fontwidth = $temp / strlen($this->wm_text);
+				$temp = $temp[2] - $temp[0];
+				$fontwidth = ($text_length > 0) ? ($temp / $text_length) : 0;
 			}
 			else
 			{
@@ -1368,9 +1404,6 @@ class CI_Image_lib {
 			$this->wm_shadow_distance = 0;
 		}
 
-		$this->wm_vrt_alignment = strtoupper($this->wm_vrt_alignment[0]);
-		$this->wm_hor_alignment = strtoupper($this->wm_hor_alignment[0]);
-
 		// Set vertical alignment
 		if ($this->wm_vrt_alignment === 'M')
 		{
@@ -1384,11 +1417,11 @@ class CI_Image_lib {
 		// Set horizontal alignment
 		if ($this->wm_hor_alignment === 'R')
 		{
-			$x_axis += $this->orig_width - ($fontwidth * strlen($this->wm_text)) - $this->wm_shadow_distance;
+			$x_axis += $this->orig_width - ($fontwidth * $text_length) - $this->wm_shadow_distance;
 		}
 		elseif ($this->wm_hor_alignment === 'C')
 		{
-			$x_axis += floor(($this->orig_width - ($fontwidth * strlen($this->wm_text))) / 2);
+			$x_axis += floor(($this->orig_width - ($fontwidth * $text_length)) / 2);
 		}
 
 		if ($this->wm_use_drop_shadow)
@@ -1409,11 +1442,11 @@ class CI_Image_lib {
 			// Add the shadow to the source image
 			if ($this->wm_use_truetype)
 			{
-				imagettftext($src_img, $this->wm_font_size, 0, $x_shad, $y_shad, $drp_color, $this->wm_font_path, $this->wm_text);
+				imagettftext($src_img, $this->wm_font_size, 0, $x_shad, $y_shad, $drp_color, $this->wm_font_path, $wm_text);
 			}
 			else
 			{
-				imagestring($src_img, $this->wm_font_size, $x_shad, $y_shad, $this->wm_text, $drp_color);
+				imagestring($src_img, $this->wm_font_size, $x_shad, $y_shad, $wm_text, $drp_color);
 			}
 		}
 
@@ -1429,11 +1462,11 @@ class CI_Image_lib {
 		// Add the text to the source image
 		if ($this->wm_use_truetype)
 		{
-			imagettftext($src_img, $this->wm_font_size, 0, $x_axis, $y_axis, $txt_color, $this->wm_font_path, $this->wm_text);
+			imagettftext($src_img, $this->wm_font_size, 0, $x_axis, $y_axis, $txt_color, $this->wm_font_path, $wm_text);
 		}
 		else
 		{
-			imagestring($src_img, $this->wm_font_size, $x_axis, $y_axis, $this->wm_text, $txt_color);
+			imagestring($src_img, $this->wm_font_size, $x_axis, $y_axis, $wm_text, $txt_color);
 		}
 
 		// We can preserve transparency for PNG images
@@ -1448,9 +1481,10 @@ class CI_Image_lib {
 		{
 			$this->image_display_gd($src_img);
 		}
-		else
+		elseif ( ! $this->image_save_gd($src_img))
 		{
-			$this->image_save_gd($src_img);
+			imagedestroy($src_img);
+			return FALSE;
 		}
 
 		imagedestroy($src_img);
@@ -1688,7 +1722,7 @@ class CI_Image_lib {
 			return FALSE;
 		}
 
-		$vals = getimagesize($path);
+		$vals = @getimagesize($path);
 		if ($vals === FALSE)
 		{
 			$this->set_error('imglib_invalid_image');

@@ -358,4 +358,19 @@ have not customized this file, it is already updated by Step 1. If you have cust
 the <code class="docutils literal"><span class="pre">getimagesize()</span></code> failure check into your copied
 method, then restore it.</p>
 </div>
+<div class="section" id="step-30-update-system-libraries-image-lib-php">
+<h2>Step 30: Update system/libraries/Image_lib.php<a class="headerlink" href="#step-30-update-system-libraries-image-lib-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Image_lib.php</span></code>,
+<code class="docutils literal"><span class="pre">overlay_watermark()</span></code> and
+<code class="docutils literal"><span class="pre">text_watermark()</span></code> now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> when image properties or GD image resources cannot be
+created, when True Type font metrics cannot be read, or when saving a text watermark fails, instead
+of accessing offsets on <code class="docutils literal"><span class="pre">FALSE</span></code>, dividing by an empty
+text length, or returning <code class="docutils literal"><span class="pre">TRUE</span></code> after a failed save. Both
+methods also normalize empty or <code class="docutils literal"><span class="pre">NULL</span></code> alignment and text
+settings before use, and <code class="docutils literal"><span class="pre">get_image_properties()</span></code> suppresses
+<code class="docutils literal"><span class="pre">getimagesize()</span></code> warnings for unreadable data. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+watermark property, resource, and save-result guards into your copied methods, then restore it.</p>
+</div>
 </div>

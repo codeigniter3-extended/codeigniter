@@ -223,6 +223,16 @@ the migration path pattern cannot be read. It now returns an empty array when
 image dimension offsets when <code class="docutils literal"><span class="pre">getimagesize()</span></code>
 returned <code class="docutils literal"><span class="pre">FALSE</span></code>, causing PHP warnings or errors
 for corrupt image data. It now rejects image uploads whose dimensions cannot be read.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+watermark methods could emit PHP warnings or fatal errors when the overlay or source image
+was missing or invalid, when the GD image resource could not be created, when True Type font
+metrics could not be read, or when alignment and text settings were empty or <code class="docutils literal"><span class="pre">NULL</span></code>.
+<code class="docutils literal"><span class="pre">overlay_watermark()</span></code> and <code class="docutils literal"><span class="pre">text_watermark()</span></code>
+now validate image properties and resources before using them, avoid dividing by an empty text
+length, and release image resources on failure. <code class="docutils literal"><span class="pre">text_watermark()</span></code>
+also now returns <code class="docutils literal"><span class="pre">FALSE</span></code> when saving the image fails instead of returning
+<code class="docutils literal"><span class="pre">TRUE</span></code>, and <code class="docutils literal"><span class="pre">get_image_properties()</span></code>
+suppresses <code class="docutils literal"><span class="pre">getimagesize()</span></code> warnings for unreadable image data.</li>
 </ul>
 </div>
 </div>

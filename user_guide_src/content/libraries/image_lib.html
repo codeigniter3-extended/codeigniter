@@ -349,6 +349,12 @@ bottom/center of the image, 20 pixels from the bottom of the image.</p>
 processing, the image file must have “write” file permissions
 For example, 777.</p>
 </div>
+<p>The text and overlay watermark methods return
+<code class="docutils literal"><span class="pre">FALSE</span></code> when the source image, overlay image,
+or True Type font cannot be read, when the GD image resource cannot be created, or when the
+watermarked image cannot be saved. Check the return value and
+<code class="docutils literal"><span class="pre">display_errors()</span></code> when processing images from untrusted
+sources.</p>
 </div>
 <div class="section" id="watermarking-preferences">
 <h3><a class="toc-backref" href="#id9">Watermarking Preferences</a><a class="headerlink" href="#watermarking-preferences" title="Permalink to this headline">¶</a></h3>

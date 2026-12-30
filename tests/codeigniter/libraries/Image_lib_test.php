@@ -8,6 +8,36 @@ class Image_lib_test_Rotate_Image extends CI_Image_lib {
 	}
 }
 
+class Image_lib_test_Watermark extends CI_Image_lib {
+
+	public $fail_create_call = 0;
+	public $create_calls = 0;
+	public $fail_properties = FALSE;
+
+	public function image_create_gd($path = '', $image_type = '')
+	{
+		$this->create_calls++;
+		if ($this->fail_create_call === $this->create_calls)
+		{
+			$this->set_error('imglib_unsupported_imagecreate');
+			return FALSE;
+		}
+
+		return parent::image_create_gd($path, $image_type);
+	}
+
+	public function get_image_properties($path = '', $return = FALSE)
+	{
+		if ($this->fail_properties === TRUE)
+		{
+			$this->set_error('imglib_invalid_image');
+			return FALSE;
+		}
+
+		return parent::get_image_properties($path, $return);
+	}
+}
+
 class Image_lib_test_Lang {
 
 	public $loaded = array();
@@ -1743,6 +1773,150 @@ PHP;
 			$this->assertTrue($img->watermark());
 			$this->assertTrue(file_exists($this->dir.'/wm_align_'.$index.'.png'));
 		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_overlay_watermark_rejects_missing_or_invalid_overlay_and_failed_resources()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagecolortransparent'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/wm_guard_source.png';
+		$this->_make_png($source, 10, 10);
+		$overlay = $this->dir.'/wm_guard_overlay.png';
+		$this->_make_png($overlay, 4, 4);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_guard_missing.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $overlay,
+			'maintain_ratio' => FALSE
+		)));
+		unlink($overlay);
+		$img->error_msg = array();
+		$this->assertFalse($this->ci_call_without_php_errors(array($img, 'overlay_watermark')));
+		$this->assertSame(array('imglib_invalid_path'), $img->error_msg);
+
+		file_put_contents($overlay, 'not an image');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_guard_corrupt.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $overlay,
+			'maintain_ratio' => FALSE
+		)));
+		$img->error_msg = array();
+		$this->assertFalse($this->ci_call_without_php_errors(array($img, 'overlay_watermark')));
+		$this->assertSame(array('imglib_invalid_image'), $img->error_msg);
+
+		$this->_make_png($overlay, 4, 4);
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_guard_null_alignment.png',
+			'wm_type' => 'overlay',
+			'wm_overlay_path' => $overlay,
+			'wm_x_transp' => 0,
+			'wm_y_transp' => 0,
+			'wm_vrt_alignment' => NULL,
+			'wm_hor_alignment' => NULL,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($this->ci_call_without_php_errors(array($img, 'overlay_watermark')));
+
+		foreach (array(1, 2) as $fail_call)
+		{
+			$img = new Image_lib_test_Watermark();
+			$this->assertTrue($img->initialize(array(
+				'source_image' => $source,
+				'new_image' => $this->dir.'/wm_guard_create_'.$fail_call.'.png',
+				'wm_type' => 'overlay',
+				'wm_overlay_path' => $overlay,
+				'maintain_ratio' => FALSE
+			)));
+			$img->fail_create_call = $fail_call;
+			$img->error_msg = array();
+			$this->assertFalse($this->ci_call_without_php_errors(array($img, 'overlay_watermark')));
+			$this->assertSame($fail_call, $img->create_calls);
+			$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
+			$this->assertFalse(file_exists($this->dir.'/wm_guard_create_'.$fail_call.'.png'));
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_text_watermark_handles_invalid_font_missing_properties_and_save_failure()
+	{
+		if ( ! function_exists('imagecreatetruecolor') OR ! function_exists('imagepng')
+			OR ! function_exists('imagecreatefrompng') OR ! function_exists('imagestring'))
+		{
+			$this->markTestSkipped('GD extension is required for image processing tests.');
+		}
+
+		$source = $this->dir.'/wm_text_guard_source.png';
+		$this->_make_png($source, 20, 20);
+
+		$font = $this->dir.'/invalid-font.ttf';
+		file_put_contents($font, 'not a font');
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_invalid_font.png',
+			'wm_text' => 'Hi',
+			'wm_font_path' => $font,
+			'maintain_ratio' => FALSE
+		)));
+		$img->error_msg = array();
+		$this->assertFalse($this->ci_call_without_php_errors(array($img, 'text_watermark')));
+		$this->assertSame(array('imglib_missing_font'), $img->error_msg);
+		$this->assertFalse(file_exists($this->dir.'/wm_invalid_font.png'));
+
+		$img = new Image_lib_test_Watermark();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_missing_props.png',
+			'wm_text' => 'Hi',
+			'wm_font_size' => 1,
+			'maintain_ratio' => FALSE
+		)));
+		$img->fail_properties = TRUE;
+		$img->error_msg = array();
+		$this->assertFalse($this->ci_call_without_php_errors(array($img, 'text_watermark')));
+		$this->assertSame(array('imglib_invalid_image'), $img->error_msg);
+		$this->assertFalse(file_exists($this->dir.'/wm_missing_props.png'));
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_save_failure.png',
+			'wm_text' => 'Hi',
+			'wm_font_size' => 1,
+			'maintain_ratio' => FALSE
+		)));
+		$img->full_dst_path = $this->dir.'/missing/wm_save_failure.png';
+		$img->error_msg = array();
+		$this->assertFalse($this->ci_call_without_php_errors(array($img, 'text_watermark')));
+		$this->assertSame(array('imglib_save_failed'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$this->assertTrue($img->initialize(array(
+			'source_image' => $source,
+			'new_image' => $this->dir.'/wm_null_inputs.png',
+			'wm_text' => NULL,
+			'wm_font_size' => 1,
+			'wm_vrt_alignment' => NULL,
+			'wm_hor_alignment' => NULL,
+			'maintain_ratio' => FALSE
+		)));
+		$this->assertTrue($this->ci_call_without_php_errors(array($img, 'text_watermark')));
+		$this->assertTrue(file_exists($this->dir.'/wm_null_inputs.png'));
 	}
 
 	// --------------------------------------------------------------------
