@@ -74,6 +74,11 @@ Chromium-based Microsoft Edge, so those requests fell through to the
 now reports <code>Edg/</code>, <code>EdgA/</code>, and <code>EdgiOS/</code> as
 <code>Edge</code>, while the legacy <code>Edge/</code> token is reported as
 <code>Edge Legacy</code>.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+only included an ASCII <code>name="..."</code> parameter in attachment
+<code>Content-Type</code> headers, which could corrupt non-ASCII filenames in
+mail clients. Attachment headers now also include an RFC 2231
+<code>name*=</code> parameter encoded with the configured message charset.</li>
 </ul>
 </div>
 </div>

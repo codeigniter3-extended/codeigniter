@@ -1009,8 +1009,29 @@ class Email_test extends CI_TestCase {
 		$this->assertStringContains('Content-Type: text/plain; charset=UTF-8', $body);
 		$this->assertStringContains('Content-Disposition: attachment;', $body);
 		$this->assertStringContains('name="sample.txt"', $body);
+		$this->assertStringContains('name*=UTF-8\'\''.rawurlencode('sample.txt'), $body);
 		$this->assertStringContains(chunk_split(base64_encode('hello attachment')), $body);
 		$this->assertStringContains('See attached', $body);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_build_message_attachment_name_uses_rfc2231_for_non_ascii()
+	{
+		$email = new Email_test_Email(array('mailtype' => 'text', 'wordwrap' => FALSE));
+		$name = "r\xC3\xA9sum\xC3\xA9.pdf";
+		$email->from('sender@example.com')->to('recipient@example.com');
+		$email->message('See attached');
+		$email->attach('attachment-data', 'attachment', $name, 'application/pdf');
+		$email->build_headers();
+		$this->assertTrue($email->build_message());
+
+		$body = $email->get_protected('_finalbody');
+		$this->assertStringContains(
+			'Content-Type: application/pdf; name="'.$name.'"; name*=UTF-8\'\''.rawurlencode($name),
+			$body
+		);
+		$this->assertStringContains('Content-Disposition: attachment;', $body);
 	}
 
 	// --------------------------------------------------------------------
