@@ -919,6 +919,59 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_redis_driver_accepts_integer_timeout()
+	{
+		$config = $this->_redis_driver_config('tcp://127.0.0.1:6380?timeout=5');
+
+		$this->assertSame(5.0, $config['save_path']['timeout']);
+		$this->assertTrue(is_float($config['save_path']['timeout']));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_parses_tls_stream_options()
+	{
+		$config = $this->_redis_driver_config('tls://redis.example:6380?auth=secret&stream[cafile]=/etc/ssl/private-ca.pem&stream[verify_peer_name]=0&prefix=ci:');
+
+		$this->assertSame('tls://redis.example', $config['save_path']['host']);
+		$this->assertSame(6380, $config['save_path']['port']);
+		$this->assertSame('secret', $config['save_path']['password']);
+		$this->assertSame(
+			array('stream' => array('cafile' => '/etc/ssl/private-ca.pem', 'verify_peer_name' => '0')),
+			$config['save_path']['context']
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_parses_stream_option_values()
+	{
+		$config = $this->_redis_driver_config('tls://redis.example?stream[cafile]=/etc/ssl/a%26b.pem&stream[allow_self_signed]=false&stream[verify_peer]=TRUE&stream[peer_fingerprint][sha256]=abc&stream[]=x&stream[0]=y');
+
+		$this->assertSame(
+			array(
+				'cafile' => '/etc/ssl/a&b.pem',
+				'allow_self_signed' => FALSE,
+				'verify_peer' => TRUE,
+				'peer_fingerprint' => array('sha256' => 'abc')
+			),
+			$config['save_path']['context']['stream']
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_omits_context_without_stream_options()
+	{
+		foreach (array('tls://redis.example:6380?auth=secret', 'tcp://127.0.0.1?stream=1', 'tls://redis.example?stream[]=x', '127.0.0.1') as $save_path)
+		{
+			$config = $this->_redis_driver_config($save_path);
+			$this->assertArrayNotHasKey('context', $config['save_path'], $save_path);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_rejects_malformed_or_unsupported_save_paths()
 	{
 		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'redis://127.0.0.1:6379') as $save_path)
@@ -1144,6 +1197,13 @@ $invalid_config = prop_value($invalid, '_config');
 $results['invalid_config_save_path'] = $invalid_config['save_path'];
 $results['open_invalid'] = norm($invalid->open('', 'name'));
 
+$GLOBALS['logs'] = array();
+$context = make_driver(array('save_path' => 'tls://redis.example:6380?stream[cafile]=/etc/ssl/ca.pem'));
+$context_config = prop_value($context, '_config');
+$results['context_parsed'] = isset($context_config['save_path']['context']);
+$results['open_context_old_redis'] = norm($context->open('', 'name'));
+$results['open_context_old_redis_log'] = has_log('need phpredis 5.3 or later');
+
 $_SERVER['REMOTE_ADDR'] = '10.1.2.3';
 $ip_driver = make_driver(array('save_path' => '127.0.0.1:6379', 'match_ip' => TRUE));
 $results['match_ip_prefix'] = prop_value($ip_driver, '_key_prefix');
@@ -1281,6 +1341,9 @@ PHP
 		$this->assertTrue($data['invalid_construct_log']);
 		$this->assertNull($data['invalid_config_save_path']);
 		$this->assertSame('failure', $data['open_invalid']);
+		$this->assertTrue($data['context_parsed']);
+		$this->assertSame('failure', $data['open_context_old_redis']);
+		$this->assertTrue($data['open_context_old_redis_log']);
 		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
 		$this->assertSame(array(
 			'host' => '127.0.0.1',

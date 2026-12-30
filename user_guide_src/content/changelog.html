@@ -69,8 +69,11 @@ as the host, and <code class="docutils literal"><span class="pre">tls://</span><
 parser is now anchored and accepts <code class="docutils literal"><span class="pre">tcp://</span></code>,
 <code class="docutils literal"><span class="pre">tls://</span></code>, and
 <code class="docutils literal"><span class="pre">ssl://</span></code> case-insensitively, keeping the TLS
-scheme in the host passed to phpredis so encryption is enabled; malformed paths and
-unsupported schemes are rejected.</li>
+scheme in the host passed to phpredis so encryption is enabled. TLS connections can
+also pass SSL context options as <code class="docutils literal"><span class="pre">stream[...]</span></code>
+parameters (phpredis 5.3+), and integer
+<code class="docutils literal"><span class="pre">timeout</span></code> values are parsed instead of
+being ignored. Malformed paths and unsupported schemes are rejected.</li>
 <li>Fixed a bug (CIE) - the shipped <em>application/config/user_agents.php</em>
 did not include the modern <code>Edg</code> user-agent token used by
 Chromium-based Microsoft Edge, so those requests fell through to the

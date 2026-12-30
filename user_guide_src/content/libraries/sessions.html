@@ -782,6 +782,23 @@ and <code class="docutils literal"><span class="pre">ssl://</span></code> scheme
 phpredis so it enables TLS for the connection. Unix socket paths are also supported.
 Malformed save paths and unsupported schemes are rejected and logged instead of being
 parsed as a host name.</p>
+<p>If the server certificate is self-signed or issued by a private CA, pass
+<a class="reference external" href="https://www.php.net/manual/en/context.ssl.php">SSL context options</a>
+as <code class="docutils literal"><span class="pre">stream[...]</span></code> parameters. This
+requires phpredis 5.3 or later:</p>
+<div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;sess_save_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;tls://redis.example.com:6380?auth=secret&amp;stream[cafile]=/path/to/ca.pem&#39;</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>Write boolean options as <code class="docutils literal"><span class="pre">1</span></code> /
+<code class="docutils literal"><span class="pre">0</span></code> or
+<code class="docutils literal"><span class="pre">true</span></code> /
+<code class="docutils literal"><span class="pre">false</span></code>. The
+<code class="docutils literal"><span class="pre">stream[...]</span></code> values are
+URL-decoded, so encode characters such as <code class="docutils literal"><span class="pre">&amp;</span></code>,
+<code class="docutils literal"><span class="pre">+</span></code>, and
+<code class="docutils literal"><span class="pre">%</span></code> in them;
+<code class="docutils literal"><span class="pre">auth</span></code> and
+<code class="docutils literal"><span class="pre">prefix</span></code> are used as written.</p>
 </div>
 </div>
 <div class="section" id="memcached-driver">

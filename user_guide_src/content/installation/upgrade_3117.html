@@ -100,7 +100,10 @@ Verify that your <code class="docutils literal"><span class="pre">$config['sess_
 uses <code class="docutils literal"><span class="pre">tcp://</span></code>,
 <code class="docutils literal"><span class="pre">tls://</span></code>,
 <code class="docutils literal"><span class="pre">ssl://</span></code>,
-<code class="docutils literal"><span class="pre">host:port</span></code>, or a Unix socket path.</p>
+<code class="docutils literal"><span class="pre">host:port</span></code>, or a Unix socket path. If
+your save path uses <code class="docutils literal"><span class="pre">stream[...]</span></code> SSL
+context options for a private CA or self-signed certificate, phpredis 5.3 or later is
+required.</p>
 </div>
 <div class="section" id="step-9-check-application-config-user-agents-php">
 <h2>Step 9: Check application/config/user_agents.php<a class="headerlink" href="#step-9-check-application-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
@@ -131,8 +134,12 @@ empty-domain guard into both validation paths in your copied file, then restore 
 <p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_redis_driver.php</span></code>,
 the Redis save-path parser now accepts <code class="docutils literal"><span class="pre">tls://</span></code> and
 <code class="docutils literal"><span class="pre">ssl://</span></code> schemes and preserves the scheme in the
-host passed to phpredis so TLS connections are enabled. If you have not customized this
-file, it is already updated by Step 1. If you have customized it, merge the scheme
-parsing changes into your copied file, then restore it.</p>
+host passed to phpredis so TLS connections are enabled. It also accepts
+<code class="docutils literal"><span class="pre">stream[...]</span></code> SSL context options
+through the connection context (phpredis 5.3+) and parses integer
+<code class="docutils literal"><span class="pre">timeout</span></code> values. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge
+the scheme, SSL context, and timeout parsing changes into your copied file, then
+restore it.</p>
 </div>
 </div>
