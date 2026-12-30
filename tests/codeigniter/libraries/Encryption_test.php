@@ -253,7 +253,9 @@ class Encryption_test extends CI_TestCase {
 
 		// Try DES in ECB mode, just for the sake of changing stuff
 		$this->encryption->initialize(array('cipher' => 'des', 'mode' => 'ecb', 'key' => substr($key, 0, 8)));
-		if ($this->encryption->driver === 'openssl' && ! in_array('des-ecb', openssl_get_cipher_methods(), TRUE))
+		if ($this->encryption->driver === 'openssl'
+			&& ( ! in_array('des-ecb', openssl_get_cipher_methods(), TRUE)
+				OR (defined('OPENSSL_VERSION_NUMBER') && OPENSSL_VERSION_NUMBER >= 0x30000000)))
 		{
 			// Single DES is unavailable when OpenSSL 3's legacy provider is not loaded.
 			$this->encryption->initialize(array(
@@ -406,6 +408,9 @@ PHP;
 	{
 		$has_mcrypt = (bool) $this->encryption->drivers['mcrypt'];
 		$has_openssl = (bool) $this->encryption->drivers['openssl'];
+		$openssl_v3 = $has_openssl
+			&& defined('OPENSSL_VERSION_NUMBER')
+			&& OPENSSL_VERSION_NUMBER >= 0x30000000;
 
 		$message = 'This is a message encrypted via MCrypt and decrypted via OpenSSL, or vice-versa.';
 
@@ -470,6 +475,18 @@ PHP;
 			array('rc4', 'stream', 128),
 			array('rc4', 'stream', 256)
 		);
+		if ($openssl_v3)
+		{
+			foreach ($portable as $key => $test)
+			{
+				if ( ! in_array($test[0], array('aes-128', 'aes-192', 'aes-256'), TRUE))
+				{
+					// Legacy ciphers are not available in OpenSSL 3's default provider.
+					unset($portable[$key]);
+				}
+			}
+		}
+
 		if ($has_mcrypt && $has_openssl && version_compare(PHP_VERSION, '7.1.0-alpha', '<'))
 		{
 			$driver_index = array('mcrypt', 'openssl');

@@ -521,12 +521,19 @@ PHP;
 	public function test_session_constructor_legacy_cookie_header_preserves_headers()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
-		$session_id = PHP_VERSION_ID >= 80400
-			? '0123456789abcdef0123456789abcdef'
-			: '0123456789abcdef0123456789abcdef01234567';
+		$session_id = '0123456789abcdef0123456789abcdef';
 		$script = <<<PHP
 ini_set('display_errors', '1');
 error_reporting(E_ALL);
+if (PHP_VERSION_ID < 70100)
+{
+	ini_set('session.hash_bits_per_character', '5');
+}
+elseif (PHP_VERSION_ID < 80400)
+{
+	ini_set('session.sid_length', '32');
+	ini_set('session.sid_bits_per_character', '5');
+}
 function is_php(\$version)
 {
 	if (\$version === '7.3' && version_compare(PHP_VERSION, '7.3', '>='))

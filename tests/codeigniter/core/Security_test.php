@@ -716,6 +716,10 @@ function config_item(\$item)
 {
 	return isset(\$GLOBALS['config'][\$item]) ? \$GLOBALS['config'][\$item] : NULL;
 }
+function is_php(\$version)
+{
+	return version_compare(PHP_VERSION, \$version, '>=');
+}
 function log_message(\$level, \$message) {}
 function show_error(\$message, \$status_code = 500, \$heading = 'An Error Was Encountered')
 {
