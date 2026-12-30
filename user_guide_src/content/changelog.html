@@ -44,6 +44,29 @@ configured <code class="docutils literal"><span class="pre">session.sid_length</
 <code class="docutils literal"><span class="pre">mysqli</span></code> driver’s <code class="docutils literal"><span class="pre">reconnect()</span></code>
 method called the deprecated <code class="docutils literal"><span class="pre">mysqli::ping()</span></code> method on PHP 8.4;
 it now verifies the connection with a lightweight query instead.</li>
+<li>Fixed a bug (CIE) - the shipped <em>application/config/mimes.php</em> did not accept
+<code class="docutils literal"><span class="pre">text/plain</span></code> for
+<code class="docutils literal"><span class="pre">json</span></code> uploads, so valid JSON files that
+<code>finfo</code> reports as plain text on Windows could fail
+<a class="reference internal" href="libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>
+validation. The default configuration now includes
+<code class="docutils literal"><span class="pre">text/plain</span></code> in the
+<code class="docutils literal"><span class="pre">json</span></code> MIME list, and
+<code class="docutils literal"><span class="pre">CI_Output::set_content_type()</span></code>
+no longer replaces the cached MIME mapping entry with a string when resolving an extension.</li>
+<li>Fixed a bug (CIE) - the shipped HTML exception and PHP error views blanked messages
+containing invalid UTF-8 and double-escaped entities already present in PHP-generated
+error messages. The views now use the HTML escaping helper, which replaces invalid bytes
+on all supported PHP versions, and the PHP error view avoids double-encoding existing
+entities.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+Redis save-path parser was unanchored and case-sensitive, so malformed values such as
+<code class="docutils literal"><span class="pre">:6379</span></code> or
+<code class="docutils literal"><span class="pre">?foo</span></code> were misread as host names, and an
+uppercase <code class="docutils literal"><span class="pre">TCP://</span></code> scheme could be treated
+as the host. The parser is now anchored and accepts
+<code class="docutils literal"><span class="pre">tcp://</span></code> case-insensitively; malformed paths
+and unsupported schemes are rejected.</li>
 </ul>
 </div>
 </div>

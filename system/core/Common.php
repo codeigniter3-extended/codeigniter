@@ -770,6 +770,8 @@ if ( ! function_exists('html_escape'))
 		}
 
 		$charset = config_item('charset');
+		empty($charset) && $charset = 'UTF-8';
+
 		$flags = ENT_QUOTES;
 
 		if (defined('ENT_SUBSTITUTE'))

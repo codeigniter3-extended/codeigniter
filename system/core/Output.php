@@ -249,7 +249,7 @@ class CI_Output {
 			// Is this extension supported?
 			if (isset($this->mimes[$extension]))
 			{
-				$mime_type =& $this->mimes[$extension];
+				$mime_type = $this->mimes[$extension];
 
 				if (is_array($mime_type))
 				{

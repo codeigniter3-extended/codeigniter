@@ -66,6 +66,23 @@ class Exceptions_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_show_error_and_exception_preserve_invalid_utf8()
+	{
+		$exceptions = new CI_Exceptions();
+		$replacement = "\xEF\xBF\xBD";
+
+		$output = $exceptions->show_error("Bad \xFF", "Message \xFF<b>");
+		$this->assertStringContains('<h1>Bad '.$replacement.'</h1>', $output);
+		$this->assertStringContains('<p>Message '.$replacement.'&lt;b&gt;</p>', $output);
+
+		ob_start();
+		$exceptions->show_exception(new Exception("Boom \xFF<b>"));
+		$output = ob_get_clean();
+		$this->assertStringContains('<p>Message: Boom '.$replacement.'&lt;b&gt;</p>', $output);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_show_exception_html_output()
 	{
 		$exceptions = new CI_Exceptions();
@@ -130,6 +147,29 @@ class Exceptions_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_show_php_error_preserves_invalid_utf8_and_entities()
+	{
+		$exceptions = new CI_Exceptions();
+		$replacement = "\xEF\xBF\xBD";
+
+		ob_start();
+		$exceptions->show_php_error(
+			E_USER_WARNING,
+			"Undefined array key \"\xFF<b>\" &amp; &quot;x&quot;",
+			'/var/www/app/Test.php',
+			12
+		);
+		$output = ob_get_clean();
+
+		$this->assertStringContains(
+			'<p>Message:  Undefined array key &quot;'.$replacement.'&lt;b&gt;&quot; &amp; &quot;x&quot;</p>',
+			$output
+		);
+		$this->assertFalse(strpos($output, '&amp;amp;') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_show_php_error_html_output()
 	{
 		$exceptions = new CI_Exceptions();
@@ -180,6 +220,7 @@ function set_status_header(\$code = 200, \$text = '')
     fwrite(STDERR, 'STATUS: '.\$code."\\n");
     return TRUE;
 }
+require BASEPATH.'core/Common.php';
 require BASEPATH.'core/Exceptions.php';
 \$ex = new CI_Exceptions();
 \$error = \$ex->show_error('Head', array('one', 'two'), 'error_general', 500);
@@ -261,6 +302,7 @@ function set_status_header(\$code = 200, \$text = '')
     fwrite(STDERR, 'STATUS: '.\$code."\\n");
     return TRUE;
 }
+require BASEPATH.'core/Common.php';
 require BASEPATH.'core/Exceptions.php';
 \$ex = new CI_Exceptions();
 \$ex->show_404('missing/page');

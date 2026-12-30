@@ -885,6 +885,28 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_redis_driver_accepts_case_insensitive_tcp_scheme()
+	{
+		$config = $this->_redis_driver_config('TCP://127.0.0.1:6380?auth=secret&prefix=ci:');
+
+		$this->assertSame('127.0.0.1', $config['save_path']['host']);
+		$this->assertSame(6380, $config['save_path']['port']);
+		$this->assertSame('secret', $config['save_path']['password']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_redis_driver_rejects_malformed_or_unsupported_save_paths()
+	{
+		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'tls://redis.example:6380') as $save_path)
+		{
+			$config = $this->_redis_driver_config($save_path);
+			$this->assertNull($config['save_path'], $save_path);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_invalid_save_path_is_cleared()
 	{
 		$config = $this->_redis_driver_config(':::');

@@ -674,6 +674,23 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_is_allowed_filetype_accepts_json_reported_as_text_plain()
+	{
+		$mimes =& get_mimes();
+		$this->assertArrayHasKey('json', $mimes);
+		$this->assertTrue(in_array('text/plain', (array) $mimes['json'], TRUE));
+
+		$this->upload->allowed_types = array('json');
+		$this->upload->file_ext = '.json';
+		$this->upload->file_type = 'application/json';
+		$this->assertTrue($this->upload->is_allowed_filetype(FALSE));
+
+		$this->upload->file_type = 'text/plain';
+		$this->assertTrue($this->upload->is_allowed_filetype(FALSE));
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_is_allowed_filetype_handles_wildcard_missing_types_and_unknown_mimes()
 	{
 		$this->upload->allowed_types = '*';

@@ -252,10 +252,7 @@ class CI_Exceptions {
 			return $value;
 		}
 
-		$charset = config_item('charset');
-		empty($charset) && $charset = 'UTF-8';
-
-		return htmlspecialchars((string) $value, ENT_QUOTES, $charset);
+		return html_escape((string) $value);
 	}
 
 	// --------------------------------------------------------------------

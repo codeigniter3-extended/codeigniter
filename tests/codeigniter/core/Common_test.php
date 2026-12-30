@@ -55,6 +55,7 @@ class Common_test extends CI_TestCase {
 
 		$this->assertSame('', html_escape(''));
 		$this->assertSame(array(), html_escape(array()));
+		$this->assertSame("bad\xEF\xBF\xBD", html_escape("bad\xFF"));
 		$this->assertSame('&amp;lt;b&amp;gt;', html_escape('&lt;b&gt;'));
 		$this->assertSame('&lt;b&gt;', html_escape('&lt;b&gt;', FALSE));
 		$this->assertSame(

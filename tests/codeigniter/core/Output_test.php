@@ -377,8 +377,12 @@ PHP;
 
 	public function test_set_content_type_extension_lookup()
 	{
+		$mimes =& get_mimes();
+		$this->assertTrue(is_array($mimes['json']));
+
 		$this->assertSame($this->output, $this->output->set_content_type('json'));
 
+		$this->assertTrue(is_array($mimes['json']));
 		$this->assertSame('application/json', $this->output->get_content_type());
 		$this->assertSame(
 			'application/json; charset=UTF-8',
