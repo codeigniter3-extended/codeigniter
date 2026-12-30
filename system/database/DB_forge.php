@@ -187,7 +187,7 @@ abstract class CI_DB_forge {
 		}
 		elseif ( ! $this->db->query(sprintf($this->_create_database, $this->db->escape_identifiers($db_name), $this->db->char_set, $this->db->dbcollat)))
 		{
-			return ($this->db->db_debug) ? $this->db->display_error('db_unable_to_drop') : FALSE;
+			return ($this->db->db_debug) ? $this->db->display_error('db_unable_to_create', $db_name) : FALSE;
 		}
 
 		if ( ! empty($this->db->data_cache['db_names']))
@@ -345,6 +345,8 @@ abstract class CI_DB_forge {
 			{
 				return ($this->db->db_debug) ? $this->db->display_error('db_unsupported_feature') : FALSE;
 			}
+
+			return TRUE;
 		}
 
 		if (($result = $this->db->query($sql)) !== FALSE)

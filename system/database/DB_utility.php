@@ -136,7 +136,8 @@ abstract class CI_DB_utility {
 	 */
 	public function database_exists($database_name)
 	{
-		return in_array($database_name, $this->list_databases());
+		$databases = $this->list_databases();
+		return is_array($databases) && in_array($database_name, $databases);
 	}
 
 	// --------------------------------------------------------------------

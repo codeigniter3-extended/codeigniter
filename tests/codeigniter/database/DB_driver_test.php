@@ -1215,8 +1215,10 @@ class DB_driver_test extends CI_TestCase {
 			'swap_pre' => 'old_'
 		));
 
+		$driver->data_cache = array();
 		$driver->list_tables_sql = FALSE;
 		$this->assertFalse($driver->list_tables());
+		$this->assertFalse($driver->table_exists('items'));
 		$driver->db_debug = TRUE;
 		$this->assertSame('display_error:db_unsupported_function', $driver->list_tables());
 		$driver->db_debug = FALSE;
@@ -1238,6 +1240,7 @@ class DB_driver_test extends CI_TestCase {
 
 		$driver->list_columns_sql = FALSE;
 		$this->assertFalse($driver->list_fields('items'));
+		$this->assertFalse($driver->field_exists('name', 'items'));
 		$driver->db_debug = TRUE;
 		$this->assertSame('display_error:db_unsupported_function', $driver->list_fields('items'));
 		$driver->db_debug = FALSE;

@@ -12,6 +12,7 @@ class DB_forge_test_Fake_Db {
 	public $queries = array();
 	public $query_result = TRUE;
 	public $display_errors = array();
+	public $display_error_swaps = array();
 	public $table_exists_result = FALSE;
 	public $version = '9.1';
 	public $closed = 0;
@@ -32,9 +33,10 @@ class DB_forge_test_Fake_Db {
 		return $this->query_result;
 	}
 
-	public function display_error($error = '')
+	public function display_error($error = '', $swap = '')
 	{
 		$this->display_errors[] = $error;
+		$this->display_error_swaps[] = $swap;
 		return 'display_error:'.$error;
 	}
 
@@ -704,7 +706,9 @@ class DB_forge_test extends CI_TestCase {
 		$db->query_result = FALSE;
 		$this->assertFalse($forge->create_database('new_db'));
 		$db->db_debug = TRUE;
-		$this->assertSame('display_error:db_unable_to_drop', $forge->create_database('new_db'));
+		$this->assertSame('display_error:db_unable_to_create', $forge->create_database('new_db'));
+		$swaps = $db->display_error_swaps;
+		$this->assertSame('new_db', end($swaps));
 
 		$db->db_debug = FALSE;
 		$db->query_result = TRUE;
@@ -853,8 +857,13 @@ class DB_forge_test extends CI_TestCase {
 		$existing = new DB_forge_test_Forge($db);
 		$existing->set_property('_create_table_if', FALSE);
 		$existing->add_field(array('id' => array('type' => 'INT')));
+		$existing->add_key('id');
 		$db->table_exists_result = TRUE;
+		$db->queries = array();
 		$this->assertTrue($existing->create_table('items', TRUE));
+		$this->assertSame(array(), $db->queries);
+		$this->assertSame(array(), $existing->fields);
+		$this->assertSame(array(), $existing->keys);
 
 		$inline = new DB_forge_test_Inline_Forge($db);
 		$inline->set_property('_create_table_keys', TRUE);

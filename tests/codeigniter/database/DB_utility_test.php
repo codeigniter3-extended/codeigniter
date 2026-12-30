@@ -256,6 +256,7 @@ class DB_utility_test extends CI_TestCase {
 		else
 		{
 			$this->assertFalse($this->utility->list_databases());
+			$this->assertFalse($this->utility->database_exists($this->db->database));
 		}
 	}
 

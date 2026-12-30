@@ -162,6 +162,35 @@ and reached the <code class="docutils literal"><span class="pre">DatePeriod</spa
 constructor with a zero-day interval on PHP 8.x, throwing an exception. The
 empty-argument check is now strict, and a zero-day interval returns an array containing
 the start date.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/forge.html"><span class="doc">Database Forge</span></a>
+<code class="docutils literal"><span class="pre">create_database()</span></code> method reported a
+drop-database failure (<code class="docutils literal"><span class="pre">db_unable_to_drop</span></code>)
+without the database name when creating a database failed. It now reports
+<code class="docutils literal"><span class="pre">db_unable_to_create</span></code> with the database
+name.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/forge.html"><span class="doc">Database Forge</span></a>
+<code class="docutils literal"><span class="pre">create_table()</span></code> method issued a query with a
+boolean argument when <code class="docutils literal"><span class="pre">IF NOT EXISTS</span></code> was
+unsupported and the table already existed, instead of returning
+<code class="docutils literal"><span class="pre">TRUE</span></code> and resetting the pending fields and
+keys.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/utilities.html"><span class="doc">Database Utility Class</span></a>
+<code class="docutils literal"><span class="pre">database_exists()</span></code> method passed a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from
+<code class="docutils literal"><span class="pre">list_databases()</span></code> to
+<code class="docutils literal"><span class="pre">in_array()</span></code>, which throws a
+<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. It now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> when databases cannot be listed.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/metadata.html"><span class="doc">Database Metadata</span></a>
+<code class="docutils literal"><span class="pre">table_exists()</span></code> and
+<code class="docutils literal"><span class="pre">field_exists()</span></code> methods passed a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from
+<code class="docutils literal"><span class="pre">list_tables()</span></code> or
+<code class="docutils literal"><span class="pre">list_fields()</span></code> to
+<code class="docutils literal"><span class="pre">in_array()</span></code>, which throws a
+<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. They now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> when the metadata query is
+unsupported.</li>
 </ul>
 </div>
 </div>

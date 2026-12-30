@@ -51,7 +51,9 @@ running an operation on it. Returns a boolean TRUE/FALSE. Usage example:</p>
 </div>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last">Replace <em>table_name</em> with the name of the table you are looking for.</p>
+<p class="last">Replace <em>table_name</em> with the name of the table you are looking for.
+Returns <code class="docutils literal"><span class="pre">FALSE</span></code> if the driver cannot
+list tables.</p>
 </div>
 </div>
 </div>
@@ -98,7 +100,8 @@ performing an action. Returns a boolean TRUE/FALSE. Usage example:</p>
 <p class="first admonition-title">Note</p>
 <p class="last">Replace <em>field_name</em> with the name of the column you are looking
 for, and replace <em>table_name</em> with the name of the table you are
-looking for.</p>
+looking for. Returns <code class="docutils literal"><span class="pre">FALSE</span></code> if the
+driver cannot list fields.</p>
 </div>
 </div>
 <div class="section" id="retrieve-field-metadata">
