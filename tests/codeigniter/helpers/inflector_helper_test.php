@@ -91,6 +91,18 @@ class Inflector_helper_test extends CI_TestCase {
 		{
 			$this->assertEquals($expect, humanize($str));
 		}
+
+		$slash = $this->ci_call_without_php_errors(function ()
+		{
+			return humanize('hello/world', '/');
+		});
+		$dot = $this->ci_call_without_php_errors(function ()
+		{
+			return humanize('hello.world', '.');
+		});
+
+		$this->assertSame('Hello World', $slash);
+		$this->assertSame('Hello World', $dot);
 	}
 
 	// --------------------------------------------------------------------

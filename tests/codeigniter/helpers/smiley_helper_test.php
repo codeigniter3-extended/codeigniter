@@ -72,9 +72,19 @@ class Smiley_helper_test extends CI_TestCase {
 		$this->assertSame($links, $trailing_slash_links);
 
 		$custom = array(':-)' => array('happy.png', '10', '20', 'happy'));
-		$custom_links = @get_clickable_smileys('http://example.com/images', $custom);
+		$custom_links = $this->ci_call_without_php_errors(function () use ($custom)
+		{
+			return get_clickable_smileys('http://example.com/images', $custom);
+		});
 		$this->assertCount(1, $custom_links);
 		$this->assertStringContains('src="http://example.com/images/happy.png"', $custom_links[0]);
+		$this->assertStringContains('onclick="insert_smiley(\':-)\', \'\')"', $custom_links[0]);
+
+		$empty_links = $this->ci_call_without_php_errors(function ()
+		{
+			return get_clickable_smileys('http://example.com/images', array());
+		});
+		$this->assertSame(array(), $empty_links);
 	}
 
 	// --------------------------------------------------------------------

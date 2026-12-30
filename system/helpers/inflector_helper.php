@@ -238,7 +238,7 @@ if ( ! function_exists('humanize'))
 			return ucwords($str);
 		}
 
-		return ucwords(preg_replace('/['.preg_quote($separator).']+/', ' ', $str));
+		return ucwords(preg_replace('/['.preg_quote($separator, '/').']+/', ' ', $str));
 	}
 }
 

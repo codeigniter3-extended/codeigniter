@@ -394,4 +394,46 @@ before URL decoding. If you have not customized this file, it is already updated
 have customized it, merge the DSN scheme check and component casts into your copied
 <code class="docutils literal"><span class="pre">DB()</span></code> function, then restore it.</p>
 </div>
+<div class="section" id="step-33-update-system-helpers-date-helper-php">
+<h2>Step 33: Update system/helpers/date_helper.php<a class="headerlink" href="#step-33-update-system-helpers-date-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/date_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">unix_to_human()</span></code> now uses the current time when its
+<code class="docutils literal"><span class="pre">$time</span></code> argument is empty or
+<code class="docutils literal"><span class="pre">NULL</span></code> and casts other timestamp values to integers,
+avoiding a <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8 while preserving
+timestamp <code class="docutils literal"><span class="pre">0</span></code>. If you have not customized this file, it is
+already updated by Step 1. If you have customized it, merge the timestamp normalization into your copied
+<code class="docutils literal"><span class="pre">unix_to_human()</span></code> function, then restore it.</p>
+</div>
+<div class="section" id="step-34-update-system-helpers-file-helper-php">
+<h2>Step 34: Update system/helpers/file_helper.php<a class="headerlink" href="#step-34-update-system-helpers-file-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/file_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">get_file_info()</span></code> now initializes its result array so an
+empty <code class="docutils literal"><span class="pre">$returned_values</span></code> array returns an empty array
+instead of emitting an undefined-variable warning and returning
+<code class="docutils literal"><span class="pre">NULL</span></code>. If you have not customized this file, it is already
+updated by Step 1. If you have customized it, merge the result array initialization into your copied
+<code class="docutils literal"><span class="pre">get_file_info()</span></code> function, then restore it.</p>
+</div>
+<div class="section" id="step-35-update-system-helpers-inflector-helper-php">
+<h2>Step 35: Update system/helpers/inflector_helper.php<a class="headerlink" href="#step-35-update-system-helpers-inflector-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/inflector_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">humanize()</span></code> now passes the pattern delimiter to
+<code class="docutils literal"><span class="pre">preg_quote()</span></code> so separators such as
+<code class="docutils literal"><span class="pre">/</span></code> are escaped and do not produce an invalid regular
+expression. If you have not customized this file, it is already updated by Step 1. If you have customized
+it, merge the delimiter argument into your copied
+<code class="docutils literal"><span class="pre">humanize()</span></code> function, then restore it.</p>
+</div>
+<div class="section" id="step-36-update-system-helpers-smiley-helper-php">
+<h2>Step 36: Update system/helpers/smiley_helper.php<a class="headerlink" href="#step-36-update-system-helpers-smiley-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/smiley_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code> now returns an empty array
+for an empty smiley map and clears the field alias when the legacy array argument supplies the smiley map,
+avoiding an undefined-variable warning and an array-to-string conversion in the generated
+<code class="docutils literal"><span class="pre">onclick</span></code> handler. If you have not customized this file,
+it is already updated by Step 1. If you have customized it, merge the link array initialization and alias
+normalization into your copied <code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code>
+function, then restore it.</p>
+</div>
 </div>

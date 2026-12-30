@@ -185,6 +185,20 @@ class File_helper_Test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_get_file_info_with_empty_returned_values()
+	{
+		vfsStream::newFile('empty_info.txt')->withContent('')->at($this->_test_dir);
+
+		$info = $this->ci_call_without_php_errors(function ()
+		{
+			return get_file_info(vfsStream::url('empty_info.txt'), array());
+		});
+
+		$this->assertSame(array(), $info);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_symbolic_permissions_variants()
 	{
 		$cases = array(

@@ -244,6 +244,29 @@ DSN parser accessed a missing <code class="docutils literal"><span class="pre">s
 when a DSN string could not be parsed into a driver scheme, causing PHP warnings. Malformed DSN
 strings are now rejected with the existing invalid connection-string error, and parsed DSN
 components are cast to strings before URL decoding.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/date_helper.html"><span class="doc">Date Helper</span></a>
+function <code class="docutils literal"><span class="pre">unix_to_human()</span></code> passed its default empty
+<code class="docutils literal"><span class="pre">$time</span></code> value directly to
+<code class="docutils literal"><span class="pre">date()</span></code>, which throws a
+<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. It now uses the current time
+when the timestamp is empty or <code class="docutils literal"><span class="pre">NULL</span></code> and casts
+other values to integers, preserving timestamp <code class="docutils literal"><span class="pre">0</span></code>.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/file_helper.html"><span class="doc">File Helper</span></a>
+function <code class="docutils literal"><span class="pre">get_file_info()</span></code> left its return variable
+undefined when an empty <code class="docutils literal"><span class="pre">$returned_values</span></code> array was
+passed, emitting a PHP warning and returning <code class="docutils literal"><span class="pre">NULL</span></code>
+instead of an empty array.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/inflector_helper.html"><span class="doc">Inflector Helper</span></a>
+function <code class="docutils literal"><span class="pre">humanize()</span></code> did not escape the regular
+expression delimiter when quoting the separator, so a separator such as
+<code class="docutils literal"><span class="pre">/</span></code> produced an invalid pattern and returned
+<code class="docutils literal"><span class="pre">NULL</span></code>. The separator is now quoted with the
+pattern delimiter.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/smiley_helper.html"><span class="doc">Smiley Helper</span></a>
+function <code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code> left its link array
+undefined for an empty smiley map and concatenated an array alias into the generated
+<code class="docutils literal"><span class="pre">onclick</span></code> handler. Empty maps now return an empty array,
+and the legacy array argument is treated as the smiley map with an empty field alias.</li>
 </ul>
 </div>
 </div>

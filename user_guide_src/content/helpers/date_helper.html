@@ -318,7 +318,8 @@ format with this prototype:</p>
 submission.</p>
 <p>The time can be formatted with or without seconds, and it can be set to
 European or US format. If only the timestamp is submitted it will return
-the time without seconds formatted for the U.S.</p>
+the time without seconds formatted for the U.S. If <code class="docutils literal"><span class="pre">$time</span></code>
+is omitted, empty, or <code class="docutils literal"><span class="pre">NULL</span></code>, the current time is used.</p>
 <p>Examples:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$now</span> <span class="o">=</span> <span class="nb">time</span><span class="p">();</span>
 <span class="k">echo</span> <span class="nx">unix_to_human</span><span class="p">(</span><span class="nv">$now</span><span class="p">);</span> <span class="c1">// U.S. time, no seconds</span>

@@ -233,6 +233,32 @@ class Date_helper_test extends CI_TestCase {
 		$this->assertEquals(date('Y-m-d h:i A', $this->time), unix_to_human($this->time));
 		$this->assertEquals(date('Y-m-d h:i:s A', $this->time), unix_to_human($this->time, TRUE, 'us'));
 		$this->assertEquals(date('Y-m-d H:i:s', $this->time), unix_to_human($this->time, TRUE, 'eu'));
+		$this->assertSame(date('Y-m-d h:i A', 0), unix_to_human(0));
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_unix_to_human_empty_and_null_use_current_time()
+	{
+		$before = time();
+		$default = $this->ci_call_without_php_errors(function ()
+		{
+			return unix_to_human();
+		});
+		$empty = $this->ci_call_without_php_errors(function ()
+		{
+			return unix_to_human('');
+		});
+		$null = $this->ci_call_without_php_errors(function ()
+		{
+			return unix_to_human(NULL);
+		});
+		$after = time();
+		$valid = array(date('Y-m-d h:i A', $before), date('Y-m-d h:i A', $after));
+
+		$this->assertTrue(in_array($default, $valid, TRUE), $default);
+		$this->assertTrue(in_array($empty, $valid, TRUE), $empty);
+		$this->assertTrue(in_array($null, $valid, TRUE), $null);
 	}
 
 	// ------------------------------------------------------------------------

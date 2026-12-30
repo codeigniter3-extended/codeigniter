@@ -303,6 +303,8 @@ if ( ! function_exists('get_file_info'))
 			$returned_values = explode(',', $returned_values);
 		}
 
+		$fileinfo = array();
+
 		foreach ($returned_values as $key)
 		{
 			switch ($key)

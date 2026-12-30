@@ -256,7 +256,8 @@ operation.</p>
 information attributes for a file. Second parameter allows you to explicitly declare what
 information you want returned. An empty or <code class="docutils literal"><span class="pre">NULL</span></code> path returns <code class="docutils literal"><span class="pre">FALSE</span></code>.</p>
 <p>Valid <code class="docutils literal"><span class="pre">$returned_values</span></code> options are: <cite>name</cite>, <cite>size</cite>, <cite>date</cite>, <cite>readable</cite>, <cite>writeable</cite>,
-<cite>executable</cite> and <cite>fileperms</cite>.</p>
+<cite>executable</cite> and <cite>fileperms</cite>. Passing an empty
+<code class="docutils literal"><span class="pre">$returned_values</span></code> array returns an empty array.</p>
 </dd></dl>
 
 <dl class="function">

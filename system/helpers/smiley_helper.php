@@ -155,6 +155,7 @@ if ( ! function_exists('get_clickable_smileys'))
 		if (is_array($alias))
 		{
 			$smileys = $alias;
+			$alias = '';
 		}
 		elseif (FALSE === ($smileys = _get_smiley_array()))
 		{
@@ -164,6 +165,7 @@ if ( ! function_exists('get_clickable_smileys'))
 		// Add a trailing slash to the file path if needed
 		$image_url = rtrim($image_url, '/').'/';
 
+		$link = array();
 		$used = array();
 		foreach ($smileys as $key => $val)
 		{
