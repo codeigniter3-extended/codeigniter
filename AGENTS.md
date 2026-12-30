@@ -164,6 +164,10 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
 - Do not push commits, create tags, or publish releases unless explicitly asked.
 - Only commit when requested. Before committing, run relevant checks and
   `git diff --check`.
+- Format commit subjects with a Conventional Commits style type prefix and a
+  lowercase summary: `feat:`, `fix:`, `docs:`, `test:`, `ci:`, or `release:`
+  (for example, `feat: add PHP 8.4 support` or `fix: guard deprecated session
+  settings`). Do not use capitalised, unprefixed subjects.
 
 ## PHP 8.2, PHP 8.3, and PHP 8.4 Compatibility Audit Status (2026-12-30)
 
