@@ -436,4 +436,38 @@ it is already updated by Step 1. If you have customized it, merge the link array
 normalization into your copied <code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code>
 function, then restore it.</p>
 </div>
+<div class="section" id="step-37-update-system-libraries-image-lib-php">
+<h2>Step 37: Update system/libraries/Image_lib.php<a class="headerlink" href="#step-37-update-system-libraries-image-lib-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Image_lib.php</span></code>,
+<code class="docutils literal"><span class="pre">image_process_netpbm()</span></code> now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> with the image processing error for image types
+other than GIF, JPEG, and PNG, and with the rotation angle error for unsupported rotation values,
+instead of using undefined command and rotation variables and emitting PHP warnings. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the unsupported
+image type and rotation angle checks into your copied
+<code class="docutils literal"><span class="pre">image_process_netpbm()</span></code> method, then restore it.</p>
+</div>
+<div class="section" id="step-38-update-system-core-output-php">
+<h2>Step 38: Update system/core/Output.php<a class="headerlink" href="#step-38-update-system-core-output-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/core/Output.php</span></code>,
+<code class="docutils literal"><span class="pre">_display_cache()</span></code> now treats an unreadable cache file and
+cache metadata with invalid serialization, a missing or non-integer expiration time, or malformed headers
+as a cache miss. It returns <code class="docutils literal"><span class="pre">FALSE</span></code> without PHP warnings,
+fatal errors, cache headers, or cached content. If you have not customized this file, it is already
+updated by Step 1. If you have customized it, merge the cache read and metadata validation guards into
+your copied <code class="docutils literal"><span class="pre">_display_cache()</span></code> method, then restore it.</p>
+</div>
+<div class="section" id="step-39-update-system-helpers-captcha-helper-php">
+<h2>Step 39: Update system/helpers/captcha_helper.php<a class="headerlink" href="#step-39-update-system-helpers-captcha-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/captcha_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">create_captcha()</span></code> now skips expired image cleanup when
+<code class="docutils literal"><span class="pre">opendir()</span></code> fails, instead of passing
+<code class="docutils literal"><span class="pre">FALSE</span></code> to
+<code class="docutils literal"><span class="pre">readdir()</span></code> and
+<code class="docutils literal"><span class="pre">closedir()</span></code> and throwing a
+<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the directory
+handle check into your copied <code class="docutils literal"><span class="pre">create_captcha()</span></code>
+function, then restore it.</p>
+</div>
 </div>

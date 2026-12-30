@@ -705,6 +705,11 @@ surrounding whitespace ignored; <code class="docutils literal"><span class="pre"
 <code class="docutils literal"><span class="pre">90</span></code>, and
 <code class="docutils literal"><span class="pre">90.0</span></code>
 swap the image width and height as expected. Any other value is rejected.</p>
+<p>The NetPBM library supports GIF, JPEG, and PNG images. Attempting to process another
+image type with NetPBM, or calling
+<code class="docutils literal"><span class="pre">image_process_netpbm()</span></code> directly with an
+unsupported rotation value, returns <code class="docutils literal"><span class="pre">FALSE</span></code>
+with the corresponding image processing or rotation angle error.</p>
 <p>Here’s an example showing how you might rotate an image:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;image_library&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;netpbm&#39;</span><span class="p">;</span>
 <span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;library_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;/usr/bin/&#39;</span><span class="p">;</span>

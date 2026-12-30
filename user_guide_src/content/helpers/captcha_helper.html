@@ -74,7 +74,8 @@ in the captcha folder before it will be deleted. The default is two
 hours. Only files named as a 10-digit Unix timestamp (optionally with a fractional
 part, separated by a <code>.</code> or <code>,</code>) with a <code>.jpg</code> or
 <code>.png</code> extension are removed; other files in the directory are left
-untouched.</li>
+untouched. If the directory cannot be opened for cleanup, expired image removal is
+skipped and CAPTCHA creation continues.</li>
 <li><strong>word_length</strong> defaults to 8, <strong>pool</strong> defaults to ‘0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ’</li>
 <li><strong>font_size</strong> defaults to 16, the native GD font has a size limit. Specify a “true type” font for bigger sizes.</li>
 <li>The <strong>img_id</strong> will be set as the “id” of the captcha image.</li>

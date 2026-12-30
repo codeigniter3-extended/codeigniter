@@ -267,6 +267,25 @@ function <code class="docutils literal"><span class="pre">get_clickable_smileys(
 undefined for an empty smiley map and concatenated an array alias into the generated
 <code class="docutils literal"><span class="pre">onclick</span></code> handler. Empty maps now return an empty array,
 and the legacy array argument is treated as the smiley map with an empty field alias.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/image_lib.html"><span class="doc">Image Manipulation Class</span></a>
+NetPBM processing used undefined command and rotation variables for unsupported image
+types or direct calls with an unsupported rotation angle, emitting PHP warnings and
+building a command with empty tool names. Unsupported types and angles now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> with the corresponding image processing or rotation error.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/output.html"><span class="doc">Output Class</span></a>
+<code class="docutils literal"><span class="pre">_display_cache()</span></code> could pass an unreadable
+<code class="docutils literal"><span class="pre">fread()</span></code> result to
+<code class="docutils literal"><span class="pre">preg_match()</span></code>, and a cache file with an embedded
+<code class="docutils literal"><span class="pre">ENDCI---&gt;</span></code> marker followed by invalid serialized
+metadata, a missing or non-integer expiration time, or malformed headers emitted PHP warnings or
+fatal errors. Such cache files are now treated as misses and return
+<code class="docutils literal"><span class="pre">FALSE</span></code> without sending cache headers or displaying content.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/captcha_helper.html"><span class="doc">CAPTCHA Helper</span></a>
+function <a class="reference internal" href="helpers/captcha_helper.html#create_captcha" title="create_captcha"><code class="xref php php-func docutils literal"><span class="pre">create_captcha()</span></code></a>
+passed a failed <code class="docutils literal"><span class="pre">opendir()</span></code> result to
+<code class="docutils literal"><span class="pre">readdir()</span></code> and <code class="docutils literal"><span class="pre">closedir()</span></code>,
+which throws a <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. Expired
+image cleanup is now skipped when the image directory handle cannot be opened.</li>
 </ul>
 </div>
 </div>

@@ -1403,6 +1403,34 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_image_process_netpbm_rejects_unsupported_types_and_angles()
+	{
+		$img = new CI_Image_lib();
+		$img->library_path = $this->dir.'/';
+		$img->image_type = 18;
+		$result = $this->ci_call_without_php_errors(function () use ($img)
+		{
+			return $img->image_process_netpbm();
+		});
+
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_image_process_failed'), $img->error_msg);
+
+		$img = new CI_Image_lib();
+		$img->library_path = $this->dir.'/';
+		$img->image_type = 1;
+		$img->rotation_angle = 'invalid';
+		$result = $this->ci_call_without_php_errors(function () use ($img)
+		{
+			return $img->image_process_netpbm('rotate');
+		});
+
+		$this->assertFalse($result);
+		$this->assertSame(array('imglib_rotation_angle_required'), $img->error_msg);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_constructor_with_props_initializes_library()
 	{
 		$img = new CI_Image_lib(array('source_image' => $this->gif));

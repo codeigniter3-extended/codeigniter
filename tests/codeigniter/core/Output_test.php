@@ -690,6 +690,60 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_display_cache_ignores_malformed_records()
+	{
+		$dir = rtrim(sys_get_temp_dir(), '/\\').'/ci_output_malformed_'.uniqid('', TRUE).'/';
+		mkdir($dir, 0777, TRUE);
+		$prefix = 'http://example.com/index.php';
+
+		$uri = new Mock_Core_URI();
+		$cfg = new CI_TestConfig();
+		$cfg->config = array(
+			'cache_path' => $dir,
+			'base_url' => 'http://example.com/',
+			'index_page' => 'index.php',
+			'cache_query_string' => FALSE
+		);
+
+		$records = array(
+			'unserialized' => 'not-serializedENDCI--->payload',
+			'scalar' => serialize('not-an-array').'ENDCI--->payload',
+			'missing-expire' => serialize(array('headers' => array())).'ENDCI--->payload',
+			'missing-headers' => serialize(array('expire' => time() + 60)).'ENDCI--->payload',
+			'non-integer-expire' => serialize(array('expire' => 'soon', 'headers' => array())).'ENDCI--->payload',
+			'non-array-header' => serialize(array('expire' => time() + 60, 'headers' => array('bad'))).'ENDCI--->payload',
+			'array-header-name' => serialize(array('expire' => time() + 60, 'headers' => array(array(array('X-Test'), TRUE)))).'ENDCI--->payload',
+			'incomplete-header' => serialize(array('expire' => time() + 60, 'headers' => array(array('X-Test')))).'ENDCI--->payload',
+			'null-header-replace' => serialize(array('expire' => time() + 60, 'headers' => array(array('X-Test', NULL)))).'ENDCI--->payload'
+		);
+
+		$output = $this->output;
+		$output->cache_header_calls = array();
+		$results = array();
+
+		foreach ($records as $name => $contents)
+		{
+			$uri->uri_string = 'malformed-record/'.$name;
+			$file = $dir.md5($prefix.$uri->uri_string);
+			file_put_contents($file, $contents);
+			$results[$name] = $this->ci_call_without_php_errors(function () use ($output, $cfg, $uri)
+			{
+				return $output->_display_cache($cfg, $uri);
+			});
+			@unlink($file);
+		}
+
+		@rmdir($dir);
+
+		foreach ($results as $name => $result)
+		{
+			$this->assertFalse($result, $name);
+		}
+		$this->assertSame(array(), $output->cache_header_calls);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_get_header_returns_null_when_headers_exist_but_do_not_match()
 	{
 		$this->output->set_header('X-First: one');

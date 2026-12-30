@@ -963,6 +963,9 @@ class CI_Image_lib {
 				$cmd_in		= 'pngtopnm';
 				$cmd_out	= 'ppmtopng';
 				break;
+			default:
+				$this->set_error('imglib_image_process_failed');
+				return FALSE;
 		}
 
 		if ($action === 'crop')
@@ -983,6 +986,9 @@ class CI_Image_lib {
 					break;
 				case 'hor':	$angle = 'lr';
 					break;
+				default:
+					$this->set_error('imglib_rotation_angle_required');
+					return FALSE;
 			}
 
 			$cmd_inner = 'pnmflip -'.$angle.' ';

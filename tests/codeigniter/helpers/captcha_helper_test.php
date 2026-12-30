@@ -1,5 +1,63 @@
 <?php
 
+class Captcha_helper_test_Unreadable_Stream {
+
+	public $context;
+
+	public function url_stat($path, $flags)
+	{
+		return array(
+			'dev' => 0,
+			'ino' => 0,
+			'mode' => 0040777,
+			'nlink' => 1,
+			'uid' => 0,
+			'gid' => 0,
+			'rdev' => 0,
+			'size' => 0,
+			'atime' => time(),
+			'mtime' => time(),
+			'ctime' => time(),
+			'blksize' => -1,
+			'blocks' => -1
+		);
+	}
+
+	public function dir_opendir($path, $options)
+	{
+		return FALSE;
+	}
+
+	public function stream_open($path, $mode, $options, &$opened_path)
+	{
+		return TRUE;
+	}
+
+	public function stream_write($data)
+	{
+		return strlen($data);
+	}
+
+	public function stream_flush()
+	{
+		return TRUE;
+	}
+
+	public function stream_close()
+	{
+	}
+
+	public function stream_eof()
+	{
+		return TRUE;
+	}
+
+	public function stream_stat()
+	{
+		return array('size' => 0, 'mode' => 0100777);
+	}
+}
+
 class Captcha_helper_test extends CI_TestCase {
 
 	protected $_captcha_dir;
@@ -345,5 +403,38 @@ class Captcha_helper_test extends CI_TestCase {
 		$this->assertTrue(file_exists($img_path.$files['other']));
 
 		@unlink($img_path.$result['filename']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_create_captcha_handles_unreadable_directory_handle()
+	{
+		$wrapper = 'captcha-test-unreadable';
+		if ( ! in_array($wrapper, stream_get_wrappers(), TRUE))
+		{
+			stream_wrapper_register($wrapper, 'Captcha_helper_test_Unreadable_Stream');
+		}
+
+		$data = array(
+			'word' => '',
+			'word_length' => 0,
+			'pool' => str_repeat('a', 257),
+			'img_path' => $wrapper.'://captcha/',
+			'img_url' => 'http://example.com/captcha/',
+			'font_path' => ''
+		);
+
+		if ( ! extension_loaded('gd'))
+		{
+			$this->assertFalse(create_captcha($data));
+			return;
+		}
+
+		$result = $this->ci_call_without_php_errors(function () use ($data)
+		{
+			return create_captcha($data);
+		});
+
+		$this->assertFalse($result);
 	}
 }

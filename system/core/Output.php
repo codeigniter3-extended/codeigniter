@@ -704,14 +704,29 @@ class CI_Output {
 		fclose($fp);
 
 		// Look for embedded serialized file info.
-		if ( ! preg_match('/^(.*)ENDCI--->/', $cache, $match))
+		if ( ! is_string($cache) OR ! preg_match('/^(.*)ENDCI--->/', $cache, $match))
 		{
 			return FALSE;
 		}
 
-		$cache_info = unserialize($match[1]);
-		$expire = $cache_info['expire'];
+		$cache_info = @unserialize($match[1]);
+		if ( ! is_array($cache_info)
+			OR ! isset($cache_info['expire'], $cache_info['headers'])
+			OR ! is_int($cache_info['expire'])
+			OR ! is_array($cache_info['headers']))
+		{
+			return FALSE;
+		}
 
+		foreach ($cache_info['headers'] as $header)
+		{
+			if ( ! is_array($header) OR ! isset($header[0], $header[1]) OR ! is_scalar($header[0]) OR ! is_scalar($header[1]))
+			{
+				return FALSE;
+			}
+		}
+
+		$expire = $cache_info['expire'];
 		$last_modified = filemtime($filepath);
 
 		// Has the file expired?
