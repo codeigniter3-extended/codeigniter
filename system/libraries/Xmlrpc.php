@@ -1180,11 +1180,10 @@ class XML_RPC_Message extends CI_Xmlrpc
 			'isf_reason'	=> 0
 		);
 
-		xml_set_object($parser, $this);
 		xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, TRUE);
-		xml_set_element_handler($parser, 'open_tag', 'closing_tag');
-		xml_set_character_data_handler($parser, 'character_data');
-		//xml_set_default_handler($parser, 'default_handler');
+		xml_set_element_handler($parser, array($this, 'open_tag'), array($this, 'closing_tag'));
+		xml_set_character_data_handler($parser, array($this, 'character_data'));
+		//xml_set_default_handler($parser, array($this, 'default_handler'));
 
 		// Get headers
 		$lines = explode("\r\n", $data);

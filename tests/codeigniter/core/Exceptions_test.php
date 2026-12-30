@@ -386,4 +386,21 @@ PHP;
 		}
 	}
 
+	// --------------------------------------------------------------------
+
+	public function test_error_levels_include_strict_only_before_php_84()
+	{
+		$exceptions = new CI_Exceptions();
+		$strict = 2048; // E_STRICT, deprecated in PHP 8.4
+
+		if (PHP_VERSION_ID < 80400)
+		{
+			$this->assertSame('Runtime Notice', $exceptions->levels[$strict]);
+		}
+		else
+		{
+			$this->assertFalse(array_key_exists($strict, $exceptions->levels));
+		}
+	}
+
 }

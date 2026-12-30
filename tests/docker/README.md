@@ -1,7 +1,7 @@
 # Docker test-matrix images
 
 This Dockerfile and its build script build PHP from source on Alpine for
-running the CodeIgniter unit test suite across **PHP 5.3 through 8.3**.
+running the CodeIgniter unit test suite across **PHP 5.3 through 8.4**.
 
 > **Test-only:** Alpine 3.4/3.12/3.18, OpenSSL 1.0.2/1.1/3 and these PHP
 > releases are end-of-life. Do not use these images for production workloads.
@@ -44,7 +44,7 @@ tests/docker/build-matrix.sh 5.3 7.4
 ```
 
 Each main image is tagged `ci3-php<short>-custom`, for example
-`ci3-php53-custom` or `ci3-php83-custom`. The build script downloads the pinned
+`ci3-php53-custom` or `ci3-php84-custom`. The build script downloads the pinned
 PHP source release inside the Docker build, verifies its SHA-256 checksum, and
 fails if GD/FreeType, the database client extensions, or the expected mbstring
 state is not usable.
@@ -73,6 +73,7 @@ The supported main matrix is:
 | 8.1  | `ci3-php81-custom`  | `alpine:3.12` | 9.6.x                 |
 | 8.2  | `ci3-php82-custom`  | `alpine:3.12` | 9.6.x                 |
 | 8.3  | `ci3-php83-custom`  | `alpine:3.18` | 9.6.x                 |
+| 8.4  | `ci3-php84-custom`  | `alpine:3.18` | 9.6.x                 |
 
 The fallback image used for this matrix is PHP 7.2 (`ci3-php72-nombstring`),
 which uses PHPUnit 5.7 and needs no mbstring support in the PHPUnit PHAR
@@ -88,10 +89,12 @@ docker run --rm --user "$(id -u):$(id -g)" \
   php /path/to/phpunit.phar --configuration tests/travis/sqlite.phpunit.xml
 ```
 
-On PHP 8.1 through 8.3, vfsStream 1.6.x needs `#[ReturnTypeWillChange]` on its
+On PHP 8.1 through 8.4, vfsStream 1.6.x needs `#[ReturnTypeWillChange]` on its
 iterator methods (or a patched copy) to avoid PHPUnit 9.6 deprecation warnings.
-The custom images are test-only and do not install Composer or vfsStream
-themselves.
+PHP 8.4 also requires vfsStream 1.6.12 or newer for explicit nullable parameter
+types; Composer selects that release automatically on PHP 7.1 and newer and
+keeps an older compatible release for PHP 5.3 through 7.0. The custom images are
+test-only and do not install Composer or vfsStream themselves.
 
 The Redis, Memcached, Firebird, and ODBC runtime integration tests are not
 included in these images. CI installs the PECL `redis`, `memcached`, and

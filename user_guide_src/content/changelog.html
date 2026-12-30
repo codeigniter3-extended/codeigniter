@@ -12,6 +12,40 @@ next:
 <div class="section" id="version-3-1-17">
 <h2>Version 3.1.17<a class="headerlink" href="#version-3-1-17" title="Permalink to this headline">¶</a></h2>
 <p>Release Date: Not Released</p>
+<ul class="simple">
+<li>General Changes<ul>
+<li>Added support for PHP 8.4 to the framework while preserving compatibility
+with PHP 5.3.7 through 8.4. PHP 8.4 is now recommended.</li>
+</ul>
+</li>
+</ul>
+<div class="section" id="bug-fixes-for-3-1-17">
+<h3>Bug fixes for 3.1.17<a class="headerlink" href="#bug-fixes-for-3-1-17" title="Permalink to this headline">¶</a></h3>
+<ul class="simple">
+<li>Fixed a bug (CIE) - on PHP 8.4, the framework avoided deprecated references to
+<code class="docutils literal"><span class="pre">E_STRICT</span></code> in
+<code class="docutils literal"><span class="pre">CI_Exceptions</span></code> and the error reporting
+configuration in <code class="docutils literal"><span class="pre">index.php</span></code>, and the
+<a class="reference internal" href="libraries/xmlrpc.html"><span class="doc">XML-RPC Library</span></a>
+and <a class="reference internal" href="libraries/xmlrpc.html"><span class="doc">XML-RPC Server</span></a>
+register parser handlers as callable arrays instead of calling the deprecated
+<code class="docutils literal"><span class="pre">xml_set_object()</span></code> function.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/encryption.html"><span class="doc">Encryption Library</span></a>
+methods <code class="docutils literal"><span class="pre">encrypt()</span></code> and
+<code class="docutils literal"><span class="pre">decrypt()</span></code> declared an implicitly nullable
+<code class="docutils literal"><span class="pre">array</span></code> parameter, which is deprecated on PHP 8.4.
+The parameter remains optional and still accepts <code class="docutils literal"><span class="pre">NULL</span></code> or an array.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
+no longer changes the deprecated <code class="docutils literal"><span class="pre">session.sid_length</span></code>
+INI setting on PHP 8.4 and builds its session ID validation pattern from the
+configured <code class="docutils literal"><span class="pre">session.sid_length</span></code> and
+<code class="docutils literal"><span class="pre">session.sid_bits_per_character</span></code> values.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/index.html"><span class="doc">Database Library</span></a>
+<code class="docutils literal"><span class="pre">mysqli</span></code> driver’s <code class="docutils literal"><span class="pre">reconnect()</span></code>
+method called the deprecated <code class="docutils literal"><span class="pre">mysqli::ping()</span></code> method on PHP 8.4;
+it now verifies the connection with a lightweight query instead.</li>
+</ul>
+</div>
 </div>
 <div class="section" id="version-3-1-16">
 <h2>Version 3.1.16<a class="headerlink" href="#version-3-1-16" title="Permalink to this headline">¶</a></h2>

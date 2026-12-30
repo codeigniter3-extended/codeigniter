@@ -75,8 +75,7 @@ class CI_Exceptions {
 		E_USER_NOTICE		=>	'User Notice',
 		E_RECOVERABLE_ERROR	=>	'Recoverable Error',
 		E_DEPRECATED		=>	'Deprecated',
-		E_USER_DEPRECATED	=>	'User Deprecated',
-		E_STRICT		=>	'Runtime Notice'
+		E_USER_DEPRECATED	=>	'User Deprecated'
 	);
 
 	/**
@@ -86,6 +85,11 @@ class CI_Exceptions {
 	 */
 	public function __construct()
 	{
+		if (PHP_VERSION_ID < 80400)
+		{
+			$this->levels[E_STRICT] = 'Runtime Notice';
+		}
+
 		$this->ob_level = ob_get_level();
 		// Note: Do not log messages from this constructor.
 	}

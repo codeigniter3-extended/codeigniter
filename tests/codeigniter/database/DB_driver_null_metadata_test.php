@@ -61,6 +61,11 @@ class DB_null_test_Mysqli_Conn {
 
 	public $selected;
 	public $charset;
+	public $queries = array();
+	public $pings = 0;
+	public $query_result = TRUE;
+	public $ping_result = TRUE;
+	public $query_exception = FALSE;
 
 	public function select_db($database)
 	{
@@ -72,6 +77,22 @@ class DB_null_test_Mysqli_Conn {
 	{
 		$this->charset = $charset;
 		return TRUE;
+	}
+
+	public function query($sql)
+	{
+		$this->queries[] = $sql;
+		if ($this->query_exception)
+		{
+			throw new Exception('Connection lost');
+		}
+		return $this->query_result;
+	}
+
+	public function ping()
+	{
+		$this->pings++;
+		return $this->ping_result;
 	}
 }
 
@@ -894,5 +915,67 @@ class DB_driver_null_metadata_test extends CI_TestCase {
 
 		$this->assertSame(array(), $errors);
 		$this->assertTrue($result === FALSE OR is_object($result));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysqli_reconnect_avoids_deprecated_ping_on_php_84()
+	{
+		if ( ! extension_loaded('mysqli'))
+		{
+			$this->markTestSkipped('The mysqli extension is not available.');
+		}
+
+		$driver = new DB_null_test_Mysqli_Driver(array(
+			'dbdriver' => 'mysqli',
+			'db_debug' => FALSE
+		));
+		$conn = new DB_null_test_Mysqli_Conn();
+		$driver->conn_id = $conn;
+
+		$this->ci_call_without_php_errors(function () use ($driver)
+		{
+			$driver->reconnect();
+		});
+
+		$this->assertSame($conn, $driver->conn_id);
+		if (PHP_VERSION_ID >= 80400)
+		{
+			$this->assertSame(array('SELECT 1'), $conn->queries);
+			$this->assertSame(0, $conn->pings);
+		}
+		else
+		{
+			$this->assertSame(array(), $conn->queries);
+			$this->assertSame(1, $conn->pings);
+		}
+
+		$failed = new DB_null_test_Mysqli_Conn();
+		if (PHP_VERSION_ID >= 80400)
+		{
+			$failed->query_result = FALSE;
+		}
+		else
+		{
+			$failed->ping_result = FALSE;
+		}
+		$driver->conn_id = $failed;
+		$this->ci_call_without_php_errors(function () use ($driver)
+		{
+			$driver->reconnect();
+		});
+		$this->assertFalse($driver->conn_id);
+
+		if (PHP_VERSION_ID >= 80400)
+		{
+			$thrown = new DB_null_test_Mysqli_Conn();
+			$thrown->query_exception = TRUE;
+			$driver->conn_id = $thrown;
+			$this->ci_call_without_php_errors(function () use ($driver)
+			{
+				$driver->reconnect();
+			});
+			$this->assertFalse($driver->conn_id);
+		}
 	}
 }

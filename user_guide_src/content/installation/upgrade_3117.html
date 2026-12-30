@@ -1,0 +1,62 @@
+---
+title: "Upgrading from 3.1.16 to 3.1.17"
+breadcrumbs:
+  - title: "Installation"
+    url: "installation/index.html"
+  - title: "Upgrading From a Previous Version"
+    url: "installation/upgrading.html"
+prev:
+  title: "Upgrading From a Previous Version"
+  url: "installation/upgrading.html"
+next:
+  title: "Upgrading from 3.1.15 to 3.1.16"
+  url: "installation/upgrade_3116.html"
+---
+<div class="section" id="upgrading-from-3-1-16-to-3-1-17">
+<h1>Upgrading from 3.1.16 to 3.1.17<a class="headerlink" href="#upgrading-from-3-1-16-to-3-1-17" title="Permalink to this headline">¶</a></h1>
+<p>Before performing an update you should take your site offline by
+replacing the index.php file with a static one.</p>
+<div class="section" id="step-1-update-your-codeigniter-files">
+<h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
+<p>Replace all files and directories in your
+<code class="docutils literal"><span class="pre">system/</span></code> directory.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
+</div>
+</div>
+<div class="section" id="step-2-update-index-php">
+<h2>Step 2: Update index.php<a class="headerlink" href="#step-2-update-index-php" title="Permalink to this headline">¶</a></h2>
+<p>The error reporting configuration now avoids referencing
+<code class="docutils literal"><span class="pre">E_STRICT</span></code> on PHP 8.4, where the
+constant is deprecated. If you have not customized
+<code class="docutils literal"><span class="pre">index.php</span></code>, replace it with the version from
+the release package. If you have customized it, merge the PHP 8.4
+<code class="docutils literal"><span class="pre">E_STRICT</span></code> guard into your copy instead of
+overwriting your changes.</p>
+</div>
+<div class="section" id="step-3-check-session-configuration-on-php-8-4">
+<h2>Step 3: Check session configuration on PHP 8.4<a class="headerlink" href="#step-3-check-session-configuration-on-php-8-4" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../libraries/sessions.html"><span class="doc">Session Library</span></a>
+no longer changes the deprecated <code class="docutils literal"><span class="pre">session.sid_length</span></code>
+INI setting on PHP 8.4. If your application or PHP configuration overrides
+<code class="docutils literal"><span class="pre">session.sid_length</span></code> or
+<code class="docutils literal"><span class="pre">session.sid_bits_per_character</span></code>, stop
+overriding those settings and use PHP’s 32-character hexadecimal session IDs
+instead.</p>
+</div>
+<div class="section" id="step-4-check-custom-encryption-library-overrides">
+<h2>Step 4: Check custom Encryption Library overrides<a class="headerlink" href="#step-4-check-custom-encryption-library-overrides" title="Permalink to this headline">¶</a></h2>
+<p>The <a class="reference internal" href="../libraries/encryption.html"><span class="doc">Encryption Library</span></a>
+methods <code class="docutils literal"><span class="pre">encrypt()</span></code> and
+<code class="docutils literal"><span class="pre">decrypt()</span></code> no longer declare an
+<code class="docutils literal"><span class="pre">array</span></code> type hint for the optional
+<code class="docutils literal"><span class="pre">$params</span></code> argument so they remain
+compatible with PHP 5.3 and avoid the implicitly nullable parameter deprecation
+on PHP 8.4. Calls passing an array or <code class="docutils literal"><span class="pre">NULL</span></code>
+continue to work as before. If you override either method and keep the old
+<code class="docutils literal"><span class="pre">array $params = NULL</span></code> signature, update
+your override to use the same broader signature.</p>
+</div>
+</div>

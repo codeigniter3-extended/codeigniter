@@ -241,7 +241,28 @@ class CI_DB_mysqli_driver extends CI_DB {
 	 */
 	public function reconnect()
 	{
-		if ($this->conn_id !== FALSE && $this->conn_id->ping() === FALSE)
+		if ($this->conn_id === FALSE)
+		{
+			return;
+		}
+
+		if (is_php('8.4'))
+		{
+			try
+			{
+				$alive = ($this->conn_id->query('SELECT 1') !== FALSE);
+			}
+			catch (Exception $e)
+			{
+				$alive = FALSE;
+			}
+		}
+		else
+		{
+			$alive = ($this->conn_id->ping() !== FALSE);
+		}
+
+		if ( ! $alive)
 		{
 			$this->conn_id = FALSE;
 		}

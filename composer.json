@@ -34,8 +34,8 @@
 		"codeigniter_extended": {
 			"php_support": {
 				"min": "5.3.7",
-				"max": "8.3",
-				"recommended": "8.3"
+				"max": "8.4",
+				"recommended": "8.4"
 			}
 		}
 	}

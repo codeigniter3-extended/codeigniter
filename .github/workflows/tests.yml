@@ -46,6 +46,7 @@ jobs:
           - '8.1'
           - '8.2'
           - '8.3'
+          - '8.4'
 
     name: PHP ${{ matrix.php }}
 
@@ -69,13 +70,13 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           flags=(--colors=always --configuration tests/travis/sqlite.phpunit.xml)
-          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ]; then
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
           vendor/bin/phpunit "${flags[@]}"
 
       - name: Run PDO SQLite tests
-        if: matrix.php == '8.2' || matrix.php == '8.3'
+        if: matrix.php == '8.2' || matrix.php == '8.3' || matrix.php == '8.4'
         run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/pdo/sqlite.phpunit.xml
 
   database:
@@ -124,10 +125,16 @@ jobs:
           - php: '8.3'
             mysql: '8.0'
             postgres: '13'
+          - php: '8.4'
+            mysql: '8.0'
+            postgres: '13'
           - php: '8.2'
             mysql: '8.4'
             postgres: '17'
           - php: '8.3'
+            mysql: '8.4'
+            postgres: '17'
+          - php: '8.4'
             mysql: '8.4'
             postgres: '17'
 
@@ -189,7 +196,7 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           flags=(--colors=always)
-          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ]; then
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
           vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/mysqli.phpunit.xml
@@ -206,6 +213,7 @@ jobs:
         php:
           - '8.2'
           - '8.3'
+          - '8.4'
 
     services:
       redis:
@@ -313,7 +321,7 @@ jobs:
 
   static-analysis:
     runs-on: ubuntu-latest
-    name: PHPStan (PHP 8.3)
+    name: PHPStan (PHP 8.4)
 
     steps:
       - name: Checkout
@@ -322,7 +330,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           coverage: none
 
       - name: Download PHPStan

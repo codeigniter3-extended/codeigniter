@@ -40,6 +40,34 @@ class Encryption_test extends CI_TestCase {
 	// --------------------------------------------------------------------
 
 	/**
+	 * Loading the library must not emit deprecations on any supported PHP
+	 * version (PHP 8.4 deprecates implicitly nullable parameters).
+	 */
+	public function test_loading_library_emits_no_deprecations()
+	{
+		$script = 'define("BASEPATH", '.var_export(SYSTEM_PATH, TRUE).');'
+			."\nerror_reporting(-1);"
+			."\nrequire ".var_export(SYSTEM_PATH.'libraries/Encryption.php', TRUE).';'
+			."\necho 'loaded';";
+
+		$response = $this->run_php_cli($script, array(), array(
+			'error_reporting' => '-1',
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$this->assertSame('', trim($response['stderr']), $response['stderr']);
+		$this->assertSame('loaded', trim($response['output']));
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * hkdf() test
 	 *
 	 * Applies test vectors described in Appendix A(1-3) RFC5869.

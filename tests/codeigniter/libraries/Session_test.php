@@ -344,6 +344,92 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_configure_sid_length_no_deprecation()
+	{
+		$project_base = var_export(PROJECT_BASE, TRUE);
+		$script = <<<PHP
+ini_set('display_errors', '1');
+error_reporting(E_ALL);
+define('BASEPATH', {$project_base}.'system/');
+\$errors = array();
+set_error_handler(function (\$severity, \$message) use (&\$errors)
+{
+	\$errors[] = \$severity.': '.\$message;
+	return TRUE;
+});
+require BASEPATH.'libraries/Session/Session.php';
+class Session_test_sid_length extends CI_Session {
+	public function __construct() {}
+	public function configure()
+	{
+		\$this->_configure_sid_length();
+	}
+	public function regexp()
+	{
+		return \$this->_sid_regexp;
+	}
+}
+\$initial = PHP_VERSION_ID >= 70100 ? ini_get('session.sid_length') : NULL;
+\$session = new Session_test_sid_length();
+\$session->configure();
+\$actual = PHP_VERSION_ID >= 70100 ? ini_get('session.sid_length') : NULL;
+\$bits = (int) ini_get(PHP_VERSION_ID >= 70100 ? 'session.sid_bits_per_character' : 'session.hash_bits_per_character');
+echo json_encode(array(
+	'errors' => \$errors,
+	'initial' => \$initial,
+	'actual' => \$actual,
+	'regexp' => \$session->regexp(),
+	'bits' => \$bits
+));
+PHP;
+
+		$response = $this->run_php_cli($script, array(), array(
+			'display_errors' => 'stderr'
+		));
+
+		if ($response === FALSE)
+		{
+			$this->markTestSkipped('PHP CLI binary is not available.');
+		}
+
+		$this->assertSame(0, $response['exit_code'], $response['output']."\n".$response['stderr']);
+		$data = json_decode($response['output'], TRUE);
+		$this->assertTrue(is_array($data), $response['output']."\n".$response['stderr']);
+		$this->assertSame(array(), $data['errors']);
+
+		switch ($data['bits'])
+		{
+			case 4:
+				$pattern = '[0-9a-f]';
+				break;
+			case 5:
+				$pattern = '[0-9a-v]';
+				break;
+			case 6:
+				$pattern = '[0-9a-zA-Z,-]';
+				break;
+			default:
+				$pattern = '';
+				break;
+		}
+
+		if (PHP_VERSION_ID >= 70100)
+		{
+			$this->assertSame($pattern.'{'.$data['actual'].'}', $data['regexp']);
+		}
+		else
+		{
+			$this->assertStringStartsWith($pattern.'{', $data['regexp']);
+		}
+
+		if (PHP_VERSION_ID >= 80400)
+		{
+			$this->assertSame($data['initial'], $data['actual']);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	protected function _run_session_driver_script($legacy = FALSE)
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
@@ -435,7 +521,9 @@ PHP;
 	public function test_session_constructor_legacy_cookie_header_preserves_headers()
 	{
 		$project_base = var_export(PROJECT_BASE, TRUE);
-		$session_id = '0123456789abcdef0123456789abcdef01234567';
+		$session_id = PHP_VERSION_ID >= 80400
+			? '0123456789abcdef0123456789abcdef'
+			: '0123456789abcdef0123456789abcdef01234567';
 		$script = <<<PHP
 ini_set('display_errors', '1');
 error_reporting(E_ALL);

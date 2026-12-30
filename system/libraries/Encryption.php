@@ -375,7 +375,7 @@ class CI_Encryption {
 	 * @param	array	$params	Input parameters
 	 * @return	string
 	 */
-	public function encrypt($data, array $params = NULL)
+	public function encrypt($data, $params = NULL)
 	{
 		// NULL is treated as an empty string, as the OpenSSL driver already does
 		$data === NULL && $data = '';
@@ -515,7 +515,7 @@ class CI_Encryption {
 	 * @param	array	$params	Input parameters
 	 * @return	string
 	 */
-	public function decrypt($data, array $params = NULL)
+	public function decrypt($data, $params = NULL)
 	{
 		// NULL is treated as an empty string; PHP 8.1+ deprecates passing it to base64_decode()
 		$data === NULL && $data = '';
