@@ -373,4 +373,15 @@ settings before use, and <code class="docutils literal"><span class="pre">get_im
 customized this file, it is already updated by Step 1. If you have customized it, merge the
 watermark property, resource, and save-result guards into your copied methods, then restore it.</p>
 </div>
+<div class="section" id="step-31-update-system-libraries-xmlrpc-php">
+<h2>Step 31: Update system/libraries/Xmlrpc.php<a class="headerlink" href="#step-31-update-system-libraries-xmlrpc-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Xmlrpc.php</span></code>,
+<code class="docutils literal"><span class="pre">CI_Xmlrpc::server()</span></code> and
+<code class="docutils literal"><span class="pre">XML_RPC_Client::__construct()</span></code> now treat a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from <code class="docutils literal"><span class="pre">parse_url()</span></code>
+as an empty host instead of accessing array offsets on a boolean and emitting PHP warnings. If you
+have not customized this file, it is already updated by Step 1. If you have customized it, merge
+the <code class="docutils literal"><span class="pre">parse_url()</span></code> result checks into your copied methods,
+then restore it.</p>
+</div>
 </div>

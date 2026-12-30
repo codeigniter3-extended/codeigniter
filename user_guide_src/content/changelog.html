@@ -233,6 +233,12 @@ length, and release image resources on failure. <code class="docutils literal"><
 also now returns <code class="docutils literal"><span class="pre">FALSE</span></code> when saving the image fails instead of returning
 <code class="docutils literal"><span class="pre">TRUE</span></code>, and <code class="docutils literal"><span class="pre">get_image_properties()</span></code>
 suppresses <code class="docutils literal"><span class="pre">getimagesize()</span></code> warnings for unreadable image data.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/xmlrpc.html"><span class="doc">XML-RPC Class</span></a>
+<code class="docutils literal"><span class="pre">server()</span></code> method and <code class="docutils literal"><span class="pre">XML_RPC_Client</span></code>
+constructor accessed array offsets when <code class="docutils literal"><span class="pre">parse_url()</span></code> returned
+<code class="docutils literal"><span class="pre">FALSE</span></code> for malformed server URLs, causing PHP warnings. Malformed
+URLs now produce a client with an empty host instead, and HTTP requests fail through the
+existing response error path.</li>
 </ul>
 </div>
 </div>

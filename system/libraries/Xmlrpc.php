@@ -361,8 +361,12 @@ class CI_Xmlrpc {
 		}
 
 		$parts = parse_url($url);
+		if ( ! is_array($parts))
+		{
+			$parts = array();
+		}
 
-		if (isset($parts['user'], $parts['pass']))
+		if (isset($parts['user'], $parts['pass'], $parts['host']))
 		{
 			$parts['host'] = $parts['user'].':'.$parts['pass'].'@'.$parts['host'];
 		}
@@ -374,7 +378,8 @@ class CI_Xmlrpc {
 			$path .= '?'.$parts['query'];
 		}
 
-		$this->client = new XML_RPC_Client($path, $parts['host'], $port, $proxy, $proxy_port);
+		$host = isset($parts['host']) ? $parts['host'] : '';
+		$this->client = new XML_RPC_Client($path, $host, $port, $proxy, $proxy_port);
 	}
 
 	// --------------------------------------------------------------------
@@ -676,6 +681,10 @@ class XML_RPC_Client extends CI_Xmlrpc
 		parent::__construct();
 
 		$url = parse_url('http://'.$server);
+		if ( ! is_array($url))
+		{
+			$url = array();
+		}
 
 		if (isset($url['user'], $url['pass']))
 		{
@@ -684,7 +693,7 @@ class XML_RPC_Client extends CI_Xmlrpc
 		}
 
 		$this->port = $port;
-		$this->server = $url['host'];
+		$this->server = isset($url['host']) ? $url['host'] : '';
 		$this->path = $path;
 		$this->proxy = $proxy;
 		$this->proxy_port = $proxy_port;

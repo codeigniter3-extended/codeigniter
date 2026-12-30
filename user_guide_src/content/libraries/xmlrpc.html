@@ -87,7 +87,9 @@ $this-&gt;xmlrpcs</p>
 XML-RPC class and the XML-RPC Server class.</p>
 </div>
 <p>Non-array configuration passed to <code class="docutils literal"><span class="pre">initialize()</span></code>
-is ignored, and <code class="docutils literal"><span class="pre">server()</span></code> casts its URL argument to a string.</p>
+is ignored, and <code class="docutils literal"><span class="pre">server()</span></code> casts its URL argument to a string.
+Malformed server URLs that cannot be parsed create a client with an empty host, so later requests
+fail with the normal XML-RPC HTTP error instead of PHP warnings.</p>
 <p>Only server methods whose names begin with <code class="docutils literal"><span class="pre">system.</span></code>
 are handled as system methods. Other registered method names, including names that merely
 begin with the word <code class="docutils literal"><span class="pre">system</span></code>, are dispatched normally.

@@ -157,6 +157,39 @@ class Xmlrpc_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_server_and_client_handle_malformed_urls_without_php_errors()
+	{
+		$xmlrpc = new CI_Xmlrpc();
+		$this->ci_call_without_php_errors(function () use ($xmlrpc)
+		{
+			$xmlrpc->server('http://');
+		});
+		$this->assertInstanceOf('XML_RPC_Client', $xmlrpc->client);
+		$this->assertSame('', $xmlrpc->client->server);
+		$this->assertSame('/', $xmlrpc->client->path);
+		$this->assertSame(80, $xmlrpc->client->port);
+
+		$this->ci_call_without_php_errors(function () use ($xmlrpc)
+		{
+			$xmlrpc->server('http://:80/malformed?x=1');
+		});
+		$this->assertInstanceOf('XML_RPC_Client', $xmlrpc->client);
+		$this->assertSame('', $xmlrpc->client->server);
+		$this->assertSame('/', $xmlrpc->client->path);
+		$this->assertNull($xmlrpc->client->username);
+
+		$client = $this->ci_call_without_php_errors(function ()
+		{
+			return new XML_RPC_Client('/rpc', '');
+		});
+		$this->assertInstanceOf('XML_RPC_Client', $client);
+		$this->assertSame('', $client->server);
+		$this->assertSame('/rpc', $client->path);
+		$this->assertSame(80, $client->port);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_server_timeout_and_method_helpers()
 	{
 		$xmlrpc = new CI_Xmlrpc();
