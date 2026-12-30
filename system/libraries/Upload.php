@@ -956,6 +956,11 @@ class CI_Upload {
 		{
 			$D = @getimagesize($this->file_temp);
 
+			if ($D === FALSE)
+			{
+				return FALSE;
+			}
+
 			if ($this->max_width > 0 && $D[0] > $this->max_width)
 			{
 				return FALSE;

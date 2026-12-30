@@ -750,6 +750,32 @@ PHP;
 
 	// --------------------------------------------------------------------
 
+	public function test_is_allowed_dimensions_rejects_unreadable_image_data_without_php_errors()
+	{
+		$this->ci_vfs_create('corrupt.jpg', 'not an image', $this->ci_vfs_root, 'uploads');
+		$this->upload->file_type = 'image/jpeg';
+		$this->upload->file_ext = '.jpg';
+		$this->upload->file_temp = $this->ci_vfs_path('corrupt.jpg', 'uploads');
+		$this->upload->max_width = 100;
+		$this->upload->max_height = 100;
+		$this->upload->min_width = 10;
+		$this->upload->min_height = 10;
+
+		$this->assertFalse(
+			$this->ci_call_without_php_errors(array($this->upload, 'is_allowed_dimensions'))
+		);
+
+		$this->upload->max_width = 0;
+		$this->upload->max_height = 0;
+		$this->upload->min_width = 0;
+		$this->upload->min_height = 0;
+		$this->assertFalse(
+			$this->ci_call_without_php_errors(array($this->upload, 'is_allowed_dimensions'))
+		);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_validate_upload_path_rejects_missing_and_unwritable_directories()
 	{
 		$missing = '/nonexistent/'.uniqid('ci_upload_', TRUE);

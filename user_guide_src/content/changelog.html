@@ -218,6 +218,11 @@ PHP warnings.</li>
 <code class="docutils literal"><span class="pre">glob()</span></code>, which emits warnings on PHP 8 when
 the migration path pattern cannot be read. It now returns an empty array when
 <code class="docutils literal"><span class="pre">glob()</span></code> fails.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/file_uploading.html"><span class="doc">File Uploading Class</span></a>
+<code class="docutils literal"><span class="pre">is_allowed_dimensions()</span></code> method accessed
+image dimension offsets when <code class="docutils literal"><span class="pre">getimagesize()</span></code>
+returned <code class="docutils literal"><span class="pre">FALSE</span></code>, causing PHP warnings or errors
+for corrupt image data. It now rejects image uploads whose dimensions cannot be read.</li>
 </ul>
 </div>
 </div>
