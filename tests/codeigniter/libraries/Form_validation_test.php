@@ -57,6 +57,14 @@ class Form_validation_test_Rule {
 	}
 }
 
+class Form_validation_test_Callbacks {
+
+	public function is_the_word_ok($str)
+	{
+		return $str === 'ok';
+	}
+}
+
 class Form_validation_test_URI {
 
 	public $ruri = '';
@@ -1218,6 +1226,74 @@ PHP;
 		$_POST = array('items' => array('one', 'two'));
 		$this->assertTrue($validator->run());
 		$_POST = array();
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_callback_object_defaults_to_the_ci_instance()
+	{
+		$this->assertSame(
+			$this->ci_instance(),
+			$this->form_validation->callback_object()
+		);
+	}
+
+	public function test_set_callback_object_redirects_callback_lookup()
+	{
+		$this->form_validation->set_callback_object(new Form_validation_test_Callbacks());
+
+		$this->assertTrue($this->run_rules(
+			array(array('field' => 'foo', 'label' => 'Foo', 'rules' => 'callback_is_the_word_ok')),
+			array('foo' => 'ok')
+		));
+
+		$this->assertFalse($this->run_rules(
+			array(array('field' => 'foo', 'label' => 'Foo', 'rules' => 'callback_is_the_word_ok')),
+			array('foo' => 'nope')
+		));
+	}
+
+	public function test_set_callback_object_leaves_the_ci_reference_alone()
+	{
+		$before = $this->ci_instance();
+
+		$this->form_validation->set_callback_object(new Form_validation_test_Callbacks());
+
+		$this->assertSame($before, $this->ci_instance());
+		$this->assertNotSame($this->ci_instance(), $this->form_validation->callback_object());
+	}
+
+	public function test_set_callback_object_null_restores_the_ci_instance()
+	{
+		$this->form_validation->set_callback_object(new Form_validation_test_Callbacks());
+		$this->form_validation->set_callback_object(NULL);
+
+		$this->assertSame($this->ci_instance(), $this->form_validation->callback_object());
+	}
+
+	public function test_set_callback_object_ignores_a_non_object()
+	{
+		$this->form_validation->set_callback_object('not an object');
+
+		$this->assertSame($this->ci_instance(), $this->form_validation->callback_object());
+	}
+
+	public function test_set_callback_object_is_chainable()
+	{
+		$this->assertSame(
+			$this->form_validation,
+			$this->form_validation->set_callback_object(new Form_validation_test_Callbacks())
+		);
+	}
+
+	public function test_a_missing_callback_still_fails_rather_than_erroring()
+	{
+		$this->form_validation->set_callback_object(new Form_validation_test_Callbacks());
+
+		$this->assertFalse($this->run_rules(
+			array(array('field' => 'foo', 'label' => 'Foo', 'rules' => 'callback_no_such_method')),
+			array('foo' => 'ok')
+		));
 	}
 
 	// --------------------------------------------------------------------

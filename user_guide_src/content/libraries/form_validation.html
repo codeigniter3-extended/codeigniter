@@ -513,6 +513,20 @@ callback and return it. If your callback returns anything other than a
 boolean TRUE/FALSE it is assumed that the data is your newly processed
 form data.</p>
 </div>
+<p>By default, <code>callback_</code> rules are looked up on the controller
+(the CodeIgniter instance). To run them on another object, such as a model or
+service, pass that object to <code>set_callback_object()</code> before calling
+<code>run()</code>. This leaves the library’s CodeIgniter reference intact, so
+core services such as language, URI routing, and input remain available.
+Passing <code>NULL</code> restores the default controller target.</p>
+<div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">form_validation</span><span class="o">-&gt;</span><span class="na">set_callback_object</span><span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">users_model</span><span class="p">);</span>
+<span class="nv">$this</span><span class="o">-&gt;</span><span class="na">form_validation</span><span class="o">-&gt;</span><span class="na">set_rules</span><span class="p">(</span><span class="s1">&#39;username&#39;</span><span class="p">,</span> <span class="s1">&#39;Username&#39;</span><span class="p">,</span> <span class="s1">&#39;callback_username_check&#39;</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Because the validation library is shared for the request, call
+<code>set_callback_object()</code> immediately before <code>run()</code> when
+multiple validators use different callback objects. Use
+<code>callback_object()</code> to read the object that will be used.</p>
 </div>
 <div class="section" id="callable-use-anything-as-a-rule">
 <h3><a class="toc-backref" href="#id20">Callable: Use anything as a rule</a><a class="headerlink" href="#callable-use-anything-as-a-rule" title="Permalink to this headline">¶</a></h3>
@@ -1328,6 +1342,47 @@ the method, as described in: <a class="reference internal" href="#saving-groups"
 </table>
 <p>Permits you to set an array for validation, instead of using the default
 <code class="docutils literal"><span class="pre">$_POST</span></code> array.</p>
+</dd></dl>
+
+<dl class="method">
+<dt id="CI_Form_validation::set_callback_object">
+<code class="descname">set_callback_object</code><span class="sig-paren">(</span><span class="optional">[</span><em>$object = NULL</em><span class="optional">]</span><span class="sig-paren">)</span><a class="headerlink" href="#CI_Form_validation::set_callback_object" title="Permalink to this definition">¶</a></dt>
+<dd><table class="docutils field-list" frame="void" rules="none">
+<col class="field-name" />
+<col class="field-body" />
+<tbody valign="top">
+<tr class="field-odd field"><th class="field-name">Parameters:</th><td class="field-body"><ul class="first simple">
+<li><strong>$object</strong> (<em>object|NULL</em>) – Object used to resolve <code>callback_</code> rules, or <code>NULL</code> to use the CodeIgniter instance</li>
+</ul>
+</td>
+</tr>
+<tr class="field-even field"><th class="field-name">Returns:</th><td class="field-body"><p class="first">CI_Form_validation instance (method chaining)</p>
+</td>
+</tr>
+<tr class="field-odd field"><th class="field-name">Return type:</th><td class="field-body"><p class="first last">CI_Form_validation</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Sets the object used to resolve <code>callback_</code> validation rules.
+The default is the CodeIgniter instance.</p>
+</dd></dl>
+
+<dl class="method">
+<dt id="CI_Form_validation::callback_object">
+<code class="descname">callback_object</code><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#CI_Form_validation::callback_object" title="Permalink to this definition">¶</a></dt>
+<dd><table class="docutils field-list" frame="void" rules="none">
+<col class="field-name" />
+<col class="field-body" />
+<tbody valign="top">
+<tr class="field-odd field"><th class="field-name">Returns:</th><td class="field-body">Object used to resolve callback rules</td>
+</tr>
+<tr class="field-even field"><th class="field-name">Return type:</th><td class="field-body">object</td>
+</tr>
+</tbody>
+</table>
+<p>Returns the object used to resolve <code>callback_</code> validation rules.
+Defaults to the CodeIgniter instance.</p>
 </dd></dl>
 
 <dl class="method">

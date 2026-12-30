@@ -57,6 +57,16 @@ class CI_Form_validation {
 	protected $CI;
 
 	/**
+	 * Object that callback_ rules are resolved against
+	 *
+	 * NULL means the CodeIgniter instance, which preserves the default
+	 * controller callback behavior.
+	 *
+	 * @var object|null
+	 */
+	protected $_callback_object = NULL;
+
+	/**
 	 * Validation data for the current form submission
 	 *
 	 * @var array
@@ -148,6 +158,37 @@ class CI_Form_validation {
 		$this->CI->load->helper('form');
 
 		log_message('info', 'Form Validation Class Initialized');
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Set Callback Object
+	 *
+	 * Sets the object used to resolve callback_ rules. Pass NULL to restore
+	 * the default CodeIgniter instance.
+	 *
+	 * @param	object|null	$object
+	 * @return	CI_Form_validation
+	 */
+	public function set_callback_object($object = NULL)
+	{
+		$this->_callback_object = is_object($object) ? $object : NULL;
+		return $this;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Callback Object
+	 *
+	 * Returns the object used to resolve callback_ rules.
+	 *
+	 * @return	object
+	 */
+	public function callback_object()
+	{
+		return isset($this->_callback_object) ? $this->_callback_object : $this->CI;
 	}
 
 	// --------------------------------------------------------------------
@@ -717,7 +758,9 @@ class CI_Form_validation {
 			{
 				if ($callback)
 				{
-					if ( ! method_exists($this->CI, $rule))
+					$object = $this->callback_object();
+
+					if ( ! method_exists($object, $rule))
 					{
 						log_message('debug', 'Unable to find callback validation rule: '.$rule);
 						$result = FALSE;
@@ -725,7 +768,7 @@ class CI_Form_validation {
 					else
 					{
 						// Run the function and grab the result
-						$result = $this->CI->$rule($postdata, $param);
+						$result = $object->$rule($postdata, $param);
 					}
 				}
 				else
