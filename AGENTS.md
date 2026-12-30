@@ -32,6 +32,16 @@ gaps, including PHP 8.3 support:
 
 - Supported PHP range: **5.3.7 through 8.3** (8.3 recommended). Do not claim or
   assume support for PHP 8.4+ without testing and updating project docs/CI.
+- `composer.json` is the machine-readable source for PHP support metadata:
+  `require.php` is the Composer constraint (`>=5.3.7`), and
+  `extra.codeigniter_extended.php_support.min`, `.max`, and `.recommended`
+  record the supported range and recommendation. Keep
+  `extra.codeigniter_extended.php_support.min` in sync with `require.php`. When
+  changing the supported PHP range, update these entries together with README,
+  user-guide requirements/styleguide, CI matrix, and related documentation. The
+  release workflow exports this metadata as the `php-support.json` release
+  asset, which the landing-page workflow reads; do not add a separate tracked
+  PHP support metadata file.
 - Framework code must remain compatible with PHP 5.3.7. Avoid newer syntax or
   features unless guarded with a fallback or version check.
 - Follow the existing CodeIgniter style and the PHP Style Guide at

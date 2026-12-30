@@ -87,6 +87,39 @@ jobs:
 
           ls -lh "${OUT}"
 
+      - name: Generate PHP support metadata
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          composer = json.loads(Path("composer.json").read_text(encoding="utf-8"))
+          constraint = str(composer.get("require", {}).get("php", "")).strip()
+          support = composer.get("extra", {}).get("codeigniter_extended", {}).get("php_support", {})
+
+          required = ("min", "max", "recommended")
+          missing = [key for key in required if not str(support.get(key, "")).strip()]
+          if missing:
+              raise SystemExit("Missing PHP support metadata: " + ", ".join(missing))
+
+          match = re.fullmatch(r">=\s*([0-9]+(?:\.[0-9]+)*)", constraint)
+          if not match:
+              raise SystemExit(f"Unsupported composer require.php constraint: {constraint!r}")
+          if match.group(1) != str(support["min"]):
+              raise SystemExit(
+                  f"PHP support min {support['min']!r} does not match require.php constraint {constraint!r}"
+              )
+
+          payload = {key: str(support[key]) for key in required}
+          out = Path("release/php-support.json")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          print(f"Wrote {out}: {payload}")
+          PY
+
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
