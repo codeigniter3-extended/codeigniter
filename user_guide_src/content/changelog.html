@@ -62,11 +62,15 @@ entities.</li>
 <li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/sessions.html"><span class="doc">Session Library</span></a>
 Redis save-path parser was unanchored and case-sensitive, so malformed values such as
 <code class="docutils literal"><span class="pre">:6379</span></code> or
-<code class="docutils literal"><span class="pre">?foo</span></code> were misread as host names, and an
+<code class="docutils literal"><span class="pre">?foo</span></code> were misread as host names, an
 uppercase <code class="docutils literal"><span class="pre">TCP://</span></code> scheme could be treated
-as the host. The parser is now anchored and accepts
-<code class="docutils literal"><span class="pre">tcp://</span></code> case-insensitively; malformed paths
-and unsupported schemes are rejected.</li>
+as the host, and <code class="docutils literal"><span class="pre">tls://</span></code> or
+<code class="docutils literal"><span class="pre">ssl://</span></code> save paths could not be used. The
+parser is now anchored and accepts <code class="docutils literal"><span class="pre">tcp://</span></code>,
+<code class="docutils literal"><span class="pre">tls://</span></code>, and
+<code class="docutils literal"><span class="pre">ssl://</span></code> case-insensitively, keeping the TLS
+scheme in the host passed to phpredis so encryption is enabled; malformed paths and
+unsupported schemes are rejected.</li>
 <li>Fixed a bug (CIE) - the shipped <em>application/config/user_agents.php</em>
 did not include the modern <code>Edg</code> user-agent token used by
 Chromium-based Microsoft Edge, so those requests fell through to the

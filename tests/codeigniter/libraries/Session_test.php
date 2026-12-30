@@ -903,9 +903,25 @@ PHP
 
 	// --------------------------------------------------------------------
 
+	public function test_redis_driver_accepts_tls_and_ssl_schemes()
+	{
+		foreach (array('tls', 'ssl', 'TLS', 'SSL') as $scheme)
+		{
+			$config = $this->_redis_driver_config($scheme.'://redis.example:6380?auth=secret&database=2&timeout=1.5&prefix=ci:');
+
+			$this->assertSame(strtolower($scheme).'://redis.example', $config['save_path']['host'], $scheme);
+			$this->assertSame(6380, $config['save_path']['port'], $scheme);
+			$this->assertSame('secret', $config['save_path']['password'], $scheme);
+			$this->assertSame(2, $config['save_path']['database'], $scheme);
+			$this->assertSame(1.5, $config['save_path']['timeout'], $scheme);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redis_driver_rejects_malformed_or_unsupported_save_paths()
 	{
-		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'tls://redis.example:6380') as $save_path)
+		foreach (array(':6379', '?foo', '127.0.0.1:abc', 'redis://127.0.0.1:6379') as $save_path)
 		{
 			$config = $this->_redis_driver_config($save_path);
 			$this->assertNull($config['save_path'], $save_path);
@@ -1131,6 +1147,9 @@ $results['open_invalid'] = norm($invalid->open('', 'name'));
 $_SERVER['REMOTE_ADDR'] = '10.1.2.3';
 $ip_driver = make_driver(array('save_path' => '127.0.0.1:6379', 'match_ip' => TRUE));
 $results['match_ip_prefix'] = prop_value($ip_driver, '_key_prefix');
+$ip_config = prop_value($ip_driver, '_config');
+$results['match_ip_save_path'] = $ip_config['save_path'];
+$results['match_ip_timeout_is_float'] = is_float($ip_config['save_path']['timeout']);
 
 $parsed = make_driver();
 $config = prop_value($parsed, '_config');
@@ -1263,6 +1282,14 @@ PHP
 		$this->assertNull($data['invalid_config_save_path']);
 		$this->assertSame('failure', $data['open_invalid']);
 		$this->assertSame('ci_session:10.1.2.3:', $data['match_ip_prefix']);
+		$this->assertSame(array(
+			'host' => '127.0.0.1',
+			'port' => 6379,
+			'password' => NULL,
+			'database' => NULL,
+			'timeout' => 0
+		), $data['match_ip_save_path']);
+		$this->assertTrue($data['match_ip_timeout_is_float']);
 		$this->assertSame(array(
 			'host' => '127.0.0.1',
 			'port' => 6379,

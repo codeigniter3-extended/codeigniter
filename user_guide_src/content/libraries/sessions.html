@@ -774,9 +774,14 @@ sufficient:</p>
 <div class="highlight-ci"><div class="highlight"><pre><span></span><span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;sess_driver&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;redis&#39;</span><span class="p">;</span>
 <span class="nv">$config</span><span class="p">[</span><span class="s1">&#39;sess_save_path&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;tcp://localhost:6379&#39;</span><span class="p">;</span>
 </pre></div>
-<p>The <code class="docutils literal"><span class="pre">tcp://</span></code> scheme is optional and
-matched case-insensitively, and Unix socket paths are supported. Malformed save paths
-and unsupported schemes are rejected and logged instead of being parsed as a host name.</p>
+<p>The <code class="docutils literal"><span class="pre">tcp://</span></code>,
+<code class="docutils literal"><span class="pre">tls://</span></code>, and
+<code class="docutils literal"><span class="pre">ssl://</span></code> schemes are optional and
+matched case-insensitively. The <code class="docutils literal"><span class="pre">tls://</span></code>
+and <code class="docutils literal"><span class="pre">ssl://</span></code> schemes are passed to
+phpredis so it enables TLS for the connection. Unix socket paths are also supported.
+Malformed save paths and unsupported schemes are rejected and logged instead of being
+parsed as a host name.</p>
 </div>
 </div>
 <div class="section" id="memcached-driver">

@@ -93,9 +93,13 @@ customized this file, add <code class="docutils literal"><span class="pre">text/
 <p>The <a class="reference internal" href="../libraries/sessions.html"><span class="doc">Session Library</span></a>
 Redis save-path parser now rejects malformed paths and unsupported schemes instead of
 misreading them as host names, and matches the
-<code class="docutils literal"><span class="pre">tcp://</span></code> scheme case-insensitively. Verify
-that your <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code> uses
 <code class="docutils literal"><span class="pre">tcp://</span></code>,
+<code class="docutils literal"><span class="pre">tls://</span></code>, and
+<code class="docutils literal"><span class="pre">ssl://</span></code> schemes case-insensitively.
+Verify that your <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code>
+uses <code class="docutils literal"><span class="pre">tcp://</span></code>,
+<code class="docutils literal"><span class="pre">tls://</span></code>,
+<code class="docutils literal"><span class="pre">ssl://</span></code>,
 <code class="docutils literal"><span class="pre">host:port</span></code>, or a Unix socket path.</p>
 </div>
 <div class="section" id="step-9-check-application-config-user-agents-php">
@@ -121,5 +125,14 @@ empty domain before calling <code class="docutils literal"><span class="pre">idn
 <code class="docutils literal"><span class="pre">intl</span></code> extension. If you have not customized
 this file, it is already updated by Step 1. If you have customized it, merge the
 empty-domain guard into both validation paths in your copied file, then restore it.</p>
+</div>
+<div class="section" id="step-11-update-system-libraries-session-drivers-session-redis-driver-php">
+<h2>Step 11: Update system/libraries/Session/drivers/Session_redis_driver.php<a class="headerlink" href="#step-11-update-system-libraries-session-drivers-session-redis-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_redis_driver.php</span></code>,
+the Redis save-path parser now accepts <code class="docutils literal"><span class="pre">tls://</span></code> and
+<code class="docutils literal"><span class="pre">ssl://</span></code> schemes and preserves the scheme in the
+host passed to phpredis so TLS connections are enabled. If you have not customized this
+file, it is already updated by Step 1. If you have customized it, merge the scheme
+parsing changes into your copied file, then restore it.</p>
 </div>
 </div>
