@@ -340,6 +340,23 @@ class Migration_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_find_migrations_handles_glob_failure()
+	{
+		$this->db->exists = TRUE;
+		$migration = new CI_Migration($this->_config(array(
+			'migration_path' => str_repeat('a', 4200)
+		)));
+
+		$found = $this->ci_call_without_php_errors(function () use ($migration)
+		{
+			return $migration->find_migrations();
+		});
+
+		$this->assertSame(array(), $found);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_find_migrations_rejects_duplicate_versions()
 	{
 		$this->_write_migration('001_one_'.$this->token.'.php');

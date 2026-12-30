@@ -61,6 +61,19 @@ class DB_utility_test_Query {
 	}
 }
 
+class DB_utility_test_FieldlessQuery {
+
+	public function list_fields()
+	{
+		return FALSE;
+	}
+
+	public function unbuffered_row($type = 'object')
+	{
+		return FALSE;
+	}
+}
+
 class DB_utility_test_LiveDb {
 
 	public $data_cache = array();
@@ -179,6 +192,19 @@ class DB_utility_test extends CI_TestCase {
 		$this->setExpectedException('RuntimeException', 'CI Error: You must submit a valid result object');
 
 		$this->utility->csv_from_result('not a result object');
+	}
+
+	// ------------------------------------------------------------------------
+
+	public function test_csv_from_result_handles_non_array_list_fields()
+	{
+		$utility = new DB_utility_test_BackupUtility($this->db);
+		$result = $this->ci_call_without_php_errors(function () use ($utility)
+		{
+			return $utility->csv_from_result(new DB_utility_test_FieldlessQuery());
+		});
+
+		$this->assertSame("\n", $result);
 	}
 
 	// ------------------------------------------------------------------------
@@ -420,6 +446,29 @@ class DB_utility_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_backup_handles_failed_list_tables_and_non_array_tables()
+	{
+		$db = new DB_utility_test_LiveDb();
+		$db->tables = FALSE;
+		$utility = new DB_utility_test_BackupUtility($db);
+
+		$results = $this->ci_call_without_php_errors(function () use ($utility)
+		{
+			$result = $utility->backup(array('format' => 'txt'));
+			$params = $utility->last_params;
+			$scalar_result = $utility->backup(array('tables' => 123, 'format' => 'txt'));
+			$scalar_params = $utility->last_params;
+			return array($result, $params, $scalar_result, $scalar_params);
+		});
+
+		$this->assertSame('backup-body', $results[0]);
+		$this->assertSame(array(), $results[1]['tables']);
+		$this->assertSame('backup-body', $results[2]);
+		$this->assertSame(array(), $results[3]['tables']);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_backup_gzip_format()
 	{
 		$utility = new DB_utility_test_BackupUtility($this->db);
@@ -553,7 +602,23 @@ class DB_utility_test extends CI_TestCase {
 		);
 
 		$db->query_result = FALSE;
+		$db->tables = array('job');
 		$this->assertFalse($utility->optimize_database());
+
+		$db->tables = FALSE;
+		$this->assertFalse($utility->optimize_database());
+
+		$db->tables = array('job');
+		$db->query_results = array(
+			new DB_utility_test_Query(array()),
+			new DB_utility_test_Query(array(array()))
+		);
+		$db->tables = array('job', 'user');
+		$this->assertSame(array(), $this->ci_call_without_php_errors(function () use ($utility)
+		{
+			return $utility->optimize_database();
+		}));
+		$db->query_result = FALSE;
 
 		$utility->set_property('_repair_table', 'REPAIR TABLE %s');
 		$repair_result = array(array('Table' => 'test_db.job', 'Msg_type' => 'status', 'Msg_text' => 'OK'));

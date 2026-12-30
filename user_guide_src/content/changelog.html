@@ -191,6 +191,33 @@ keys.</li>
 <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. They now return
 <code class="docutils literal"><span class="pre">FALSE</span></code> when the metadata query is
 unsupported.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/metadata.html"><span class="doc">Database Metadata</span></a>
+<code class="docutils literal"><span class="pre">list_tables()</span></code> and
+<code class="docutils literal"><span class="pre">list_fields()</span></code> methods called
+<code class="docutils literal"><span class="pre">result_array()</span></code> on a
+<code class="docutils literal"><span class="pre">FALSE</span></code> query result when the metadata
+query failed, causing a fatal error. They now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> and do not cache an empty table
+list for a failed query.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="database/utilities.html"><span class="doc">Database Utility Class</span></a>
+<code class="docutils literal"><span class="pre">optimize_database()</span></code> method iterated over a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from
+<code class="docutils literal"><span class="pre">list_tables()</span></code> and called
+<code class="docutils literal"><span class="pre">current()</span></code> on empty or malformed optimize
+result rows, triggering PHP 8 warnings or errors. It now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> when tables cannot be listed and skips
+empty or malformed result rows. The
+<code class="docutils literal"><span class="pre">backup()</span></code> method now normalizes non-array
+and failed table lists before calling <code class="docutils literal"><span class="pre">count()</span></code>,
+and <code class="docutils literal"><span class="pre">csv_from_result()</span></code> tolerates a
+non-array <code class="docutils literal"><span class="pre">list_fields()</span></code> result without
+PHP warnings.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/migration.html"><span class="doc">Migration Library</span></a>
+<code class="docutils literal"><span class="pre">find_migrations()</span></code> method iterated over a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from
+<code class="docutils literal"><span class="pre">glob()</span></code>, which emits warnings on PHP 8 when
+the migration path pattern cannot be read. It now returns an empty array when
+<code class="docutils literal"><span class="pre">glob()</span></code> fails.</li>
 </ul>
 </div>
 </div>

@@ -1263,6 +1263,13 @@ class DB_driver_test extends CI_TestCase {
 		$this->assertSame(array($field), $driver->field_data('items'));
 		$driver->execute_result = FALSE;
 		$this->assertFalse($driver->field_data('items'));
+		$driver->data_cache = array();
+		$results = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return array($driver->list_tables(), $driver->list_fields('items'));
+		});
+		$this->assertSame(array(FALSE, FALSE), $results);
+		$this->assertSame(array(), $driver->data_cache);
 		$driver->execute_result = TRUE;
 
 		$driver->test_num_rows = 0;

@@ -310,4 +310,41 @@ passing it to <code class="docutils literal"><span class="pre">in_array()</span>
 customized this file, it is already updated by Step 1. If you have customized it, merge the
 non-array result check into your copied method, then restore it.</p>
 </div>
+<div class="section" id="step-26-update-system-database-db-driver-php">
+<h2>Step 26: Update system/database/DB_driver.php<a class="headerlink" href="#step-26-update-system-database-db-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_driver.php</span></code>,
+<code class="docutils literal"><span class="pre">list_tables()</span></code> and
+<code class="docutils literal"><span class="pre">list_fields()</span></code> now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> when the metadata query fails instead
+of calling <code class="docutils literal"><span class="pre">result_array()</span></code> on a boolean. A failed
+<code class="docutils literal"><span class="pre">list_tables()</span></code> query also no longer caches an empty
+table list. Check any code that assumed the metadata query could not fail when
+<code class="docutils literal"><span class="pre">db_debug</span></code> is disabled. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+query-result checks into your copied methods, then restore it.</p>
+</div>
+<div class="section" id="step-27-update-system-database-db-utility-php">
+<h2>Step 27: Update system/database/DB_utility.php<a class="headerlink" href="#step-27-update-system-database-db-utility-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_utility.php</span></code>,
+<code class="docutils literal"><span class="pre">optimize_database()</span></code> now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> when
+<code class="docutils literal"><span class="pre">list_tables()</span></code> does not return an array and skips
+empty or malformed optimize result rows. The
+<code class="docutils literal"><span class="pre">backup()</span></code> method normalizes non-array or failed
+table lists, and <code class="docutils literal"><span class="pre">csv_from_result()</span></code> tolerates a
+non-array <code class="docutils literal"><span class="pre">list_fields()</span></code> result. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+result-list guards into your copied methods, then restore it.</p>
+</div>
+<div class="section" id="step-28-update-system-libraries-migration-php">
+<h2>Step 28: Update system/libraries/Migration.php<a class="headerlink" href="#step-28-update-system-libraries-migration-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Migration.php</span></code>,
+<code class="docutils literal"><span class="pre">find_migrations()</span></code> now checks for a
+<code class="docutils literal"><span class="pre">FALSE</span></code> result from
+<code class="docutils literal"><span class="pre">glob()</span></code> and returns an empty array instead of
+passing it to <code class="docutils literal"><span class="pre">foreach</span></code>. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+<code class="docutils literal"><span class="pre">glob()</span></code> result guard into your copied method, then
+restore it.</p>
+</div>
 </div>

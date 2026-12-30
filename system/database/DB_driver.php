@@ -1302,8 +1302,13 @@ abstract class CI_DB_driver {
 			return ($this->db_debug) ? $this->display_error('db_unsupported_function') : FALSE;
 		}
 
-		$this->data_cache['table_names'] = array();
 		$query = $this->query($sql);
+		if ($query === FALSE)
+		{
+			return FALSE;
+		}
+
+		$this->data_cache['table_names'] = array();
 
 		foreach ($query->result_array() as $row)
 		{
@@ -1366,6 +1371,11 @@ abstract class CI_DB_driver {
 		}
 
 		$query = $this->query($sql);
+		if ($query === FALSE)
+		{
+			return FALSE;
+		}
+
 		$fields = array();
 
 		foreach ($query->result_array() as $row)

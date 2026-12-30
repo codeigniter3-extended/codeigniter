@@ -179,8 +179,14 @@ abstract class CI_DB_utility {
 			return ($this->db->db_debug) ? $this->db->display_error('db_unsupported_feature') : FALSE;
 		}
 
+		$tables = $this->db->list_tables();
+		if ( ! is_array($tables))
+		{
+			return FALSE;
+		}
+
 		$result = array();
-		foreach ($this->db->list_tables() as $table_name)
+		foreach ($tables as $table_name)
 		{
 			$res = $this->db->query(sprintf($this->_optimize_table, $this->db->escape_identifiers($table_name)));
 			if (is_bool($res))
@@ -190,8 +196,18 @@ abstract class CI_DB_utility {
 
 			// Build the result array...
 			$res = $res->result_array();
+			if (empty($res))
+			{
+				continue;
+			}
+
 			$res = current($res);
-			$key = str_replace($this->db->database.'.', '', current($res));
+			if ( ! is_array($res) OR empty($res))
+			{
+				continue;
+			}
+
+			$key = str_replace($this->db->database.'.', '', (string) current($res));
 			$keys = array_keys($res);
 			unset($res[$keys[0]]);
 
@@ -246,9 +262,13 @@ abstract class CI_DB_utility {
 
 		$out = '';
 		// First generate the headings from the table column names
-		foreach ($query->list_fields() as $name)
+		$fields = $query->list_fields();
+		if (is_array($fields))
 		{
-			$out .= $enclosure.str_replace($enclosure, $enclosure.$enclosure, $name).$enclosure.$delim;
+			foreach ($fields as $name)
+			{
+				$out .= $enclosure.str_replace($enclosure, $enclosure.$enclosure, $name).$enclosure.$delim;
+			}
 		}
 
 		$out = substr($out, 0, -strlen($delim)).$newline;
@@ -365,14 +385,15 @@ abstract class CI_DB_utility {
 		{
 			$prefs['tables'] = $prefs['tables'] === '' ? array() : array($prefs['tables']);
 		}
-		elseif ($prefs['tables'] === NULL)
+		elseif ( ! is_array($prefs['tables']))
 		{
 			$prefs['tables'] = array();
 		}
 
 		if (count($prefs['tables']) === 0)
 		{
-			$prefs['tables'] = $this->db->list_tables();
+			$tables = $this->db->list_tables();
+			$prefs['tables'] = is_array($tables) ? $tables : array();
 		}
 
 		// Validate the format

@@ -385,23 +385,27 @@ class CI_Migration {
 		$migrations = array();
 
 		// Load all *_*.php files in the migrations path
-		foreach (glob($this->_migration_path.'*_*.php') as $file)
+		$files = @glob($this->_migration_path.'*_*.php');
+		if (is_array($files))
 		{
-			$name = basename($file, '.php');
-
-			// Filter out non-migration files
-			if (preg_match($this->_migration_regex, $name))
+			foreach ($files as $file)
 			{
-				$number = $this->_get_migration_number($name);
+				$name = basename($file, '.php');
 
-				// There cannot be duplicate migration numbers
-				if (isset($migrations[$number]))
+				// Filter out non-migration files
+				if (preg_match($this->_migration_regex, $name))
 				{
-					$this->_error_string = sprintf($this->lang->line('migration_multiple_version'), $number);
-					show_error($this->_error_string);
-				}
+					$number = $this->_get_migration_number($name);
 
-				$migrations[$number] = $file;
+					// There cannot be duplicate migration numbers
+					if (isset($migrations[$number]))
+					{
+						$this->_error_string = sprintf($this->lang->line('migration_multiple_version'), $number);
+						show_error($this->_error_string);
+					}
+
+					$migrations[$number] = $file;
+				}
 			}
 		}
 
