@@ -18,13 +18,11 @@ next:
 replacing the index.php file with a static one.</p>
 <div class="section" id="step-1-update-your-codeigniter-files">
 <h2>Step 1: Update your CodeIgniter files<a class="headerlink" href="#step-1-update-your-codeigniter-files" title="Permalink to this headline">¶</a></h2>
-<p>Replace the files and directories in your
-<code class="docutils literal"><span class="pre">system/</span></code> directory that you have not customized.</p>
+<p>Replace all files and directories in your <em>system/</em> directory.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last">If you have customized any files in these directories, make copies of
-them before updating. Do not overwrite those copies; instead, merge the applicable
-changes described in later steps into your customized files.</p>
+<p class="last">If you have any custom developed files in these directories,
+please make copies of them first.</p>
 </div>
 </div>
 <div class="section" id="step-2-update-index-php">
@@ -37,31 +35,8 @@ the version from the release package. If you have customized it, merge the
 PHP 8.4 <code class="docutils literal"><span class="pre">E_STRICT</span></code> guard into your
 copy instead of overwriting your changes.</p>
 </div>
-<div class="section" id="step-3-check-session-configuration-on-php-8-4">
-<h2>Step 3: Check session configuration on PHP 8.4<a class="headerlink" href="#step-3-check-session-configuration-on-php-8-4" title="Permalink to this headline">¶</a></h2>
-<p>The <a class="reference internal" href="../libraries/sessions.html"><span class="doc">Session Library</span></a>
-no longer changes the deprecated <code class="docutils literal"><span class="pre">session.sid_length</span></code>
-INI setting on PHP 8.4. If your application or PHP configuration overrides
-<code class="docutils literal"><span class="pre">session.sid_length</span></code> or
-<code class="docutils literal"><span class="pre">session.sid_bits_per_character</span></code>, stop
-overriding those settings and use PHP’s 32-character hexadecimal session IDs
-instead.</p>
-</div>
-<div class="section" id="step-4-check-custom-encryption-library-overrides">
-<h2>Step 4: Check custom Encryption Library overrides<a class="headerlink" href="#step-4-check-custom-encryption-library-overrides" title="Permalink to this headline">¶</a></h2>
-<p>The <a class="reference internal" href="../libraries/encryption.html"><span class="doc">Encryption Library</span></a>
-methods <code class="docutils literal"><span class="pre">encrypt()</span></code> and
-<code class="docutils literal"><span class="pre">decrypt()</span></code> no longer declare an
-<code class="docutils literal"><span class="pre">array</span></code> type hint for the optional
-<code class="docutils literal"><span class="pre">$params</span></code> argument so they remain
-compatible with PHP 5.3 and avoid the implicitly nullable parameter deprecation
-on PHP 8.4. Calls passing an array or <code class="docutils literal"><span class="pre">NULL</span></code>
-continue to work as before. If you override either method and keep the old
-<code class="docutils literal"><span class="pre">array $params = NULL</span></code> signature, update
-your override to use the same broader signature.</p>
-</div>
-<div class="section" id="step-5-update-application-views-errors-html-error-exception-php">
-<h2>Step 5: Update application/views/errors/html/error_exception.php<a class="headerlink" href="#step-5-update-application-views-errors-html-error-exception-php" title="Permalink to this headline">¶</a></h2>
+<div class="section" id="step-3-update-application-views-errors-html-error-exception-php">
+<h2>Step 3: Update application/views/errors/html/error_exception.php<a class="headerlink" href="#step-3-update-application-views-errors-html-error-exception-php" title="Permalink to this headline">¶</a></h2>
 <p>In <code class="docutils literal"><span class="pre">application/views/errors/html/error_exception.php</span></code>,
 the HTML exception view now uses the
 <code class="docutils literal"><span class="pre">html_escape()</span></code> helper, so invalid UTF-8
@@ -69,44 +44,27 @@ bytes are replaced instead of blanking the message and the configured charset is
 If you have not customized this file, replace it with the version from the release
 package. If you have customized it, merge the escaping changes into your copy.</p>
 </div>
-<div class="section" id="step-6-update-application-views-errors-html-error-php">
-<h2>Step 6: Update application/views/errors/html/error_php.php<a class="headerlink" href="#step-6-update-application-views-errors-html-error-php" title="Permalink to this headline">¶</a></h2>
+<div class="section" id="step-4-update-application-views-errors-html-error-php">
+<h2>Step 4: Update application/views/errors/html/error_php.php<a class="headerlink" href="#step-4-update-application-views-errors-html-error-php" title="Permalink to this headline">¶</a></h2>
 <p>In <code class="docutils literal"><span class="pre">application/views/errors/html/error_php.php</span></code>,
 the HTML PHP error view now uses the
 <code class="docutils literal"><span class="pre">html_escape()</span></code> helper for all displayed
 values and disables double encoding for the message, so entities already generated by
-PHP’s <code class="docutils literal"><span class="pre">html_errors</span></code> setting are not escaped
+PHP&rsquo;s <code class="docutils literal"><span class="pre">html_errors</span></code> setting are not escaped
 twice and invalid UTF-8 bytes are replaced rather than blanking the message.
 If you have not customized this file, replace it with the version from the release
 package. If you have customized it, merge the escaping changes into your copy.</p>
 </div>
-<div class="section" id="step-7-check-application-config-mimes-php">
-<h2>Step 7: Check application/config/mimes.php<a class="headerlink" href="#step-7-check-application-config-mimes-php" title="Permalink to this headline">¶</a></h2>
+<div class="section" id="step-5-check-application-config-mimes-php">
+<h2>Step 5: Check application/config/mimes.php<a class="headerlink" href="#step-5-check-application-config-mimes-php" title="Permalink to this headline">¶</a></h2>
 <p><code class="docutils literal"><span class="pre">application/config/mimes.php</span></code>
 now includes <code class="docutils literal"><span class="pre">text/plain</span></code> in the
 <code class="docutils literal"><span class="pre">json</span></code> MIME mapping. If you have
 customized this file, add <code class="docutils literal"><span class="pre">text/plain</span></code> to the
 <code class="docutils literal"><span class="pre">json</span></code> entry in your copy.</p>
 </div>
-<div class="section" id="step-8-check-redis-session-save-paths">
-<h2>Step 8: Check Redis session save paths<a class="headerlink" href="#step-8-check-redis-session-save-paths" title="Permalink to this headline">¶</a></h2>
-<p>The <a class="reference internal" href="../libraries/sessions.html"><span class="doc">Session Library</span></a>
-Redis save-path parser now rejects malformed paths and unsupported schemes instead of
-misreading them as host names, and matches the
-<code class="docutils literal"><span class="pre">tcp://</span></code>,
-<code class="docutils literal"><span class="pre">tls://</span></code>, and
-<code class="docutils literal"><span class="pre">ssl://</span></code> schemes case-insensitively.
-Verify that your <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code>
-uses <code class="docutils literal"><span class="pre">tcp://</span></code>,
-<code class="docutils literal"><span class="pre">tls://</span></code>,
-<code class="docutils literal"><span class="pre">ssl://</span></code>,
-<code class="docutils literal"><span class="pre">host:port</span></code>, or a Unix socket path. If
-your save path uses <code class="docutils literal"><span class="pre">stream[...]</span></code> SSL
-context options for a private CA or self-signed certificate, phpredis 5.3 or later is
-required.</p>
-</div>
-<div class="section" id="step-9-check-application-config-user-agents-php">
-<h2>Step 9: Check application/config/user_agents.php<a class="headerlink" href="#step-9-check-application-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
+<div class="section" id="step-6-check-application-config-user-agents-php">
+<h2>Step 6: Check application/config/user_agents.php<a class="headerlink" href="#step-6-check-application-config-user-agents-php" title="Permalink to this headline">¶</a></h2>
 <p><code class="docutils literal"><span class="pre">application/config/user_agents.php</span></code>
 now maps the legacy <code class="docutils literal"><span class="pre">Edge</span></code>
 browser token to <code class="docutils literal"><span class="pre">Edge Legacy</span></code>
@@ -118,501 +76,27 @@ customized this file, update your
 <code class="docutils literal"><span class="pre">$browsers</span></code> array in the
 same way so Chromium-based Microsoft Edge is not reported as Chrome.</p>
 </div>
-<div class="section" id="step-10-update-system-libraries-email-php">
-<h2>Step 10: Update system/libraries/Email.php<a class="headerlink" href="#step-10-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
-the <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>
-<code class="docutils literal"><span class="pre">valid_email()</span></code> and shell-address validation now reject an
-empty domain before calling <code class="docutils literal"><span class="pre">idn_to_ascii()</span></code>, avoiding a
-<code class="docutils literal"><span class="pre">ValueError</span></code> on PHP 8.4 with the
-<code class="docutils literal"><span class="pre">intl</span></code> extension. If you have not customized
-this file, it is already updated by Step 1. If you have customized it, merge the
-empty-domain guard into both validation paths in your copied file, then restore it.</p>
-</div>
-<div class="section" id="step-11-update-system-libraries-session-drivers-session-redis-driver-php">
-<h2>Step 11: Update system/libraries/Session/drivers/Session_redis_driver.php<a class="headerlink" href="#step-11-update-system-libraries-session-drivers-session-redis-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_redis_driver.php</span></code>,
-the Redis save-path parser now accepts <code class="docutils literal"><span class="pre">tls://</span></code> and
-<code class="docutils literal"><span class="pre">ssl://</span></code> schemes and preserves the scheme in the
-host passed to phpredis so TLS connections are enabled. It also accepts bracketed IPv6
-hosts such as <code class="docutils literal"><span class="pre">tcp://[::1]:6379</span></code>,
-<code class="docutils literal"><span class="pre">stream[...]</span></code> SSL context options
-through the connection context (phpredis 5.3+), and parses integer
-<code class="docutils literal"><span class="pre">timeout</span></code> values. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge
-the IPv6 host, scheme, SSL context, and timeout parsing changes into your copied file,
-then restore it.</p>
-</div>
-<div class="section" id="step-12-update-system-database-db-php">
-<h2>Step 12: Update system/database/DB.php<a class="headerlink" href="#step-12-update-system-database-db-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB.php</span></code>,
-query-string overrides in a database DSN now convert the values
-<code class="docutils literal"><span class="pre">TRUE</span></code>,
-<code class="docutils literal"><span class="pre">FALSE</span></code>, and
-<code class="docutils literal"><span class="pre">NULL</span></code>
-(case-insensitively) to boolean and
-<code class="docutils literal"><span class="pre">NULL</span></code> values instead of quoted
-strings, so settings such as
-<code class="docutils literal"><span class="pre">db_debug=FALSE</span></code> reach the driver
-with their documented types. If you have not customized this file, it is already
-updated by Step 1. If you have customized it, merge the DSN override conversion into
-your copied file, then restore it.</p>
-</div>
-<div class="section" id="step-13-update-system-database-drivers-pdo-subdrivers-pdo-sqlite-driver-php">
-<h2>Step 13: Update system/database/drivers/pdo/subdrivers/pdo_sqlite_driver.php<a class="headerlink" href="#step-13-update-system-database-drivers-pdo-subdrivers-pdo-sqlite-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_sqlite_driver.php</span></code>,
-the constructor now appends the configured <code class="docutils literal"><span class="pre">database</span></code>
-value (or <code class="docutils literal"><span class="pre">hostname</span></code>, defaulting to
-<code class="docutils literal"><span class="pre">:memory:</span></code>) to the generated
-<code class="docutils literal"><span class="pre">sqlite:</span></code> DSN instead of connecting to a bare
-<code class="docutils literal"><span class="pre">sqlite:</span></code> temporary database. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-database append into your copied constructor, then restore it.</p>
-</div>
-<div class="section" id="step-14-update-system-database-drivers-pdo-subdrivers-pdo-dblib-driver-php">
-<h2>Step 14: Update system/database/drivers/pdo/subdrivers/pdo_dblib_driver.php<a class="headerlink" href="#step-14-update-system-database-drivers-pdo-subdrivers-pdo-dblib-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_dblib_driver.php</span></code>,
-the DSN builder now uses the normalized <code class="docutils literal"><span class="pre">dblib</span></code>
-subdriver for the <code class="docutils literal"><span class="pre">mssql</span></code> and
-<code class="docutils literal"><span class="pre">sybase</span></code> aliases instead of using the raw
-configuration value as the DSN prefix. If you have not customized this file, it is already
-updated by Step 1. If you have customized it, merge the normalized subdriver prefix into your
-copied constructor, then restore it.</p>
-</div>
-<div class="section" id="step-15-update-system-database-drivers-pdo-subdrivers-pdo-ibm-driver-php">
-<h2>Step 15: Update system/database/drivers/pdo/subdrivers/pdo_ibm_driver.php<a class="headerlink" href="#step-15-update-system-database-drivers-pdo-subdrivers-pdo-ibm-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_ibm_driver.php</span></code>,
-the DSN builder now uses the configured <code class="docutils literal"><span class="pre">PORT</span></code>
-value in the uppercase branch and does not add an extra semicolon before lowercase
-<code class="docutils literal"><span class="pre">port</span></code> values. The
-<code class="docutils literal"><span class="pre">field_data()</span></code> query now uses
-<code class="docutils literal"><span class="pre">CASE WHEN &quot;keyseq&quot; IS NULL</span></code> so
-non-key columns report <code class="docutils literal"><span class="pre">primary_key</span></code> as
-<code class="docutils literal"><span class="pre">0</span></code>. If you have not customized this file,
-it is already updated by Step 1. If you have customized it, merge the port handling and metadata
-query changes into your copied file, then restore it.</p>
-</div>
-<div class="section" id="step-16-update-system-libraries-session-drivers-session-memcached-driver-php">
-<h2>Step 16: Update system/libraries/Session/drivers/Session_memcached_driver.php<a class="headerlink" href="#step-16-update-system-libraries-session-drivers-session-memcached-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Session/drivers/Session_memcached_driver.php</span></code>,
-the Memcached save-path parser now validates the complete comma-separated
-<code class="docutils literal"><span class="pre">host:port[:weight]</span></code> list, rejects malformed
-entries and ports outside <code class="docutils literal"><span class="pre">1</span></code> through
-<code class="docutils literal"><span class="pre">65535</span></code>, and passes ports and weights to
-<code class="docutils literal"><span class="pre">addServer()</span></code> as integers. Check that your
-configured <code class="docutils literal"><span class="pre">$config['sess_save_path']</span></code> uses
-valid entries. If you have not customized this file, it is already updated by Step 1. If you have
-customized it, merge the strict save-path parsing into your copied <code class="docutils literal"><span class="pre">open()</span></code>
-method, then restore it.</p>
-</div>
-<div class="section" id="step-17-update-system-helpers-path-helper-php">
-<h2>Step 17: Update system/helpers/path_helper.php<a class="headerlink" href="#step-17-update-system-helpers-path-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/path_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">set_realpath()</span></code> now rejects URLs and
-registered PHP stream wrappers (such as <code class="docutils literal"><span class="pre">file://</span></code>,
-<code class="docutils literal"><span class="pre">phar://</span></code>, <code class="docutils literal"><span class="pre">data:</span></code>,
-and <code class="docutils literal"><span class="pre">compress.zlib://</span></code>) while allowing local
-paths whose names begin with <code class="docutils literal"><span class="pre">ftp</span></code>, such as
-<code class="docutils literal"><span class="pre">ftp_dir</span></code>. If you have not customized this
-file, it is already updated by Step 1. If you have customized it, merge the URL and stream-wrapper
-check into your copied function, then restore it.</p>
-</div>
-<div class="section" id="step-18-update-system-helpers-language-helper-php">
-<h2>Step 18: Update system/helpers/language_helper.php<a class="headerlink" href="#step-18-update-system-helpers-language-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/language_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">lang()</span></code> now HTML-escapes the
-<code class="docutils literal"><span class="pre">$for</span></code> value placed in the label
-<code class="docutils literal"><span class="pre">for</span></code> attribute while leaving the language line
-unescaped. If you have not customized this file, it is already updated by Step 1. If you have
-customized it, merge the attribute escaping into your copied helper, then restore it.</p>
-</div>
-<div class="section" id="step-19-update-system-helpers-download-helper-php">
-<h2>Step 19: Update system/helpers/download_helper.php<a class="headerlink" href="#step-19-update-system-helpers-download-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/download_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">force_download()</span></code> now escapes backslashes
-and double quotes in the filename placed in the
-<code class="docutils literal"><span class="pre">Content-Disposition</span></code> header and removes
-carriage return and line feed characters. If you have not customized this file, it is already
-updated by Step 1. If you have customized it, merge the filename sanitization into your copied
-helper, then restore it.</p>
-</div>
-<div class="section" id="step-20-update-system-libraries-email-php">
-<h2>Step 20: Update system/libraries/Email.php<a class="headerlink" href="#step-20-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
-the <a class="reference internal" href="../libraries/email.html"><span class="doc">Email Library</span></a>
-<code class="docutils literal"><span class="pre">batch_bcc_send()</span></code> method now returns a boolean
-result, propagates batch build and send failures, and no longer appends an empty batch when the
-recipient count is an exact multiple of <code class="docutils literal"><span class="pre">bcc_batch_size</span></code>.
-<code class="docutils literal"><span class="pre">send()</span></code> in BCC batch mode now returns that result and
-only clears message data when every batch succeeds. If you have not customized this file, it
-is already updated by Step 1. If you have customized it, merge the batch-building and result
-handling changes into your copied file, then restore it.</p>
-</div>
-<div class="section" id="step-21-update-system-libraries-form-validation-php">
-<h2>Step 21: Update system/libraries/Form_validation.php<a class="headerlink" href="#step-21-update-system-libraries-form-validation-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Form_validation.php</span></code>,
-the <a class="reference internal" href="../libraries/form_validation.html"><span class="doc">Form Validation</span></a>
-library now invokes callable rules with <code class="docutils literal"><span class="pre">call_user_func()</span></code>
-instead of calling array callables as object methods. This allows static method callables such
-as <code class="docutils literal"><span class="pre">array('Class', 'method')</span></code> in both direct
-and named callable rules. If you have not customized this file, it is already updated by
-Step 1. If you have customized it, merge the callable invocation change into your copied file,
-then restore it.</p>
-</div>
-<div class="section" id="step-22-update-system-helpers-date-helper-php">
-<h2>Step 22: Update system/helpers/date_helper.php<a class="headerlink" href="#step-22-update-system-helpers-date-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/date_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">date_range()</span></code> now uses strict empty-argument
-checks so the Unix timestamp <code class="docutils literal"><span class="pre">0</span></code> is accepted,
-and a zero-day interval returns an array containing the start date instead of throwing a
-<code class="docutils literal"><span class="pre">DatePeriod</span></code> exception on PHP 7.2 and newer.
-If you have not customized this file, it is already updated by Step 1. If you have customized
-it, merge the empty-argument and zero-interval handling changes into your copied file, then
-restore it.</p>
-</div>
-<div class="section" id="step-23-update-system-database-db-driver-php">
-<h2>Step 23: Update system/database/DB_driver.php<a class="headerlink" href="#step-23-update-system-database-db-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_driver.php</span></code>,
-<code class="docutils literal"><span class="pre">table_exists()</span></code> and
-<code class="docutils literal"><span class="pre">field_exists()</span></code> now return
-<code class="docutils literal"><span class="pre">FALSE</span></code> when
-<code class="docutils literal"><span class="pre">list_tables()</span></code> or
-<code class="docutils literal"><span class="pre">list_fields()</span></code> returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> on an unsupported platform,
-instead of passing a boolean to <code class="docutils literal"><span class="pre">in_array()</span></code>
-and throwing a <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8.
-If you have not customized this file, it is already updated by Step 1. If you have customized it,
-merge the metadata-result checks into your copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-24-update-system-database-db-forge-php">
-<h2>Step 24: Update system/database/DB_forge.php<a class="headerlink" href="#step-24-update-system-database-db-forge-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_forge.php</span></code>,
-<code class="docutils literal"><span class="pre">create_table()</span></code> now returns
-<code class="docutils literal"><span class="pre">TRUE</span></code> without issuing another query when
-<code class="docutils literal"><span class="pre">IF NOT EXISTS</span></code> is unsupported and the table
-already exists, and <code class="docutils literal"><span class="pre">create_database()</span></code>
-now reports <code class="docutils literal"><span class="pre">db_unable_to_create</span></code> with the
-database name on failure. Check any code that relied on a failed
-<code class="docutils literal"><span class="pre">create_database()</span></code> reporting the
-drop-database message. If you have not customized this file, it is already updated by Step 1. If you
-have customized it, merge the create-table and create-database result handling changes into your
-copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-25-update-system-database-db-utility-php">
-<h2>Step 25: Update system/database/DB_utility.php<a class="headerlink" href="#step-25-update-system-database-db-utility-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_utility.php</span></code>,
-<code class="docutils literal"><span class="pre">database_exists()</span></code> now returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> when
-<code class="docutils literal"><span class="pre">list_databases()</span></code> returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> or a non-array value, instead of
-passing it to <code class="docutils literal"><span class="pre">in_array()</span></code> and throwing a
-<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-non-array result check into your copied method, then restore it.</p>
-</div>
-<div class="section" id="step-26-update-system-database-db-driver-php">
-<h2>Step 26: Update system/database/DB_driver.php<a class="headerlink" href="#step-26-update-system-database-db-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_driver.php</span></code>,
-<code class="docutils literal"><span class="pre">list_tables()</span></code> and
-<code class="docutils literal"><span class="pre">list_fields()</span></code> now return
-<code class="docutils literal"><span class="pre">FALSE</span></code> when the metadata query fails instead
-of calling <code class="docutils literal"><span class="pre">result_array()</span></code> on a boolean. A failed
-<code class="docutils literal"><span class="pre">list_tables()</span></code> query also no longer caches an empty
-table list. Check any code that assumed the metadata query could not fail when
-<code class="docutils literal"><span class="pre">db_debug</span></code> is disabled. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-query-result checks into your copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-27-update-system-database-db-utility-php">
-<h2>Step 27: Update system/database/DB_utility.php<a class="headerlink" href="#step-27-update-system-database-db-utility-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_utility.php</span></code>,
-<code class="docutils literal"><span class="pre">optimize_database()</span></code> now returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> when
-<code class="docutils literal"><span class="pre">list_tables()</span></code> does not return an array and skips
-empty or malformed optimize result rows. The
-<code class="docutils literal"><span class="pre">backup()</span></code> method normalizes non-array or failed
-table lists, and <code class="docutils literal"><span class="pre">csv_from_result()</span></code> tolerates a
-non-array <code class="docutils literal"><span class="pre">list_fields()</span></code> result. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-result-list guards into your copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-28-update-system-libraries-migration-php">
-<h2>Step 28: Update system/libraries/Migration.php<a class="headerlink" href="#step-28-update-system-libraries-migration-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Migration.php</span></code>,
-<code class="docutils literal"><span class="pre">find_migrations()</span></code> now checks for a
-<code class="docutils literal"><span class="pre">FALSE</span></code> result from
-<code class="docutils literal"><span class="pre">glob()</span></code> and returns an empty array instead of
-passing it to <code class="docutils literal"><span class="pre">foreach</span></code>. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-<code class="docutils literal"><span class="pre">glob()</span></code> result guard into your copied method, then
-restore it.</p>
-</div>
-<div class="section" id="step-29-update-system-libraries-upload-php">
-<h2>Step 29: Update system/libraries/Upload.php<a class="headerlink" href="#step-29-update-system-libraries-upload-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Upload.php</span></code>,
-<code class="docutils literal"><span class="pre">is_allowed_dimensions()</span></code> now returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> when
-<code class="docutils literal"><span class="pre">getimagesize()</span></code> cannot determine the dimensions of an uploaded
-image, instead of accessing array offsets on a boolean result and emitting PHP warnings. If you
-have not customized this file, it is already updated by Step 1. If you have customized it, merge
-the <code class="docutils literal"><span class="pre">getimagesize()</span></code> failure check into your copied
-method, then restore it.</p>
-</div>
-<div class="section" id="step-30-update-system-libraries-image-lib-php">
-<h2>Step 30: Update system/libraries/Image_lib.php<a class="headerlink" href="#step-30-update-system-libraries-image-lib-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Image_lib.php</span></code>,
-<code class="docutils literal"><span class="pre">overlay_watermark()</span></code> and
-<code class="docutils literal"><span class="pre">text_watermark()</span></code> now return
-<code class="docutils literal"><span class="pre">FALSE</span></code> when image properties or GD image resources cannot be
-created, when True Type font metrics cannot be read, or when saving a text watermark fails, instead
-of accessing offsets on <code class="docutils literal"><span class="pre">FALSE</span></code>, dividing by an empty
-text length, or returning <code class="docutils literal"><span class="pre">TRUE</span></code> after a failed save. Both
-methods also normalize empty or <code class="docutils literal"><span class="pre">NULL</span></code> alignment and text
-settings before use, and <code class="docutils literal"><span class="pre">get_image_properties()</span></code> suppresses
-<code class="docutils literal"><span class="pre">getimagesize()</span></code> warnings for unreadable data. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-watermark property, resource, and save-result guards into your copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-31-update-system-libraries-xmlrpc-php">
-<h2>Step 31: Update system/libraries/Xmlrpc.php<a class="headerlink" href="#step-31-update-system-libraries-xmlrpc-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Xmlrpc.php</span></code>,
-<code class="docutils literal"><span class="pre">CI_Xmlrpc::server()</span></code> and
-<code class="docutils literal"><span class="pre">XML_RPC_Client::__construct()</span></code> now treat a
-<code class="docutils literal"><span class="pre">FALSE</span></code> result from <code class="docutils literal"><span class="pre">parse_url()</span></code>
-as an empty host instead of accessing array offsets on a boolean and emitting PHP warnings. If you
-have not customized this file, it is already updated by Step 1. If you have customized it, merge
-the <code class="docutils literal"><span class="pre">parse_url()</span></code> result checks into your copied methods,
-then restore it.</p>
-</div>
-<div class="section" id="step-32-update-system-database-db-php">
-<h2>Step 32: Update system/database/DB.php<a class="headerlink" href="#step-32-update-system-database-db-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB.php</span></code>, the database
-DSN parser now rejects parsed DSN arrays without a driver
-<code class="docutils literal"><span class="pre">scheme</span></code> as an invalid connection string
-instead of accessing a missing array offset, and casts parsed port and other components to strings
-before URL decoding. If you have not customized this file, it is already updated by Step 1. If you
-have customized it, merge the DSN scheme check and component casts into your copied
-<code class="docutils literal"><span class="pre">DB()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-33-update-system-helpers-date-helper-php">
-<h2>Step 33: Update system/helpers/date_helper.php<a class="headerlink" href="#step-33-update-system-helpers-date-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/date_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">unix_to_human()</span></code> now uses the current time when its
-<code class="docutils literal"><span class="pre">$time</span></code> argument is empty or
-<code class="docutils literal"><span class="pre">NULL</span></code> and casts other timestamp values to integers,
-avoiding a <code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8 while preserving
-timestamp <code class="docutils literal"><span class="pre">0</span></code>. If you have not customized this file, it is
-already updated by Step 1. If you have customized it, merge the timestamp normalization into your copied
-<code class="docutils literal"><span class="pre">unix_to_human()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-34-update-system-helpers-file-helper-php">
-<h2>Step 34: Update system/helpers/file_helper.php<a class="headerlink" href="#step-34-update-system-helpers-file-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/file_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">get_file_info()</span></code> now initializes its result array so an
-empty <code class="docutils literal"><span class="pre">$returned_values</span></code> array returns an empty array
-instead of emitting an undefined-variable warning and returning
-<code class="docutils literal"><span class="pre">NULL</span></code>. If you have not customized this file, it is already
-updated by Step 1. If you have customized it, merge the result array initialization into your copied
-<code class="docutils literal"><span class="pre">get_file_info()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-35-update-system-helpers-inflector-helper-php">
-<h2>Step 35: Update system/helpers/inflector_helper.php<a class="headerlink" href="#step-35-update-system-helpers-inflector-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/inflector_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">humanize()</span></code> now passes the pattern delimiter to
-<code class="docutils literal"><span class="pre">preg_quote()</span></code> so separators such as
-<code class="docutils literal"><span class="pre">/</span></code> are escaped and do not produce an invalid regular
-expression. If you have not customized this file, it is already updated by Step 1. If you have customized
-it, merge the delimiter argument into your copied
-<code class="docutils literal"><span class="pre">humanize()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-36-update-system-helpers-smiley-helper-php">
-<h2>Step 36: Update system/helpers/smiley_helper.php<a class="headerlink" href="#step-36-update-system-helpers-smiley-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/smiley_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code> now returns an empty array
-for an empty smiley map and clears the field alias when the legacy array argument supplies the smiley map,
-avoiding an undefined-variable warning and an array-to-string conversion in the generated
-<code class="docutils literal"><span class="pre">onclick</span></code> handler. If you have not customized this file,
-it is already updated by Step 1. If you have customized it, merge the link array initialization and alias
-normalization into your copied <code class="docutils literal"><span class="pre">get_clickable_smileys()</span></code>
-function, then restore it.</p>
-</div>
-<div class="section" id="step-37-update-system-libraries-image-lib-php">
-<h2>Step 37: Update system/libraries/Image_lib.php<a class="headerlink" href="#step-37-update-system-libraries-image-lib-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Image_lib.php</span></code>,
-<code class="docutils literal"><span class="pre">image_process_netpbm()</span></code> now returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> with the image processing error for image types
-other than GIF, JPEG, and PNG, and with the rotation angle error for unsupported rotation values,
-instead of using undefined command and rotation variables and emitting PHP warnings. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the unsupported
-image type and rotation angle checks into your copied
-<code class="docutils literal"><span class="pre">image_process_netpbm()</span></code> method, then restore it.</p>
-</div>
-<div class="section" id="step-38-update-system-core-output-php">
-<h2>Step 38: Update system/core/Output.php<a class="headerlink" href="#step-38-update-system-core-output-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/core/Output.php</span></code>,
-<code class="docutils literal"><span class="pre">_display_cache()</span></code> now treats an unreadable cache file and
-cache metadata with invalid serialization, a missing or non-integer expiration time, or malformed headers
-as a cache miss. It returns <code class="docutils literal"><span class="pre">FALSE</span></code> without PHP warnings,
-fatal errors, cache headers, or cached content. If you have not customized this file, it is already
-updated by Step 1. If you have customized it, merge the cache read and metadata validation guards into
-your copied <code class="docutils literal"><span class="pre">_display_cache()</span></code> method, then restore it.</p>
-</div>
-<div class="section" id="step-39-update-system-helpers-captcha-helper-php">
-<h2>Step 39: Update system/helpers/captcha_helper.php<a class="headerlink" href="#step-39-update-system-helpers-captcha-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/captcha_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">create_captcha()</span></code> now skips expired image cleanup when
-<code class="docutils literal"><span class="pre">opendir()</span></code> fails, instead of passing
-<code class="docutils literal"><span class="pre">FALSE</span></code> to
-<code class="docutils literal"><span class="pre">readdir()</span></code> and
-<code class="docutils literal"><span class="pre">closedir()</span></code> and throwing a
-<code class="docutils literal"><span class="pre">TypeError</span></code> on PHP 8. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the directory
-handle check into your copied <code class="docutils literal"><span class="pre">create_captcha()</span></code>
-function, then restore it.</p>
-</div>
-<div class="section" id="step-40-update-system-database-db-result-php">
-<h2>Step 40: Update system/database/DB_result.php<a class="headerlink" href="#step-40-update-system-database-db-result-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_result.php</span></code>,
-<code class="docutils literal"><span class="pre">row_array()</span></code>,
-<code class="docutils literal"><span class="pre">row_object()</span></code>, and
-<code class="docutils literal"><span class="pre">custom_row_object()</span></code> now return
-<code class="docutils literal"><span class="pre">NULL</span></code> for an out-of-range row index
-instead of returning the current row, and they leave the current row index unchanged. If you have
-not customized this file, it is already updated by Step 1. If you have customized it, merge the
-out-of-range index checks into your copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-41-update-system-database-db-query-builder-php">
-<h2>Step 41: Update system/database/DB_query_builder.php<a class="headerlink" href="#step-41-update-system-database-db-query-builder-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_query_builder.php</span></code>,
-<code class="docutils literal"><span class="pre">set_update_batch()</span></code> now ignores rows that
-contain only the index column, and <code class="docutils literal"><span class="pre">update_batch()</span></code>
-fails with the existing missing-data error when no update data remains instead of generating invalid
-SQL or emitting an undefined-variable warning. The base
-<code class="docutils literal"><span class="pre">_update_batch()</span></code> method also initializes
-its update field list, omits index-only rows from the generated statement, and returns an empty
-string when no update fields remain. If you have not customized this file, it is already updated by
-Step 1. If you have customized it, merge the row filtering and SQL builder guards into your copied
-methods, then restore it.</p>
-</div>
-<div class="section" id="step-42-update-system-database-drivers-postgre-postgre-driver-php">
-<h2>Step 42: Update system/database/drivers/postgre/postgre_driver.php<a class="headerlink" href="#step-42-update-system-database-drivers-postgre-postgre-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/drivers/postgre/postgre_driver.php</span></code>,
-<code class="docutils literal"><span class="pre">_update_batch()</span></code> now initializes its
-update field list, omits index-only rows from the generated statement, uses the normalized index
-field name in the <code class="docutils literal"><span class="pre">CASE</span></code> expression, and
-returns an empty string when no update fields remain. If you have not customized this file, it is
-already updated by Step 1. If you have customized it, merge the guard into your copied
-<code class="docutils literal"><span class="pre">_update_batch()</span></code> method, then restore
-it.</p>
-</div>
-<div class="section" id="step-43-update-system-database-drivers-pdo-subdrivers-pdo-pgsql-driver-php">
-<h2>Step 43: Update system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php<a class="headerlink" href="#step-43-update-system-database-drivers-pdo-subdrivers-pdo-pgsql-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php</span></code>,
-<code class="docutils literal"><span class="pre">_update_batch()</span></code> now initializes its
-update field list, omits index-only rows from the generated statement, uses the normalized index
-field name in the <code class="docutils literal"><span class="pre">CASE</span></code> expression, and
-returns an empty string when no update fields remain. If you have not customized this file, it is
-already updated by Step 1. If you have customized it, merge the guard into your copied
-<code class="docutils literal"><span class="pre">_update_batch()</span></code> method, then restore
-it.</p>
-</div>
-<div class="section" id="step-44-update-system-libraries-upload-php">
-<h2>Step 44: Update system/libraries/Upload.php<a class="headerlink" href="#step-44-update-system-libraries-upload-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Upload.php</span></code>,
-<code class="docutils literal"><span class="pre">_file_mime_type()</span></code> now checks that
-<code class="docutils literal"><span class="pre">shell_exec()</span></code>,
-<code class="docutils literal"><span class="pre">fread()</span></code>, and
-<code class="docutils literal"><span class="pre">mime_content_type()</span></code> results are non-empty
-strings before using them, avoiding a PHP 8.1+ deprecation warning when
-<code class="docutils literal"><span class="pre">shell_exec()</span></code> returns
-<code class="docutils literal"><span class="pre">NULL</span></code> and preserving the configured file
-type fallback. If you have not customized this file, it is already updated by Step 1. If you have
-customized it, merge the result type and length checks into your copied
-<code class="docutils literal"><span class="pre">_file_mime_type()</span></code> method, then restore
-it.</p>
-</div>
-<div class="section" id="step-45-update-system-libraries-email-php">
-<h2>Step 45: Update system/libraries/Email.php<a class="headerlink" href="#step-45-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
-<code class="docutils literal"><span class="pre">_send_command()</span></code> now returns
-<code class="docutils literal"><span class="pre">FALSE</span></code> for unknown command names
-without sending data or reading a server reply, avoiding an uninitialized
-<code class="docutils literal"><span class="pre">$resp</span></code> variable warning. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the
-<code class="docutils literal"><span class="pre">default</span></code> branch into your copied
-<code class="docutils literal"><span class="pre">_send_command()</span></code> method, then restore
-it.</p>
-</div>
-<div class="section" id="step-46-update-system-helpers-url-helper-php">
-<h2>Step 46: Update system/helpers/url_helper.php<a class="headerlink" href="#step-46-update-system-helpers-url-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/url_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">safe_mailto()</span></code> now decodes two-,
-three-, and four-byte UTF-8 title bytes into their numeric code points and preserves truncated or
-invalid byte sequences as byte values without PHP warnings. If you have not customized this file, it
-is already updated by Step 1. If you have customized it, merge the UTF-8 decoding loop into your
-copied <code class="docutils literal"><span class="pre">safe_mailto()</span></code> function, then restore
-it.</p>
-</div>
-<div class="section" id="step-47-update-system-database-db-query-builder-php">
-<h2>Step 47: Update system/database/DB_query_builder.php<a class="headerlink" href="#step-47-update-system-database-db-query-builder-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_query_builder.php</span></code>,
-<code class="docutils literal"><span class="pre">set_update_batch()</span></code> now rejects non-array
-batch input and scalar batch rows with the existing missing-data error instead of emitting PHP
-warnings through <code class="docutils literal"><span class="pre">foreach()</span></code>. If you have not
-customized this file, it is already updated by Step 1. If you have customized it, merge the input
-validation into your copied <code class="docutils literal"><span class="pre">set_update_batch()</span></code>
-method, then restore it.</p>
-</div>
-<div class="section" id="step-48-update-system-database-db-driver-php">
-<h2>Step 48: Update system/database/DB_driver.php<a class="headerlink" href="#step-48-update-system-database-db-driver-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/database/DB_driver.php</span></code>,
-<code class="docutils literal"><span class="pre">insert_string()</span></code> and
-<code class="docutils literal"><span class="pre">update_string()</span></code> now return
-<code class="docutils literal"><span class="pre">FALSE</span></code> for empty or non-array data before
-changing query-builder state or generating invalid SQL, and the base
-<code class="docutils literal"><span class="pre">_update()</span></code> method initializes its update field list.
-If you have not customized this file, it is already updated by Step 1. If you have
-customized it, merge the input validation and field-list initialization into your
-copied methods, then restore it.</p>
-</div>
-<div class="section" id="step-49-update-system-helpers-url-helper-php">
-<h2>Step 49: Update system/helpers/url_helper.php<a class="headerlink" href="#step-49-update-system-helpers-url-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/url_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">url_title()</span></code> now selects Unicode mode only when the
-input is valid UTF-8 and otherwise falls back to byte mode without PHP warnings or
-deprecations. If you have not customized this file, it is already updated by Step 1.
-If you have customized it, merge the UTF-8 validation into your copied
-<code class="docutils literal"><span class="pre">url_title()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-50-update-system-helpers-text-helper-php">
-<h2>Step 50: Update system/helpers/text_helper.php<a class="headerlink" href="#step-50-update-system-helpers-text-helper-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/helpers/text_helper.php</span></code>,
-<code class="docutils literal"><span class="pre">highlight_phrase()</span></code> now selects Unicode mode
-only when both the input string and phrase are valid UTF-8 and otherwise falls back
-to byte mode without PHP warnings or <code class="docutils literal"><span class="pre">NULL</span></code>
-results. If you have not customized this file, it is already updated by Step 1. If you
-have customized it, merge the UTF-8 validation into your copied
-<code class="docutils literal"><span class="pre">highlight_phrase()</span></code> function, then restore it.</p>
-</div>
-<div class="section" id="step-51-update-system-core-loader-php">
-<h2>Step 51: Update system/core/Loader.php<a class="headerlink" href="#step-51-update-system-core-loader-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/core/Loader.php</span></code>,
-<code class="docutils literal"><span class="pre">dbforge()</span></code> now initializes its forge class name
-before checking for a subdriver-specific forge file, so a missing subdriver forge
-file falls back to the base driver forge class instead of leaving the class name
-undefined. If you have not customized this file, it is already updated by Step 1. If
-you have customized it, merge the class-name initialization into your copied
-<code class="docutils literal"><span class="pre">dbforge()</span></code> method, then restore it.</p>
-</div>
-<div class="section" id="step-52-update-system-libraries-email-php">
-<h2>Step 52: Update system/libraries/Email.php<a class="headerlink" href="#step-52-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
-<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
-<code class="docutils literal"><span class="pre">_prep_q_encoding()</span></code> now checks that input is valid
-UTF-8 before calling <code class="docutils literal"><span class="pre">iconv_strlen()</span></code> so invalid
-header values do not emit PHP notices, and <code class="docutils literal"><span class="pre">_send_data()</span></code>
-initializes its write result before the loop so empty payloads with an empty newline
-do not emit an undefined-variable warning. If you have not customized this file, it is
-already updated by Step 1. If you have customized it, merge the UTF-8 check and
-result initialization into your copied methods, then restore it.</p>
+<div class="section" id="step-7-check-configuration-and-custom-overrides">
+<h2>Step 7: Check configuration and custom overrides<a class="headerlink" href="#step-7-check-configuration-and-custom-overrides" title="Permalink to this headline">¶</a></h2>
+<ul class="simple">
+<li><strong>PHP 8.4 sessions</strong> &ndash; stop overriding the deprecated
+<code class="docutils literal"><span class="pre">session.sid_length</span></code> and
+<code class="docutils literal"><span class="pre">session.sid_bits_per_character</span></code> settings; use
+PHP&rsquo;s 32-character hexadecimal session IDs.</li>
+<li><strong>Encryption overrides</strong> &ndash; if you override
+<code class="docutils literal"><span class="pre">encrypt()</span></code> or
+<code class="docutils literal"><span class="pre">decrypt()</span></code>, match the new
+<code class="docutils literal"><span class="pre">$params = NULL</span></code> signature without the
+<code class="docutils literal"><span class="pre">array</span></code> type hint.</li>
+<li><strong>Redis and Memcached save paths</strong> &ndash; check your
+<code class="docutils literal"><span class="pre">$config[&#39;sess_save_path&#39;]</span></code> uses a valid
+format: <code class="docutils literal"><span class="pre">tcp://</span></code>,
+<code class="docutils literal"><span class="pre">tls://</span></code>,
+<code class="docutils literal"><span class="pre">ssl://</span></code>,
+<code class="docutils literal"><span class="pre">host:port</span></code>, a Unix socket, or a valid
+Memcached <code class="docutils literal"><span class="pre">host:port[:weight]</span></code> list.
+<code class="docutils literal"><span class="pre">stream[...]</span></code> SSL context options require
+phpredis 5.3 or later.</li>
+</ul>
 </div>
 </div>

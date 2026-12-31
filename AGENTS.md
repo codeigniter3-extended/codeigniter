@@ -96,23 +96,24 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   contain numbered `Step 1`, `Step 2`, ... instructions only. Do not add
   standalone narrative, behavior, or compatibility sections; full change details
   belong in `changelog.html`, and behavior changes that require user action
-  belong as numbered `Check ...` steps. Format file and directory paths with
+  belong as numbered `Check ...` steps. Keep guides concise: do not create one
+  step per changed file. Format file and directory paths with
   `<code class="docutils literal"><span class="pre">...</span></code>`.
-- Give each changed shipped `application/` file its own upgrade step, and add a
-  step for a changed `system/` file when users may have customized it or need to
-  apply the change manually. Put the full file path first: include it in the
-  step heading and lead the instruction paragraph with it (for example,
-  `application/views/errors/html/error_exception.php` or
-  `system/libraries/Email.php`), not just the basename or a path buried later in
-  the paragraph. Tell users to replace the file only if they have not customized
-  it, and to merge the specific change into their copy otherwise. For config
-  files, use a `Check application/...` heading and name the added or changed
-  entries instead of telling users to copy over the file.
-- Step 1 updates `system/`. It must not tell users to overwrite customized
-  files: tell them to keep or back up customized files and merge the changes
-  described in later steps into their copies. A later `system/` step should
-  state that an uncustomized file is already updated by Step 1, while a
-  customized copy needs the described merge.
+- Structure upgrade guides as a small number of numbered steps: Step 1 updates
+  `system/`; give `index.php` and each changed shipped `application/` file its
+  own concise step with the full file path first in the heading and paragraph;
+  and use separate `Check ...` steps for configuration changes, custom
+  overrides, or behavior changes requiring user action. Keep each step short and
+  avoid duplicating full change details from `changelog.html`. Tell users to
+  replace a file only if they have not customized it, and to merge the specific
+  change into their copy otherwise. For config files, use a `Check ...` heading
+  and name the added or changed entries instead of telling users to copy over the
+  file.
+- Step 1 updates `system/` using the wording from earlier guides (`<= 3.1.13`):
+  `Replace all files and directories in your <em>system/</em> directory.` followed
+  by the note `If you have any custom developed files in these directories,
+  please make copies of them first.` Do not enumerate every changed `system/`
+  file or tell users to overwrite customized copies.
 - Docs-only changes do not require changelog or upgrade entries unless they
   affect documented behavior.
 - Keep `user_guide_src/content/changelog.html` focused on changes that touch
