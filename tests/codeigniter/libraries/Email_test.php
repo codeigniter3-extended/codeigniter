@@ -285,6 +285,16 @@ class Email_test_SMTP_Email extends Email_test_Email {
 	}
 }
 
+class Email_test_Hostname_Email extends Email_test_Email {
+
+	public $system_hostname = FALSE;
+
+	public function _get_system_hostname()
+	{
+		return $this->system_hostname;
+	}
+}
+
 class Email_test_Spool_Email extends Email_test_Email {
 
 	public $mail_result = TRUE;
@@ -1926,6 +1936,16 @@ class Email_test extends CI_TestCase {
 			? $system_hostname
 			: '[127.0.0.1]';
 
+		$_SERVER['SERVER_NAME'] = '';
+		$_SERVER['SERVER_ADDR'] = '';
+		$deterministic = new Email_test_Hostname_Email();
+		$deterministic->system_hostname = FALSE;
+		$host_failed_system_hostname = $deterministic->get_hostname();
+		$deterministic->system_hostname = '';
+		$host_empty_system_hostname = $deterministic->get_hostname();
+		$deterministic->system_hostname = 'ci-system-host';
+		$host_custom_system_hostname = $deterministic->get_hostname();
+
 		$_SERVER = $backup;
 
 		$this->assertTrue($closed);
@@ -1936,6 +1956,9 @@ class Email_test extends CI_TestCase {
 		$this->assertSame($expected_fallback, $host_fallback);
 		$this->assertNotSame('', $host_fallback);
 		$this->assertNotSame('[]', $host_fallback);
+		$this->assertSame('[127.0.0.1]', $host_failed_system_hostname);
+		$this->assertSame('[127.0.0.1]', $host_empty_system_hostname);
+		$this->assertSame('ci-system-host', $host_custom_system_hostname);
 	}
 
 	// --------------------------------------------------------------------

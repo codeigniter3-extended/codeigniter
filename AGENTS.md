@@ -159,9 +159,11 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   ODBC (`unixodbc` + `libsqliteodbc`), exercising the real cache, session, PDO
   Firebird, ODBC, and PDO ODBC drivers through `tests/integration/` and
   `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on PHP
-  8.3 with only PECL `memcache` loaded against Memcached 1.6 and filters the
-  cache driver tests to exercise the `Memcache` fallback. PHPStan level 1 runs
-  on PHP 8.5 at `phpVersion: 80500` with a checked-in baseline.
+  8.3 and 8.5 with only PECL `memcache` loaded against Memcached 1.6 and filters
+  the cache driver tests to exercise the `Memcache` fallback. It builds PECL
+  `memcache` 8.6 from the `websupport-sk/pecl-memcache` GitHub tag because the
+  PECL release feed only publishes 8.2. PHPStan level 1 runs on PHP 8.5 at
+  `phpVersion: 80500` with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -218,6 +220,17 @@ dependency changes, or failing tests indicate a gap.
   - Strict database suites each passed 1521 tests with 0 skipped against MySQL
     8.0 and PostgreSQL 13: MySQLi 9277 assertions, PDO MySQL 9273, PostgreSQL
     9274, PDO PostgreSQL 9272.
+- One-time PHP 8.5 `pcov` coverage audit over the full SQLite suite (176 files,
+  not a CI gate, `pcov` 1.0.12 on PHP 8.5.14): 11,147/15,257 statements covered
+  (73.1%) and 1,140/1,592 methods covered (71.6%). By top-level directory:
+  `system/core` 1,580/2,384 (66.3%), `system/database` 2,941/4,812 (61.1%),
+  `system/helpers` 1,576/1,681 (93.8%), `system/language` 61/287 (21.3%), and
+  `system/libraries` 4,989/6,093 (81.9%). Counts use Clover statement and method
+  line entries with uncovered files included; the full SQLite run passed 1521
+  tests, 9282 assertions, 0 skipped. The lowest coverage is concentrated in
+  database driver/forge/result files not loaded by the SQLite suite, language
+  files, and compatibility or boot paths exercised only in isolated
+  subprocesses (whose coverage `pcov` does not attribute to the parent run).
 - PHPStan 2.4.1 level 1 at `phpVersion: 80500` reports no errors.
 - Updated PHP 8.5 references in `composer.json` metadata, README, CONTRIBUTING,
   user-guide requirements/contributing/styleguide, `tests/README.md`,
@@ -578,14 +591,18 @@ Known coverage limits (not known bugs):
   `oci8`, `ibase`, `mssql`, `sqlsrv`, `cubrid`, PDO subdrivers other than
   SQLite/MySQL/PostgreSQL/Firebird/ODBC, legacy `apc`, and `wincache`. These
   drivers/forges have unit/stub coverage where practical, but not live-server
-  coverage. Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by
-  the dedicated PHP 8.2, 8.3, 8.4, and 8.5 `external-drivers` job and
+  coverage. Legacy `apc` and `wincache` cannot run on the supported Linux
+  PHP 8.5 matrix (APC was removed before PHP 7 and WinCache is Windows-only),
+  while SQL Server, Oracle, DB2, and CUBRID would require proprietary or heavy
+  external services and are intentionally left out to keep CI lightweight.
+  Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by the
+  dedicated PHP 8.2, 8.3, 8.4, and 8.5 `external-drivers` job and
   `tests/integration/`, not the default unit suite; the legacy PECL `memcache`
-  fallback is exercised by the PHP 8.3 `memcache-legacy` job. The integration
-  test files are syntax-compatible with PHP 5.3–8.5, but the service-backed jobs
-  stay on PHP 8.2/8.3/8.4/8.5 because older setup-php builds do not provide the
-  required ODBC/PDO Firebird extensions and only PHPUnit 9 supports the strict
-  skip/warning flags.
+  fallback is exercised by the PHP 8.3 and 8.5 `memcache-legacy` jobs. The
+  integration test files are syntax-compatible with PHP 5.3–8.5, but the
+  service-backed jobs stay on PHP 8.2/8.3/8.4/8.5 because older setup-php builds
+  do not provide the required ODBC/PDO Firebird extensions and only PHPUnit 9
+  supports the strict skip/warning flags.
 - ODBC runtime coverage uses SQLite ODBC and the supported raw SQL, prepared
   bind, forge, result metadata, and transaction paths. The legacy
   `CI_DB_odbc_driver` extends `CI_DB_driver` (so Query Builder methods are not

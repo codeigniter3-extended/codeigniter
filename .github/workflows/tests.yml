@@ -302,7 +302,13 @@ jobs:
 
   memcache-legacy:
     runs-on: ubuntu-latest
-    name: PHP 8.3 legacy memcache integration
+    name: PHP ${{ matrix.php }} legacy memcache integration
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - '8.3'
+          - '8.5'
 
     services:
       memcached:
@@ -322,8 +328,10 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
-          extensions: mbstring, memcache
+          php-version: ${{ matrix.php }}
+          # PECL only publishes memcache 8.2; build 8.6 from its GitHub tag
+          # for PHP 8.5 support.
+          extensions: 'mbstring, memcache-websupport-sk/pecl-memcache@8.6'
           coverage: none
           tools: composer:2.2
 

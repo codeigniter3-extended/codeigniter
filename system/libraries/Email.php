@@ -2410,9 +2410,21 @@ class CI_Email {
 			return '['.$_SERVER['SERVER_ADDR'].']';
 		}
 
-		$hostname = @gethostname();
+		$hostname = $this->_get_system_hostname();
 
 		return ($hostname !== FALSE && $hostname !== '') ? $hostname : '[127.0.0.1]';
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get system hostname
+	 *
+	 * @return	string|false
+	 */
+	protected function _get_system_hostname()
+	{
+		return @gethostname();
 	}
 
 	// --------------------------------------------------------------------

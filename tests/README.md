@@ -260,7 +260,9 @@ CI job on PHP 8.2, 8.3, 8.4, and 8.5 starts Redis 7, Memcached 1.6, and Firebird
 services, installs `unixodbc` and `libsqliteodbc`, and runs this command.
 
 The legacy `memcache` extension is covered by the separate `memcache-legacy` CI
-job on PHP 8.3. It loads only PECL `memcache` (not `memcached`) against
-Memcached 1.6 and runs the cache driver tests with `--filter
+job on PHP 8.3 and 8.5. It builds PECL `memcache` 8.6 from the
+`websupport-sk/pecl-memcache` GitHub tag (the PECL release feed only publishes
+8.2), loads only `memcache` (not `memcached`) against Memcached 1.6, and runs
+the cache driver tests with `--filter
 'Cache_external_drivers_test::test_memcached_cache_driver_'`, exercising the
 `Memcache` fallback in `CI_Cache_memcached`.
