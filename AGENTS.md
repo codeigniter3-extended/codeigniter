@@ -149,7 +149,8 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL. Every supported PHP
   version 5.3 through 8.5 runs against the MySQL 8.4 LTS baseline and
   PostgreSQL 17; additional MySQL jobs sample 5.7 on PHP 5.3 and 8.5, 8.0 on
-  PHP 5.3 and 8.5, and 9 on PHP 8.5. MySQL jobs use `utf8mb4_general_ci`.
+  PHP 5.3 and 8.5, and 9 on PHP 8.5, and additional PostgreSQL jobs sample 15
+  on PHP 5.3 and 8.5 and 19 on PHP 8.5. MySQL jobs use `utf8mb4_general_ci`.
   PHP 5.3–7.3 against MySQL 8.4 enable native password authentication with
   `--mysql-native-password=ON` and
   `--authentication-policy='*:mysql_native_password,,'`; PHP 5.3 against

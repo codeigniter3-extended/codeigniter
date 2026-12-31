@@ -226,7 +226,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Every supported PHP version runs against the current PostgreSQL LTS.
+          # Every supported PHP version runs against the PostgreSQL 17 baseline.
           - php: '5.3'
             postgres: '17'
           - php: '5.4'
@@ -257,6 +257,14 @@ jobs:
             postgres: '17'
           - php: '8.5'
             postgres: '17'
+          # Sample the oldest supported PostgreSQL and the latest release on
+          # representative PHP versions.
+          - php: '5.3'
+            postgres: '15'
+          - php: '8.5'
+            postgres: '15'
+          - php: '8.5'
+            postgres: '19'
 
     services:
       postgres:

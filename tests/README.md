@@ -237,7 +237,8 @@ database server (`travis`/`travis` for MySQL `ci_test`, and
 CI splits the databases into separate `database-mysql` and
 `database-postgresql` jobs. Every supported PHP version (5.3–8.5) runs against
 the MySQL 8.4 LTS baseline and PostgreSQL 17. Representative MySQL jobs also
-cover 5.7 on PHP 5.3 and 8.5, 8.0 on PHP 5.3 and 8.5, and 9 on PHP 8.5.
+cover 5.7 on PHP 5.3 and 8.5, 8.0 on PHP 5.3 and 8.5, and 9 on PHP 8.5, while
+representative PostgreSQL jobs cover 15 on PHP 5.3 and 8.5 and 19 on PHP 8.5.
 PHP 5.3–7.3 against MySQL 8.4 enables `mysql_native_password` with
 `--mysql-native-password=ON --authentication-policy='*:mysql_native_password,,'`,
 and PHP 5.3 against MySQL 8.0 uses
