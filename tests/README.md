@@ -260,9 +260,14 @@ CI job on PHP 8.2, 8.3, 8.4, and 8.5 starts Redis 7, Memcached 1.6, and Firebird
 services, installs `unixodbc` and `libsqliteodbc`, and runs this command.
 
 The legacy `memcache` extension is covered by the separate `memcache-legacy` CI
-job on PHP 8.3 and 8.5. It builds PECL `memcache` 8.6 from the
-`websupport-sk/pecl-memcache` GitHub tag (the PECL release feed only publishes
-8.2), loads only `memcache` (not `memcached`) against Memcached 1.6, and runs
-the cache driver tests with `--filter
-'Cache_external_drivers_test::test_memcached_cache_driver_'`, exercising the
-`Memcache` fallback in `CI_Cache_memcached`.
+job on every supported PHP version (5.3–8.5). It uses setup-php's prebuilt
+`memcache` 3.0.8 on PHP 5.3–5.5, `memcache` 3.0.9-dev on PHP 5.6, and
+`memcache` 4.0.5.2 on PHP 7.0–7.4, and builds PECL `memcache` 8.6 from the
+`websupport-sk/pecl-memcache` GitHub tag on PHP 8.0–8.5 (the PECL release feed
+only publishes 8.2). It loads only `memcache` (disabling `memcached` with
+setup-php's `:memcached` option) against Memcached 1.6, verifies the loaded
+extension version, and runs the cache driver tests with
+`--filter 'Cache_external_drivers_test::test_memcached_cache_driver_'`,
+exercising the `Memcache` fallback in `CI_Cache_memcached`. PHPUnit 9 runs add
+`--fail-on-skipped --fail-on-warning`; older PHPUnit versions validate the JUnit
+report instead so skipped or missing tests fail the job.

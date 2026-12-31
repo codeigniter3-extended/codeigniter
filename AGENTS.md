@@ -158,11 +158,15 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and SQLite
   ODBC (`unixodbc` + `libsqliteodbc`), exercising the real cache, session, PDO
   Firebird, ODBC, and PDO ODBC drivers through `tests/integration/` and
-  `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on PHP
-  8.3 and 8.5 with only PECL `memcache` loaded against Memcached 1.6 and filters
-  the cache driver tests to exercise the `Memcache` fallback. It builds PECL
-  `memcache` 8.6 from the `websupport-sk/pecl-memcache` GitHub tag because the
-  PECL release feed only publishes 8.2. PHPStan level 1 runs on PHP 8.5 at
+  `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on every
+  supported PHP version (5.3–8.5) with only the legacy PECL `memcache`
+  extension loaded against Memcached 1.6 and filters the cache driver tests to
+  exercise the `Memcache` fallback. It verifies the loaded version: `3.0.8` on
+  PHP 5.3–5.5, `3.0.9-dev` on PHP 5.6, `4.0.5.2` on PHP 7.0–7.4, and `8.6`
+  built from the `websupport-sk/pecl-memcache` GitHub tag on PHP 8.0–8.5
+  because the PECL release feed only publishes 8.2. It also validates the JUnit
+  report so skipped or missing tests fail on older PHPUnit versions that lack
+  `--fail-on-skipped --fail-on-warning`. PHPStan level 1 runs on PHP 8.5 at
   `phpVersion: 80500` with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
@@ -598,11 +602,13 @@ Known coverage limits (not known bugs):
   Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by the
   dedicated PHP 8.2, 8.3, 8.4, and 8.5 `external-drivers` job and
   `tests/integration/`, not the default unit suite; the legacy PECL `memcache`
-  fallback is exercised by the PHP 8.3 and 8.5 `memcache-legacy` jobs. The
+  fallback is exercised by the PHP 5.3–8.5 `memcache-legacy` matrix. The
   integration test files are syntax-compatible with PHP 5.3–8.5, but the
-  service-backed jobs stay on PHP 8.2/8.3/8.4/8.5 because older setup-php builds
-  do not provide the required ODBC/PDO Firebird extensions and only PHPUnit 9
-  supports the strict skip/warning flags.
+  service-backed `external-drivers` job stays on PHP 8.2/8.3/8.4/8.5 because
+  older setup-php builds do not provide the required ODBC/PDO Firebird
+  extensions and only PHPUnit 9 supports the strict skip/warning flags; the
+  `memcache-legacy` job covers older PHP versions with explicit extension
+  version checks and JUnit result verification.
 - ODBC runtime coverage uses SQLite ODBC and the supported raw SQL, prepared
   bind, forge, result metadata, and transaction paths. The legacy
   `CI_DB_odbc_driver` extends `CI_DB_driver` (so Query Builder methods are not
