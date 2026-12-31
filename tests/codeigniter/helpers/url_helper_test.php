@@ -157,6 +157,28 @@ class Url_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_safe_mailto_encodes_four_byte_utf8_and_preserves_invalid_bytes()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'emoji' => safe_mailto('me@example.com', "Hi \xF0\x9F\x98\x80"),
+				'two_byte' => safe_mailto('me@example.com', "\xC3\xA9"),
+				'truncated' => safe_mailto('me@example.com', "\xF0\x9F"),
+				'invalid' => safe_mailto('me@example.com', "A\x80B")
+			);
+		});
+
+		$this->assertStringContains("'|128512'", $result['emoji']);
+		$this->assertFalse(strpos($result['emoji'], "'|2008'") !== FALSE);
+		$this->assertStringContains("'|233'", $result['two_byte']);
+		$this->assertStringContains("'|240'", $result['truncated']);
+		$this->assertStringContains("'|159'", $result['truncated']);
+		$this->assertStringContains("'|128'", $result['invalid']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_anchor()
 	{
 		$this->assertSame(

@@ -2112,13 +2112,18 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 
 		if ( ! is_array($key))
 		{
-			// @todo error
+			return ($this->db_debug) ? $this->display_error('db_data_required', 'set_update_batch()') : FALSE;
 		}
 
 		is_bool($escape) OR $escape = $this->_protect_identifiers;
 
 		foreach ($key as $k => $v)
 		{
+			if ( ! is_array($v) && ! is_object($v))
+			{
+				return ($this->db_debug) ? $this->display_error('db_data_required', 'set_update_batch()') : FALSE;
+			}
+
 			$index_set = FALSE;
 			$has_update_fields = FALSE;
 			$clean = array();

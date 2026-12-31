@@ -462,6 +462,20 @@ class Query_builder_extra_test extends CI_TestCase {
 			$driver->update_batch('job', array(array('name' => 'No Index')), 'id')
 		);
 		$this->assertSame(array(array('db_batch_missing_index', '')), $driver->errors);
+
+		$driver = new Query_builder_extra_error_driver();
+		$this->assertSame(
+			'display_error:db_data_required',
+			$driver->update_batch('job', 'not-an-array', 'id')
+		);
+		$this->assertSame(
+			'display_error:db_data_required',
+			$driver->set_update_batch(array('not-a-row'), 'id')
+		);
+		$this->assertSame(array(
+			array('db_data_required', 'set_update_batch()'),
+			array('db_data_required', 'set_update_batch()')
+		), $driver->errors);
 	}
 
 	// ------------------------------------------------------------------------

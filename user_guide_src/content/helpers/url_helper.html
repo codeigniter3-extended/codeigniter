@@ -366,6 +366,9 @@ third parameter:</p>
 <p>Identical to the <a class="reference internal" href="#mailto" title="mailto"><code class="xref php php-func docutils literal"><span class="pre">mailto()</span></code></a> function except it writes an obfuscated
 version of the <em>mailto</em> tag using ordinal numbers written with JavaScript to
 help prevent the e-mail address from being harvested by spam bots.</p>
+<p>Two-, three-, and four-byte UTF-8 characters in the title are encoded as their
+numeric code points. Truncated or invalid UTF-8 byte sequences are preserved as
+byte values without emitting PHP warnings.</p>
 </dd></dl>
 
 <dl class="function">

@@ -316,6 +316,17 @@ configured file type fallback is preserved without PHP warnings.</li>
 from an uninitialized variable for unknown command names, causing a PHP warning and still reading a
 server reply. Unknown SMTP command names now return <code class="docutils literal"><span class="pre">FALSE</span></code>
 without sending data or reading a reply.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/url_helper.html"><span class="doc">URL Helper</span></a>
+function <code class="docutils literal"><span class="pre">safe_mailto()</span></code> decoded four-byte UTF-8
+characters in the title as a three-byte sequence and dropped the remaining byte, producing the wrong
+numeric entity. Two-, three-, and four-byte UTF-8 sequences are now decoded correctly, and truncated
+or invalid byte sequences are preserved without PHP warnings.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/query_builder.html"><span class="doc">Query Builder</span></a>
+<code class="docutils literal"><span class="pre">set_update_batch()</span></code> and
+<code class="docutils literal"><span class="pre">update_batch()</span></code> did not reject non-array batch
+input or scalar batch rows, emitting PHP warnings instead of using the existing missing-data error.
+Invalid batch input is now rejected with the missing-data error, and custom
+<code class="docutils literal"><span class="pre">display_error()</span></code> return values are preserved.</li>
 </ul>
 </div>
 </div>

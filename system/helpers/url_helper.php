@@ -352,33 +352,64 @@ if ( ! function_exists('safe_mailto'))
 
 		$x[] = '>';
 
-		$temp = array();
 		for ($i = 0, $l = strlen($title); $i < $l; $i++)
 		{
 			$ordinal = ord($title[$i]);
 
-			if ($ordinal < 128)
+			if ($ordinal < 0x80)
 			{
 				$x[] = '|'.$ordinal;
+				continue;
+			}
+
+			if (($ordinal & 0xE0) === 0xC0)
+			{
+				$length = 2;
+				$number = ($ordinal & 0x1F);
+			}
+			elseif (($ordinal & 0xF0) === 0xE0)
+			{
+				$length = 3;
+				$number = ($ordinal & 0x0F);
+			}
+			elseif (($ordinal & 0xF8) === 0xF0)
+			{
+				$length = 4;
+				$number = ($ordinal & 0x07);
 			}
 			else
 			{
-				if (count($temp) === 0)
+				$x[] = '|'.$ordinal;
+				continue;
+			}
+
+			if ($i + $length > $l)
+			{
+				$x[] = '|'.$ordinal;
+				continue;
+			}
+
+			$valid = TRUE;
+			for ($j = 1; $j < $length; $j++)
+			{
+				$byte = ord($title[$i + $j]);
+				if (($byte & 0xC0) !== 0x80)
 				{
-					$count = ($ordinal < 224) ? 2 : 3;
+					$valid = FALSE;
+					break;
 				}
 
-				$temp[] = $ordinal;
-				if (count($temp) === $count)
-				{
-					$number = ($count === 3)
-							? (($temp[0] % 16) * 4096) + (($temp[1] % 64) * 64) + ($temp[2] % 64)
-							: (($temp[0] % 32) * 64) + ($temp[1] % 64);
-					$x[] = '|'.$number;
-					$count = 1;
-					$temp = array();
-				}
+				$number = ($number << 6) | ($byte & 0x3F);
 			}
+
+			if ( ! $valid)
+			{
+				$x[] = '|'.$ordinal;
+				continue;
+			}
+
+			$x[] = '|'.$number;
+			$i += $length - 1;
 		}
 
 		$x[] = '<'; $x[] = '/'; $x[] = 'a'; $x[] = '>';

@@ -543,4 +543,24 @@ customized this file, it is already updated by Step 1. If you have customized it
 <code class="docutils literal"><span class="pre">_send_command()</span></code> method, then restore
 it.</p>
 </div>
+<div class="section" id="step-46-update-system-helpers-url-helper-php">
+<h2>Step 46: Update system/helpers/url_helper.php<a class="headerlink" href="#step-46-update-system-helpers-url-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/url_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">safe_mailto()</span></code> now decodes two-,
+three-, and four-byte UTF-8 title bytes into their numeric code points and preserves truncated or
+invalid byte sequences as byte values without PHP warnings. If you have not customized this file, it
+is already updated by Step 1. If you have customized it, merge the UTF-8 decoding loop into your
+copied <code class="docutils literal"><span class="pre">safe_mailto()</span></code> function, then restore
+it.</p>
+</div>
+<div class="section" id="step-47-update-system-database-db-query-builder-php">
+<h2>Step 47: Update system/database/DB_query_builder.php<a class="headerlink" href="#step-47-update-system-database-db-query-builder-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_query_builder.php</span></code>,
+<code class="docutils literal"><span class="pre">set_update_batch()</span></code> now rejects non-array
+batch input and scalar batch rows with the existing missing-data error instead of emitting PHP
+warnings through <code class="docutils literal"><span class="pre">foreach()</span></code>. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the input
+validation into your copied <code class="docutils literal"><span class="pre">set_update_batch()</span></code>
+method, then restore it.</p>
+</div>
 </div>

@@ -103,6 +103,8 @@ class Update_test extends CI_TestCase {
 
 		$this->assertFalse($this->db->update_batch('job', $data, 'id'));
 		$this->assertFalse($this->db->update_batch('job', array(array('id' => 1)), 'id'));
+		$this->assertFalse($this->db->update_batch('job', 'not-an-array', 'id'));
+		$this->assertFalse($this->db->update_batch('job', array('not-a-row'), 'id'));
 		$this->assertEquals('Developer', $this->db->where('id', 1)->get('job')->row()->name);
 		$this->assertEquals('Politician', $this->db->where('id', 2)->get('job')->row()->name);
 	}
