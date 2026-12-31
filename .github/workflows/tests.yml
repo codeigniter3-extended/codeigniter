@@ -223,11 +223,42 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - '8.2'
-          - '8.3'
-          - '8.4'
-          - '8.5'
+        # setup-php's PHP 5.3-5.5 builds do not provide a usable pdo_firebird
+        # module, so those versions build it from php-src after Setup PHP.
+        include:
+          - php: '5.3'
+            extensions: 'mbstring, redis, memcached, odbc, pdo_odbc'
+            legacy_extensions: true
+          - php: '5.4'
+            extensions: 'mbstring, redis, memcached, odbc, pdo_odbc'
+            legacy_extensions: true
+          - php: '5.5'
+            extensions: 'mbstring, redis, memcached, odbc, pdo_odbc'
+            legacy_extensions: true
+          - php: '5.6'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '7.0'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '7.1'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '7.2'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '7.3'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '7.4'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.0'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.1'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.2'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.3'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.4'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
+          - php: '8.5'
+            extensions: 'mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc'
 
     services:
       redis:
@@ -266,7 +297,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, redis, memcached, pdo_firebird, odbc, pdo_odbc
+          extensions: ${{ matrix.extensions }}
           coverage: none
           tools: composer:2.2
 
@@ -284,11 +315,68 @@ jobs:
           fi
           odbcinst -q -d
 
+      - name: Install legacy extension build dependencies
+        if: matrix.legacy_extensions
+        run: sudo apt-get install -y autoconf build-essential firebird-dev libfbclient2 unixodbc-dev
+
+      - name: Build legacy PDO Firebird and ODBC extensions
+        if: matrix.legacy_extensions
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          php_version="$(php -r 'echo PHP_VERSION;')"
+          lib_arch="$(gcc -dumpmachine)"
+          if [ -e "/usr/lib/$lib_arch/libfbclient.so.2" ]; then
+            sudo ln -sf "/usr/lib/$lib_arch/libfbclient.so.2" /usr/lib/libfbclient.so
+          fi
+          if [ -e "/usr/lib/$lib_arch/libib_util.so" ]; then
+            sudo ln -sf "/usr/lib/$lib_arch/libib_util.so" /usr/lib/libib_util.so
+          fi
+
+          curl -fsSL -o /tmp/php-src.tar.gz "https://github.com/php/php-src/archive/refs/tags/php-${php_version}.tar.gz"
+          mkdir -p /tmp/php-src-legacy
+          tar -xzf /tmp/php-src.tar.gz -C /tmp/php-src-legacy "php-src-php-${php_version}/ext/pdo_firebird"
+          cd "/tmp/php-src-legacy/php-src-php-${php_version}/ext/pdo_firebird"
+          sed -i '/PHP_CHECK_PDO_INCLUDES/d' config.m4
+          phpize
+          CFLAGS="-Wno-int-conversion -Wno-incompatible-function-pointer-types" \
+            ./configure --with-php-config="$(command -v php-config)" --with-pdo-firebird=/usr
+          make -j"$(nproc)"
+          sudo make install
+
+          scan_dir="$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"
+          if [ -n "$scan_dir" ] && [ -d "$scan_dir" ]; then
+            echo 'extension=pdo_firebird.so' | sudo tee "$scan_dir/20-pdo_firebird.ini" >/dev/null
+          else
+            ini_file="$(php --ini | grep 'Loaded Configuration File' | sed -e 's|.*:[[:space:]]*||')"
+            if ! grep -q '^extension=pdo_firebird' "$ini_file"; then
+              echo 'extension=pdo_firebird.so' | sudo tee -a "$ini_file" >/dev/null
+            fi
+          fi
+
+          if [ "$PHP_VERSION" = "5.4" ]; then
+            # PHP 5.4 hardcodes ODBC 2.x calls that crash against current
+            # unixODBC; build its odbc module from the PHP 5.5 ODBC 3 source.
+            curl -fsSL -o /tmp/php-5.5.38.tar.xz https://www.php.net/distributions/php-5.5.38.tar.xz
+            tar -xJf /tmp/php-5.5.38.tar.xz -C /tmp php-5.5.38/ext/odbc
+            cd /tmp/php-5.5.38/ext/odbc
+            phpize
+            sed -i -E '/test "\$PHP_(ADABAS|SAPDB|SOLID|IBM_DB2|ODBCROUTER|EMPRESS|EMPRESS_BCS|BIRDSTEP|CUSTOM_ODBC|IODBC|ESOOB|UNIXODBC|DBMAKER)" = "no" && PHP_[A-Z0-9_]+=yes/d' configure
+            CFLAGS="-Wno-int-conversion -Wno-incompatible-function-pointer-types" \
+              ./configure --with-php-config="$(command -v php-config)" --with-unixODBC=/usr
+            make -j"$(nproc)"
+            sudo make install
+          fi
+
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Wait for Firebird
         run: |
+          if ! php -r 'exit(extension_loaded("pdo_firebird") ? 0 : 1);'; then
+            echo "pdo_firebird extension is not loaded" >&2
+            exit 1
+          fi
           for i in $(seq 1 30); do
             if php -r 'try { $pdo = new PDO("firebird:dbname=127.0.0.1/3050:/var/lib/firebird/data/ci_test.fdb;charset=UTF8", "SYSDBA", "masterkey"); $pdo->query("SELECT 1 FROM RDB\$DATABASE"); } catch (Exception $e) { fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }'; then
               exit 0
@@ -297,8 +385,161 @@ jobs:
           done
           exit 1
 
+      - name: Verify external driver extensions and services
+        run: |
+          php <<'PHP'
+          <?php
+          foreach (array('redis', 'memcached', 'pdo_firebird', 'odbc', 'pdo_odbc') as $extension) {
+              if ( ! extension_loaded($extension)) {
+                  fwrite(STDERR, $extension." extension is not loaded\n");
+                  exit(1);
+              }
+          }
+
+          try {
+              $redis = new Redis();
+              if ( ! $redis->connect('127.0.0.1', 6379, 1)) {
+                  throw new Exception('Redis is not reachable');
+              }
+              if ( ! $redis->set('ci_external_preflight', 'ok', 10) || $redis->get('ci_external_preflight') !== 'ok') {
+                  throw new Exception('Redis read/write check failed');
+              }
+              $redis->delete('ci_external_preflight');
+
+              $memcached = new Memcached();
+              $memcached->addServer('127.0.0.1', 11211);
+              if ( ! $memcached->set('ci_external_preflight', 'ok', 10) || $memcached->get('ci_external_preflight') !== 'ok') {
+                  throw new Exception('Memcached read/write check failed');
+              }
+              $memcached->delete('ci_external_preflight');
+
+              $firebird = new PDO('firebird:dbname=127.0.0.1/3050:/var/lib/firebird/data/ci_test.fdb;charset=UTF8', 'SYSDBA', 'masterkey');
+              $firebird->query('SELECT 1 FROM RDB$DATABASE')->fetchColumn();
+              $firebird = NULL;
+
+              $legacy_file = '/tmp/ci_odbc_preflight.sqlite';
+              @unlink($legacy_file);
+              $odbc = @odbc_connect('DRIVER=SQLite3;Database='.$legacy_file, '', '');
+              if ( ! $odbc) {
+                  throw new Exception('Legacy ODBC connection failed');
+              }
+              if (@odbc_exec($odbc, 'CREATE TABLE preflight (id INTEGER, name VARCHAR(20))') === FALSE
+                  || @odbc_exec($odbc, "INSERT INTO preflight (id, name) VALUES (1, 'ok')") === FALSE) {
+                  throw new Exception('Legacy ODBC write check failed');
+              }
+              $result = @odbc_exec($odbc, 'SELECT id, name FROM preflight');
+              if ($result === FALSE || odbc_num_fields($result) !== 2 || odbc_result($result, 'name') !== 'ok') {
+                  throw new Exception('Legacy ODBC read check failed');
+              }
+              odbc_close($odbc);
+              @unlink($legacy_file);
+
+              $pdo_file = '/tmp/ci_pdo_odbc_preflight.sqlite';
+              @unlink($pdo_file);
+              $pdo_odbc = new PDO('odbc:DRIVER=SQLite3;Database='.$pdo_file);
+              $pdo_odbc->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+              $pdo_odbc->exec('CREATE TABLE preflight (id INTEGER, name VARCHAR(20))');
+              $pdo_odbc->exec("INSERT INTO preflight (id, name) VALUES (1, 'ok')");
+              if ($pdo_odbc->query('SELECT name FROM preflight WHERE id = 1')->fetchColumn() !== 'ok') {
+                  throw new Exception('PDO ODBC read/write check failed');
+              }
+              $pdo_odbc = NULL;
+              @unlink($pdo_file);
+          } catch (Exception $e) {
+              fwrite(STDERR, $e->getMessage()."\n");
+              exit(1);
+          }
+
+          echo 'PHP '.PHP_VERSION.' external driver extensions and services verified'."\n";
+          PHP
+
       - name: Run external driver integration tests
-        run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          flags=(--colors=always --configuration tests/travis/external.phpunit.xml --log-junit /tmp/phpunit-junit.xml)
+          case "$PHP_VERSION" in
+            7.3|7.4|8.0|8.1|8.2|8.3|8.4|8.5)
+              flags+=(--fail-on-skipped --fail-on-warning)
+              ;;
+          esac
+          vendor/bin/phpunit "${flags[@]}"
+
+      - name: Verify external driver integration test results
+        run: |
+          php <<'PHP'
+          <?php
+          $file = '/tmp/phpunit-junit.xml';
+          libxml_use_internal_errors(true);
+          $xml = simplexml_load_file($file);
+          if ($xml === false) {
+              echo "Invalid or missing JUnit report: ".$file."\n";
+              exit(1);
+          }
+          $errors = array();
+          $expected = array(
+              'test_redis_cache_driver_lifecycle',
+              'test_redis_cache_driver_expiration',
+              'test_memcached_cache_driver_lifecycle',
+              'test_memcached_cache_driver_expiration',
+              'test_connection_forge_and_metadata',
+              'test_query_builder_crud_escaping_limits_and_truncate',
+              'test_forge_column_alterations_preserve_data',
+              'test_forge_modify_column_combined_changes',
+              'test_forge_column_nullability_can_be_dropped_and_restored',
+              'test_transactions_commit_rollback_and_failure',
+              'test_legacy_odbc_driver_runtime_paths',
+              'test_pdo_odbc_driver_runtime_paths',
+              'test_redis_session_driver_lifecycle',
+              'test_redis_session_driver_expiration',
+              'test_redis_session_driver_waits_for_existing_lock',
+              'test_memcached_session_driver_lifecycle',
+              'test_memcached_session_driver_expiration',
+              'test_memcached_session_driver_waits_for_existing_lock'
+          );
+          $seen = array();
+          $cases = $xml->xpath('//testcase');
+          if ($cases === false) {
+              $cases = array();
+          }
+          foreach ($cases as $case) {
+              $name = (string) $case['name'];
+              if ( ! in_array($name, $expected, true)) {
+                  $errors[] = "Unexpected testcase: ".$name;
+                  continue;
+              }
+              if (isset($seen[$name])) {
+                  $errors[] = "Duplicate testcase: ".$name;
+                  continue;
+              }
+              $seen[$name] = TRUE;
+              if ((int) $case['assertions'] < 1) {
+                  $errors[] = "Testcase ran no assertions: ".$name;
+              }
+              foreach ($case->children() as $child) {
+                  $errors[] = "Testcase ".$name." reported <".$child->getName().">";
+              }
+          }
+          foreach ($expected as $name) {
+              if ( ! isset($seen[$name])) {
+                  $errors[] = "Missing testcase: ".$name;
+              }
+          }
+          foreach ($xml->xpath('//testsuite') as $suite) {
+              foreach (array('failures', 'errors', 'skipped', 'warnings') as $attribute) {
+                  if (isset($suite[$attribute]) && (int) $suite[$attribute] !== 0) {
+                      $errors[] = "Non-zero ".$attribute." count in testsuite";
+                  }
+              }
+          }
+          if ( ! empty($errors)) {
+              foreach (array_unique($errors) as $error) {
+                  echo $error."\n";
+              }
+              exit(1);
+          }
+          echo "Verified 18 external driver integration tests with assertions and no skips\n";
+          PHP
 
   memcache-legacy:
     runs-on: ubuntu-latest

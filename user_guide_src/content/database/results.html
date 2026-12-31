@@ -708,14 +708,15 @@ requested class.</p>
 <col class="field-name" />
 <col class="field-body" />
 <tbody valign="top">
-<tr class="field-odd field"><th class="field-name">Returns:</th><td class="field-body">Array containing field meta-data</td>
+<tr class="field-odd field"><th class="field-name">Returns:</th><td class="field-body">Array containing field meta-data, or FALSE if the driver does not support it</td>
 </tr>
-<tr class="field-even field"><th class="field-name">Return type:</th><td class="field-body">array</td>
+<tr class="field-even field"><th class="field-name">Return type:</th><td class="field-body">array|bool</td>
 </tr>
 </tbody>
 </table>
 <p>Generates an array of <code class="docutils literal"><span class="pre">stdClass</span></code> objects containing
-field meta-data.</p>
+field meta-data. Returns <code class="docutils literal"><span class="pre">FALSE</span></code> when the
+driver cannot provide column metadata.</p>
 </dd></dl>
 
 <dl class="method">

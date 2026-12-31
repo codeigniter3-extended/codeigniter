@@ -6,6 +6,7 @@ if ( ! class_exists('CI_DB', FALSE))
 }
 
 require_once SYSTEM_PATH.'database/drivers/pdo/pdo_driver.php';
+require_once SYSTEM_PATH.'database/drivers/pdo/pdo_result.php';
 require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_sqlite_driver.php';
 require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_dblib_driver.php';
 require_once SYSTEM_PATH.'database/drivers/pdo/subdrivers/pdo_ibm_driver.php';
@@ -20,9 +21,44 @@ class DB_pdo_subdrivers_test_Result {
 
 class DB_pdo_subdrivers_test_Fake_Pdo {
 
+	public $error_info = array('00000', NULL, NULL);
+
 	public function quote($str)
 	{
 		return FALSE;
+	}
+
+	public function errorInfo()
+	{
+		return $this->error_info;
+	}
+}
+
+class DB_pdo_subdrivers_test_Meta_Statement {
+
+	public $columns;
+	public $metadata;
+
+	public function __construct($columns, $metadata)
+	{
+		$this->columns = $columns;
+		$this->metadata = $metadata;
+	}
+
+	public function columnCount()
+	{
+		return $this->columns;
+	}
+
+	public function getColumnMeta($index)
+	{
+		if ($this->metadata === FALSE)
+		{
+			trigger_error('Driver does not support metadata', E_USER_WARNING);
+			return FALSE;
+		}
+
+		return $this->metadata[$index];
 	}
 }
 
@@ -182,5 +218,76 @@ class DB_pdo_subdrivers_test extends CI_TestCase {
 			$driver->queries[0]
 		);
 		$this->assertFalse(strpos($driver->queries[0], 'WHEN NULL') !== FALSE);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_handles_unsupported_column_metadata_without_php_errors()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Meta_Statement(2, FALSE);
+
+		$result = new CI_DB_pdo_result($driver);
+
+		$this->assertSame(
+			array(NULL, NULL),
+			$this->ci_call_without_php_errors(function () use ($result)
+			{
+				return $result->list_fields();
+			})
+		);
+		$this->assertFalse(
+			$this->ci_call_without_php_errors(function () use ($result)
+			{
+				return $result->field_data();
+			})
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_error_treats_success_sqlstate_as_clean_even_with_driver_message()
+	{
+		$driver = $this->_sqlite();
+		$driver->conn_id = new DB_pdo_subdrivers_test_Fake_Pdo();
+		$driver->conn_id->error_info = array('00000', NULL, ' ((null)[0] at (null):0)');
+
+		$this->assertSame(
+			array('code' => '00000', 'message' => ''),
+			$driver->error()
+		);
+
+		$driver->conn_id->error_info = array('IM001', 0, 'driver does not support this function');
+		$this->assertSame(
+			array('code' => 'IM001/0', 'message' => 'driver does not support this function'),
+			$driver->error()
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_maps_supported_column_metadata()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Meta_Statement(2, array(
+			array('name' => 'id', 'native_type' => 'INTEGER', 'len' => 4, 'flags' => array('primary_key')),
+			array('name' => 'name', 'native_type' => 'VARCHAR', 'len' => 40)
+		));
+
+		$result = new CI_DB_pdo_result($driver);
+
+		$this->assertSame(array('id', 'name'), $result->list_fields());
+		$fields = $result->field_data();
+		$this->assertCount(2, $fields);
+		$this->assertSame('id', $fields[0]->name);
+		$this->assertSame('INTEGER', $fields[0]->type);
+		$this->assertSame(4, $fields[0]->max_length);
+		$this->assertSame(1, $fields[0]->primary_key);
+		$this->assertSame('name', $fields[1]->name);
+		$this->assertSame('VARCHAR', $fields[1]->type);
+		$this->assertSame(40, $fields[1]->max_length);
+		$this->assertSame(0, $fields[1]->primary_key);
 	}
 }

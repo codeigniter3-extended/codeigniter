@@ -154,7 +154,7 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 	public function field_data($table)
 	{
 		$sql = 'SELECT TRIM("rfields"."RDB$FIELD_NAME") AS "name",
-				CASE "fields"."RDB$FIELD_TYPE"
+				TRIM(CASE "fields"."RDB$FIELD_TYPE"
 					WHEN 7 THEN \'SMALLINT\'
 					WHEN 8 THEN \'INTEGER\'
 					WHEN 9 THEN \'QUAD\'
@@ -170,7 +170,7 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 					WHEN 40 THEN \'CSTRING\'
 					WHEN 261 THEN \'BLOB\'
 					ELSE NULL
-				END AS "type",
+				END) AS "type",
 				"fields"."RDB$FIELD_LENGTH" AS "max_length",
 				"rfields"."RDB$DEFAULT_VALUE" AS "default"
 			FROM "RDB$RELATION_FIELDS" "rfields"

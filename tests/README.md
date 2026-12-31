@@ -248,7 +248,11 @@ the database is empty. Configure the connection with `CI_FIREBIRD_HOST`,
 The ODBC and PDO ODBC tests require `unixodbc` plus the SQLite3 ODBC driver
 (`libsqliteodbc` on Debian/Ubuntu, with the `SQLite3` driver registered in
 `odbcinst.ini`). They create temporary SQLite database files and require no
-external database service.
+external database service. Where `PDO_ODBC::getColumnMeta()` is unavailable
+(PHP 8.0 and older), the PDO ODBC test asserts that result metadata falls back
+to `NULL` field names from `list_fields()` and `FALSE` from `field_data()`
+without PHP errors, while still exercising CRUD, prepared binds, errors, and
+transactions.
 
 ```sh
 vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/external.phpunit.xml
@@ -256,8 +260,16 @@ vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configu
 
 Use `--fail-on-skipped` in CI so missing extensions or unreachable services fail
 the job instead of silently skipping the integration suite. The `external-drivers`
-CI job on PHP 8.2, 8.3, 8.4, and 8.5 starts Redis 7, Memcached 1.6, and Firebird 3.0.12
-services, installs `unixodbc` and `libsqliteodbc`, and runs this command.
+CI job runs on every supported PHP version (5.3–8.5), starts Redis 7,
+Memcached 1.6, and Firebird 3.0.12 services, installs `unixodbc` and
+`libsqliteodbc`, and runs this command. Because setup-php does not provide
+usable `pdo_firebird` modules on PHP 5.3–5.5 and its PHP 5.4 `odbc` module is
+incompatible with current unixODBC, the job builds `pdo_firebird` from the
+matching php-src tag for PHP 5.3–5.5 and rebuilds PHP 5.4 `odbc` from the PHP
+5.5.38 `ext/odbc` source. It also verifies all extensions and services before
+running the tests. PHP 7.3–8.5 runs add `--fail-on-skipped --fail-on-warning`;
+every version validates the JUnit report as well so missing tests, skips, or
+warnings fail the job on older PHPUnit versions.
 
 The legacy `memcache` extension is covered by the separate `memcache-legacy` CI
 job on every supported PHP version (5.3–8.5). It uses setup-php's prebuilt

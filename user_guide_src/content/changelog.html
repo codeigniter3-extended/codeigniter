@@ -29,6 +29,20 @@ with PHP 5.3.7 through 8.5. PHP 8.5 is now recommended.</li>
 and suppresses the new sendmail warning from
 <code class="docutils literal"><span class="pre">mail()</span></code> so failed sends still return
 <code class="docutils literal"><span class="pre">FALSE</span></code> as on older PHP versions.</li>
+<li>Fixed a bug (CIE) - the PDO driver’s
+<code class="docutils literal"><span class="pre">error()</span></code> method treated a
+<code class="docutils literal"><span class="pre">00000</span></code> success SQLSTATE as an error when older
+PDO ODBC drivers returned a non-empty driver message. A
+<code class="docutils literal"><span class="pre">00000</span></code> SQLSTATE is now reported as a clean state.</li>
+<li>Fixed a bug (CIE) - PDO result
+<code class="docutils literal"><span class="pre">list_fields()</span></code> and
+<code class="docutils literal"><span class="pre">field_data()</span></code> assumed every PDO subdriver supported
+<code class="docutils literal"><span class="pre">getColumnMeta()</span></code>, triggering PHP warnings and errors with
+PDO ODBC on PHP 8.0 and older. Unsupported metadata now returns
+<code class="docutils literal"><span class="pre">NULL</span></code> field names from
+<code class="docutils literal"><span class="pre">list_fields()</span></code> and
+<code class="docutils literal"><span class="pre">FALSE</span></code> from
+<code class="docutils literal"><span class="pre">field_data()</span></code> without PHP errors.</li>
 <li>Fixed a bug (CIE) - the PDO MySQL driver now resolves
 <code class="docutils literal"><span class="pre">Pdo\Mysql::ATTR_*</span></code> attributes on PHP 8.5
 instead of using the deprecated
@@ -861,7 +875,7 @@ cache, and the ‘mysqli’ driver safely checks an empty hostname for socket pa
 <a class="reference internal" href="database/db_driver_reference.html"><span class="doc">‘pdo_firebird’ database driver</span></a>
 now disables PDO auto-commit before starting explicit transactions and restores it after
 commit or rollback, releases a previous result statement before executing new queries,
-trims padded Firebird system column names in metadata results, and excludes
+trims padded Firebird system column names and field type names in metadata results, and excludes
 <code class="docutils literal"><span class="pre">SEC$</span></code> system tables from
 <code class="docutils literal"><span class="pre">list_tables()</span></code>. This fixes transaction rollback and
 reuse, metadata lookups, and table cleanup on Firebird 3.</li>

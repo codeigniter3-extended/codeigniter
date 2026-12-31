@@ -139,10 +139,10 @@ class Database_firebird_external_drivers_test extends CI_TestCase {
 		$rows = $db->from($table)->order_by('id', 'ASC')->get()->result_array();
 		$this->assertCount(3, $rows);
 		$this->assertSame("O'Reilly", $rows[0]['note']);
-		$this->assertSame(array(1, 2, 3), array_map('intval', array_column($rows, 'id')));
+		$this->assertSame(array(1, 2, 3), array_map(function ($row) { return (int) $row['id']; }, $rows));
 
 		$limited = $db->from($table)->order_by('id', 'ASC')->limit(2, 1)->get()->result_array();
-		$this->assertSame(array(2, 3), array_map('intval', array_column($limited, 'id')));
+		$this->assertSame(array(2, 3), array_map(function ($row) { return (int) $row['id']; }, $limited));
 
 		$row = $db->from($table)->where('id', 2)->get()->row_array();
 		$this->assertSame('Beta', $row['name']);

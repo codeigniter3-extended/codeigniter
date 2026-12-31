@@ -106,8 +106,18 @@ class CI_DB_pdo_result extends CI_DB_result {
 		{
 			// Might trigger an E_WARNING due to not all subdrivers
 			// supporting getColumnMeta()
-			$field_names[$i] = @$this->result_id->getColumnMeta($i);
-			$field_names[$i] = $field_names[$i]['name'];
+			try
+			{
+				$field = @$this->result_id->getColumnMeta($i);
+			}
+			catch (Exception $e)
+			{
+				$field = FALSE;
+			}
+
+			$field_names[$i] = (is_array($field) && isset($field['name']))
+				? $field['name']
+				: NULL;
 		}
 
 		return $field_names;
@@ -130,13 +140,18 @@ class CI_DB_pdo_result extends CI_DB_result {
 
 			for ($i = 0, $c = $this->num_fields(); $i < $c; $i++)
 			{
-				$field = $this->result_id->getColumnMeta($i);
+				$field = @$this->result_id->getColumnMeta($i);
+
+				if ( ! is_array($field))
+				{
+					return FALSE;
+				}
 
 				$retval[$i]			= new stdClass();
-				$retval[$i]->name		= $field['name'];
+				$retval[$i]->name		= isset($field['name']) ? $field['name'] : NULL;
 				$retval[$i]->type		= isset($field['native_type']) ? $field['native_type'] : null;
-				$retval[$i]->max_length		= ($field['len'] > 0) ? $field['len'] : NULL;
-				$retval[$i]->primary_key	= (int) ( ! empty($field['flags']) && in_array('primary_key', $field['flags'], TRUE));
+				$retval[$i]->max_length		= (isset($field['len']) && $field['len'] > 0) ? $field['len'] : NULL;
+				$retval[$i]->primary_key	= (int) ( ! empty($field['flags']) && is_array($field['flags']) && in_array('primary_key', $field['flags'], TRUE));
 			}
 
 			return $retval;

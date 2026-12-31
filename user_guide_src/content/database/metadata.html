@@ -146,6 +146,15 @@ database:</p>
 reports <code class="docutils literal"><span class="pre">primary_key</span></code> as
 <code class="docutils literal"><span class="pre">0</span></code> for non-key columns instead of treating every column as
 part of the primary key.</p>
+<div class="admonition note">
+<p class="first admonition-title">Note</p>
+<p class="last">When a PDO subdriver does not support
+<code class="docutils literal"><span class="pre">getColumnMeta()</span></code>, such as PDO ODBC on PHP 8.0
+and older, query result <code class="docutils literal"><span class="pre">field_data()</span></code>
+returns <code class="docutils literal"><span class="pre">FALSE</span></code> and
+<code class="docutils literal"><span class="pre">list_fields()</span></code> returns
+<code class="docutils literal"><span class="pre">NULL</span></code> field names without raising PHP warnings or errors.</p>
+</div>
 </div>
 </div>
 </div>

@@ -153,12 +153,20 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   `utf8mb4_general_ci` for PHP 5.3 compatibility; MySQL 8.4 uses its default
   authentication because the native password option was removed. PHP 8.2, 8.3,
   8.4, and 8.5 database runs are strict (`--fail-on-skipped --fail-on-warning`).
-  The `external-drivers` job runs on PHP 8.2, 8.3, 8.4, and 8.5 with Redis 7,
-  Memcached 1.6, and Firebird 3.0.12 service containers plus the `redis`,
-  `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and SQLite
-  ODBC (`unixodbc` + `libsqliteodbc`), exercising the real cache, session, PDO
-  Firebird, ODBC, and PDO ODBC drivers through `tests/integration/` and
-  `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on every
+  The `external-drivers` job runs on every supported PHP version (5.3–8.5)
+  with Redis 7, Memcached 1.6, and Firebird 3.0.12 service containers plus the
+  `redis`, `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and
+  SQLite ODBC (`unixodbc` + `libsqliteodbc`), exercising the real cache,
+  session, PDO Firebird, ODBC, and PDO ODBC drivers through
+  `tests/integration/` and `tests/travis/external.phpunit.xml`. setup-php does
+  not ship usable `pdo_firebird` modules for PHP 5.3–5.5 and its PHP 5.4
+  `odbc` module crashes against current unixODBC, so the job builds
+  `pdo_firebird` from the matching php-src tag for PHP 5.3–5.5 and rebuilds
+  `odbc` for PHP 5.4 from the PHP 5.5.38 `ext/odbc` source. It verifies all
+  extensions and services with a preflight before running the suite, and PHP
+  7.3–8.5 runs add `--fail-on-skipped --fail-on-warning`. All versions also
+  validate the JUnit report so skipped or missing tests fail on older PHPUnit
+  versions that lack those flags. The `memcache-legacy` job runs on every
   supported PHP version (5.3–8.5) with only the legacy PECL `memcache`
   extension loaded against Memcached 1.6 and filters the cache driver tests to
   exercise the `Memcache` fallback. It verifies the loaded version: `3.0.8` on
@@ -564,12 +572,16 @@ Additional PHP 8.2 coverage:
   legacy ODBC and PDO ODBC drivers against temporary SQLite ODBC databases:
   connection, forge create/drop, raw SQL and prepared binds, result metadata,
   result objects/arrays, count/limit, PDO ODBC integer Query Builder
-  update/delete, errors, and transactions (2 tests, 81 assertions, 0 skipped).
-  The legacy PECL `memcache` fallback test run passes 2 tests, 51 assertions
-  with only `memcache` loaded.
-- The Redis, Memcached, and Firebird portion of the external suite was verified
-  on PHP 8.2 and 8.3 against Redis 7, Memcached 1.6, and Firebird 3.0.12:
-  16 tests, 360 assertions, 0 skipped on each version.
+  update/delete, errors, and transactions. On PHP 8.0 and older, where
+  `PDO_ODBC::getColumnMeta()` is unavailable, the PDO ODBC test asserts the
+  fallback behavior (`NULL` names from `list_fields()` and `FALSE` from
+  `field_data()`) without PHP errors while keeping the CRUD and ODBC
+  assertions. The legacy PECL `memcache` fallback test run passes 2 tests, 51
+  assertions with only `memcache` loaded.
+- The external integration suite was verified locally on PHP 5.3–8.2 against
+  Redis 7, Memcached 1.6, Firebird 3.0.12, and SQLite ODBC: 18 tests,
+  431 assertions on PHP 5.3–8.0, and 18 tests, 433 assertions on PHP 8.1–8.2,
+  with 0 skipped.
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
@@ -600,15 +612,14 @@ Known coverage limits (not known bugs):
   while SQL Server, Oracle, DB2, and CUBRID would require proprietary or heavy
   external services and are intentionally left out to keep CI lightweight.
   Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by the
-  dedicated PHP 8.2, 8.3, 8.4, and 8.5 `external-drivers` job and
-  `tests/integration/`, not the default unit suite; the legacy PECL `memcache`
-  fallback is exercised by the PHP 5.3–8.5 `memcache-legacy` matrix. The
-  integration test files are syntax-compatible with PHP 5.3–8.5, but the
-  service-backed `external-drivers` job stays on PHP 8.2/8.3/8.4/8.5 because
-  older setup-php builds do not provide the required ODBC/PDO Firebird
-  extensions and only PHPUnit 9 supports the strict skip/warning flags; the
-  `memcache-legacy` job covers older PHP versions with explicit extension
-  version checks and JUnit result verification.
+  dedicated PHP 5.3–8.5 `external-drivers` job and `tests/integration/`, not
+  the default unit suite; the legacy PECL `memcache` fallback is exercised by
+  the PHP 5.3–8.5 `memcache-legacy` matrix. Both jobs build the extensions that
+  older setup-php builds do not provide and cover older PHP versions with
+  explicit extension/service preflight checks and JUnit result verification.
+  PDO ODBC column metadata is only capability-tested on PHP 8.1 and newer,
+  where `PDO_ODBC::getColumnMeta()` is available; older versions assert the
+  framework's no-warning fallback behavior instead.
 - ODBC runtime coverage uses SQLite ODBC and the supported raw SQL, prepared
   bind, forge, result metadata, and transaction paths. The legacy
   `CI_DB_odbc_driver` extends `CI_DB_driver` (so Query Builder methods are not

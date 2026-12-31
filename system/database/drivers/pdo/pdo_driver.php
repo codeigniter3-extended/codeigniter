@@ -310,7 +310,7 @@ class CI_DB_pdo_driver extends CI_DB {
 		$error = array('code' => '00000', 'message' => '');
 		$pdo_error = $this->conn_id->errorInfo();
 
-		if (empty($pdo_error[0]))
+		if (empty($pdo_error[0]) OR $pdo_error[0] === '00000')
 		{
 			return $error;
 		}

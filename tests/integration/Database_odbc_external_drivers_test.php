@@ -173,12 +173,31 @@ class Database_odbc_external_drivers_test extends CI_TestCase {
 		));
 
 		$query = $db->from($table)->order_by('id', 'ASC')->get();
-		$this->assertSame(array('id', 'priority', 'name', 'note'), $query->list_fields());
+		try
+		{
+			$probe = @$query->result_id->getColumnMeta(0);
+			$supports_column_metadata = is_array($probe);
+		}
+		catch (Exception $e)
+		{
+			$supports_column_metadata = FALSE;
+		}
 
-		$fields = $query->field_data();
-		$this->assertCount(4, $fields);
-		$this->assertSame('name', $fields[2]->name);
-		$this->assertSame(40, (int) $fields[2]->max_length);
+		if ($supports_column_metadata)
+		{
+			$this->assertSame(array('id', 'priority', 'name', 'note'), $query->list_fields());
+
+			$fields = $query->field_data();
+			$this->assertCount(4, $fields);
+			$this->assertSame('name', $fields[2]->name);
+			$this->assertSame(40, (int) $fields[2]->max_length);
+		}
+		else
+		{
+			// PDO_ODBC::getColumnMeta() is only available on PHP 8.1+.
+			$this->assertSame(array(NULL, NULL, NULL, NULL), $query->list_fields());
+			$this->assertFalse($query->field_data());
+		}
 
 		$rows = $query->result_array();
 		$this->assertCount(3, $rows);

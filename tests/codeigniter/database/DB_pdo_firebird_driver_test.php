@@ -263,7 +263,7 @@ class DB_pdo_firebird_driver_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
-	public function test_field_data_query_trims_field_names()
+	public function test_field_data_query_trims_field_names_and_types()
 	{
 		$driver = $this->_driver();
 		$driver->conn_id->query_result = FALSE;
@@ -271,6 +271,14 @@ class DB_pdo_firebird_driver_test extends CI_TestCase {
 		$this->assertFalse($driver->field_data('items'));
 		$this->assertStringContains(
 			'SELECT TRIM("rfields"."RDB$FIELD_NAME") AS "name"',
+			$driver->conn_id->queries[0]
+		);
+		$this->assertStringContains(
+			'TRIM(CASE "fields"."RDB$FIELD_TYPE"',
+			$driver->conn_id->queries[0]
+		);
+		$this->assertStringContains(
+			'END) AS "type"',
 			$driver->conn_id->queries[0]
 		);
 	}
