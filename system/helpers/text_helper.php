@@ -420,9 +420,16 @@ if ( ! function_exists('highlight_phrase'))
 		$tag_open = (string) $tag_open;
 		$tag_close = (string) $tag_close;
 
-		return ($str !== '' && $phrase !== '')
-			? preg_replace('/('.preg_quote($phrase, '/').')/i'.(UTF8_ENABLED ? 'u' : ''), $tag_open.'\\1'.$tag_close, $str)
-			: $str;
+		if ($str === '' OR $phrase === '')
+		{
+			return $str;
+		}
+
+		$utf8 = (UTF8_ENABLED === TRUE
+			&& preg_match('//u', $str) === 1
+			&& preg_match('//u', $phrase) === 1) ? 'u' : '';
+
+		return preg_replace('/('.preg_quote($phrase, '/').')/i'.$utf8, $tag_open.'\\1'.$tag_close, $str);
 	}
 }
 

@@ -327,6 +327,37 @@ or invalid byte sequences are preserved without PHP warnings.</li>
 input or scalar batch rows, emitting PHP warnings instead of using the existing missing-data error.
 Invalid batch input is now rejected with the missing-data error, and custom
 <code class="docutils literal"><span class="pre">display_error()</span></code> return values are preserved.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="database/helpers.html"><span class="doc">Query Helper Methods</span></a>
+<code class="docutils literal"><span class="pre">insert_string()</span></code> and
+<code class="docutils literal"><span class="pre">update_string()</span></code> did not validate their data
+argument. Empty or non-array data produced invalid SQL, PHP warnings, or an
+undefined <code class="docutils literal"><span class="pre">$valstr</span></code> variable, and an invalid
+<code class="docutils literal"><span class="pre">update_string()</span></code> call changed query-builder
+state. Both methods now return <code class="docutils literal"><span class="pre">FALSE</span></code> for empty
+or non-array data without emitting PHP errors, and the base update SQL builder
+initializes its update field list.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/url_helper.html"><span class="doc">URL Helper</span></a>
+function <code class="docutils literal"><span class="pre">url_title()</span></code> applied Unicode regular
+expressions to invalid UTF-8 input, causing <code class="docutils literal"><span class="pre">preg_replace()</span></code>
+to return <code class="docutils literal"><span class="pre">NULL</span></code> and emitting PHP warnings or
+deprecations while returning an empty string. It now falls back to byte-mode
+matching for invalid UTF-8 and preserves Unicode handling for valid multibyte input.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="helpers/text_helper.html"><span class="doc">Text Helper</span></a>
+function <code class="docutils literal"><span class="pre">highlight_phrase()</span></code> applied Unicode regular
+expressions to invalid UTF-8 input or phrases, emitting PHP warnings and
+returning <code class="docutils literal"><span class="pre">NULL</span></code>. It now falls back to byte-mode
+matching for invalid UTF-8 and preserves Unicode handling for valid multibyte input.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/loader.html"><span class="doc">Loader Class</span></a>
+<code class="docutils literal"><span class="pre">dbforge()</span></code> left its forge class name undefined when a database
+driver reported a subdriver whose forge file was missing, causing a PHP warning
+and an invalid class name. It now falls back to the base driver forge class.</li>
+<li>Fixed a bug (CIE) - <a class="reference internal" href="libraries/email.html"><span class="doc">Email Class</span></a>
+<code class="docutils literal"><span class="pre">_prep_q_encoding()</span></code> passed invalid UTF-8 input to
+<code class="docutils literal"><span class="pre">iconv_strlen()</span></code>, emitting a PHP notice, and
+<code class="docutils literal"><span class="pre">_send_data()</span></code> read an undefined
+<code class="docutils literal"><span class="pre">$result</span></code> variable when the payload and newline were
+both empty. Invalid UTF-8 is now detected before calling iconv and the write
+result is initialized.</li>
 </ul>
 </div>
 </div>

@@ -1965,6 +1965,14 @@ class Email_test extends CI_TestCase {
 		$this->assertTrue($result);
 		$this->assertSame("hello\n", $written);
 
+		$empty = new Email_test_Email();
+		$empty->newline = '';
+		$empty_result = $this->ci_call_without_php_errors(function () use ($empty)
+		{
+			return $empty->send_data('');
+		});
+		$this->assertTrue($empty_result);
+
 		if (version_compare(PHP_VERSION, '7.0.0', '<'))
 		{
 			return;
@@ -2057,7 +2065,15 @@ class Email_test extends CI_TestCase {
 		if (ICONV_ENABLED === TRUE)
 		{
 			$email = new Email_test_Email();
-			$this->assertSame('=?UTF-8?Q??=', @$email->prep_q_encoding("\xFF\xFE"));
+			$encoded = $this->ci_call_without_php_errors(function () use ($email)
+			{
+				return array(
+					$email->prep_q_encoding("\xFF\xFE"),
+					$email->prep_q_encoding("Caf\xC3\xA9\xFF")
+				);
+			});
+
+			$this->assertSame(array('=?UTF-8?Q??=', '=?UTF-8?Q??='), $encoded);
 		}
 
 		$project_base = var_export(PROJECT_BASE, TRUE);

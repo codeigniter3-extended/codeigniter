@@ -563,4 +563,56 @@ customized this file, it is already updated by Step 1. If you have customized it
 validation into your copied <code class="docutils literal"><span class="pre">set_update_batch()</span></code>
 method, then restore it.</p>
 </div>
+<div class="section" id="step-48-update-system-database-db-driver-php">
+<h2>Step 48: Update system/database/DB_driver.php<a class="headerlink" href="#step-48-update-system-database-db-driver-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/database/DB_driver.php</span></code>,
+<code class="docutils literal"><span class="pre">insert_string()</span></code> and
+<code class="docutils literal"><span class="pre">update_string()</span></code> now return
+<code class="docutils literal"><span class="pre">FALSE</span></code> for empty or non-array data before
+changing query-builder state or generating invalid SQL, and the base
+<code class="docutils literal"><span class="pre">_update()</span></code> method initializes its update field list.
+If you have not customized this file, it is already updated by Step 1. If you have
+customized it, merge the input validation and field-list initialization into your
+copied methods, then restore it.</p>
+</div>
+<div class="section" id="step-49-update-system-helpers-url-helper-php">
+<h2>Step 49: Update system/helpers/url_helper.php<a class="headerlink" href="#step-49-update-system-helpers-url-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/url_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">url_title()</span></code> now selects Unicode mode only when the
+input is valid UTF-8 and otherwise falls back to byte mode without PHP warnings or
+deprecations. If you have not customized this file, it is already updated by Step 1.
+If you have customized it, merge the UTF-8 validation into your copied
+<code class="docutils literal"><span class="pre">url_title()</span></code> function, then restore it.</p>
+</div>
+<div class="section" id="step-50-update-system-helpers-text-helper-php">
+<h2>Step 50: Update system/helpers/text_helper.php<a class="headerlink" href="#step-50-update-system-helpers-text-helper-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/helpers/text_helper.php</span></code>,
+<code class="docutils literal"><span class="pre">highlight_phrase()</span></code> now selects Unicode mode
+only when both the input string and phrase are valid UTF-8 and otherwise falls back
+to byte mode without PHP warnings or <code class="docutils literal"><span class="pre">NULL</span></code>
+results. If you have not customized this file, it is already updated by Step 1. If you
+have customized it, merge the UTF-8 validation into your copied
+<code class="docutils literal"><span class="pre">highlight_phrase()</span></code> function, then restore it.</p>
+</div>
+<div class="section" id="step-51-update-system-core-loader-php">
+<h2>Step 51: Update system/core/Loader.php<a class="headerlink" href="#step-51-update-system-core-loader-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/core/Loader.php</span></code>,
+<code class="docutils literal"><span class="pre">dbforge()</span></code> now initializes its forge class name
+before checking for a subdriver-specific forge file, so a missing subdriver forge
+file falls back to the base driver forge class instead of leaving the class name
+undefined. If you have not customized this file, it is already updated by Step 1. If
+you have customized it, merge the class-name initialization into your copied
+<code class="docutils literal"><span class="pre">dbforge()</span></code> method, then restore it.</p>
+</div>
+<div class="section" id="step-52-update-system-libraries-email-php">
+<h2>Step 52: Update system/libraries/Email.php<a class="headerlink" href="#step-52-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
+<code class="docutils literal"><span class="pre">_prep_q_encoding()</span></code> now checks that input is valid
+UTF-8 before calling <code class="docutils literal"><span class="pre">iconv_strlen()</span></code> so invalid
+header values do not emit PHP notices, and <code class="docutils literal"><span class="pre">_send_data()</span></code>
+initializes its write result before the loop so empty payloads with an empty newline
+do not emit an undefined-variable warning. If you have not customized this file, it is
+already updated by Step 1. If you have customized it, merge the UTF-8 check and
+result initialization into your copied methods, then restore it.</p>
+</div>
 </div>

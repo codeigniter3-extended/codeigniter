@@ -1669,7 +1669,9 @@ class CI_Email {
 					return self::substr($output, 2);
 				}
 
-				$chars = iconv_strlen($str, 'UTF-8');
+				$chars = preg_match('//u', $str) === 1
+					? iconv_strlen($str, 'UTF-8')
+					: FALSE;
 			}
 			elseif (MB_ENABLED === TRUE)
 			{
@@ -2323,6 +2325,7 @@ class CI_Email {
 	protected function _send_data($data)
 	{
 		$data .= $this->newline;
+		$result = 0;
 		for ($written = $timestamp = 0, $length = self::strlen($data); $written < $length; $written += $result)
 		{
 			if (($result = fwrite($this->_smtp_connect, self::substr($data, $written))) === FALSE)

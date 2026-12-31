@@ -465,7 +465,9 @@ section for more info.</p>
 </tbody>
 </table>
 <p>Loads the <a class="reference internal" href="../database/forge.html"><span class="doc">Database Forge</span></a> class, please refer
-to that manual for more info.</p>
+to that manual for more info. If the database driver reports a subdriver whose
+forge file is not present, the base driver forge class is used instead of
+failing with an undefined class name.</p>
 </dd></dl>
 
 <dl class="method">

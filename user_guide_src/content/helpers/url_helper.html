@@ -471,6 +471,9 @@ forced. By default they are not. Options are boolean TRUE/FALSE.</p>
 <span class="c1">// Produces: whats_wrong_with_css</span>
 </pre></div>
 </div>
+<p>When the input is not valid UTF-8, the replacements run in byte mode instead
+of Unicode mode, so invalid and non-ASCII bytes that are not allowed word
+characters are removed and no PHP warnings are emitted.</p>
 </dd></dl>
 
 <dl class="function">

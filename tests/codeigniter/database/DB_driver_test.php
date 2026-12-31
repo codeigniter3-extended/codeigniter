@@ -472,6 +472,30 @@ class DB_driver_test extends CI_TestCase {
 		$this->assertSame('DB Driver Updated', $row->name);
 
 		$this->assertFalse($db->update_string('job', array('name' => 'Ignored'), ''));
+
+		$invalid = $this->ci_call_without_php_errors(function () use ($db)
+		{
+			return array(
+				'insert_empty' => $db->insert_string('job', array()),
+				'insert_scalar' => $db->insert_string('job', 'not-an-array'),
+				'insert_null' => $db->insert_string('job', NULL),
+				'update_empty_data' => $db->update_string('job', array(), array('id' => 90)),
+				'update_scalar_data' => $db->update_string('job', 'not-an-array', array('id' => 90)),
+				'update_null_data' => $db->update_string('job', NULL, array('id' => 90))
+			);
+		});
+
+		$this->assertSame(
+			array(
+				'insert_empty' => FALSE,
+				'insert_scalar' => FALSE,
+				'insert_null' => FALSE,
+				'update_empty_data' => FALSE,
+				'update_scalar_data' => FALSE,
+				'update_null_data' => FALSE
+			),
+			$invalid
+		);
 	}
 
 	// --------------------------------------------------------------------

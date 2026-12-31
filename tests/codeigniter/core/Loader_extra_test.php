@@ -273,6 +273,14 @@ PHP;
 		);
 		$extra = $this->load->dbforge($db, TRUE);
 		$this->assertInstanceOf('CI_DB_'.$driver.'_extra_forge', $extra);
+
+		$db->subdriver = 'missing';
+		$loader = $this->load;
+		$fallback = $this->ci_call_without_php_errors(function () use ($loader, $db)
+		{
+			return $loader->dbforge($db, TRUE);
+		});
+		$this->assertInstanceOf($forge_class, $fallback);
 		$db->subdriver = '';
 	}
 

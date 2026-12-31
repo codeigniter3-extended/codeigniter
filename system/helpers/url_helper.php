@@ -572,9 +572,10 @@ if ( ! function_exists('url_title'))
 		);
 
 		$str = strip_tags($str);
+		$utf8 = (UTF8_ENABLED === TRUE && preg_match('//u', $str) === 1) ? 'u' : '';
 		foreach ($trans as $key => $val)
 		{
-			$str = preg_replace('#'.$key.'#i'.(UTF8_ENABLED ? 'u' : ''), $val, $str);
+			$str = preg_replace('#'.$key.'#i'.$utf8, $val, $str);
 		}
 
 		if ($lowercase === TRUE)

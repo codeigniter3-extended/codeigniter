@@ -367,6 +367,24 @@ class Url_helper_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_url_title_invalid_utf8_and_multibyte_inputs()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'invalid' => url_title("abc\xFFdef ghi", '-', TRUE),
+				'mixed' => url_title("Caf\xC3\xA9\xFF au lait", '-', TRUE),
+				'valid' => url_title("Caf\xC3\xA9 au lait", '-', TRUE)
+			);
+		});
+
+		$this->assertSame('abcdef-ghi', $result['invalid']);
+		$this->assertSame('caf-au-lait', $result['mixed']);
+		$this->assertSame("caf\xC3\xA9-au-lait", $result['valid']);
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_redirect_scalar_uri_without_php_errors()
 	{
 		$response = $this->_run_redirect_script(123);

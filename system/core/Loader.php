@@ -456,6 +456,7 @@ class CI_Loader {
 		require_once(BASEPATH.'database/DB_forge.php');
 		require_once(BASEPATH.'database/drivers/'.$db->dbdriver.'/'.$db->dbdriver.'_forge.php');
 
+		$class = 'CI_DB_'.$db->dbdriver.'_forge';
 		if ( ! empty($db->subdriver))
 		{
 			$driver_path = BASEPATH.'database/drivers/'.$db->dbdriver.'/subdrivers/'.$db->dbdriver.'_'.$db->subdriver.'_forge.php';
@@ -464,10 +465,6 @@ class CI_Loader {
 				require_once($driver_path);
 				$class = 'CI_DB_'.$db->dbdriver.'_'.$db->subdriver.'_forge';
 			}
-		}
-		else
-		{
-			$class = 'CI_DB_'.$db->dbdriver.'_forge';
 		}
 
 		if ($return === TRUE)

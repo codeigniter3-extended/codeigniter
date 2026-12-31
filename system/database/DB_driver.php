@@ -1513,10 +1513,15 @@ abstract class CI_DB_driver {
 	 *
 	 * @param	string	the table upon which the query will be performed
 	 * @param	array	an associative array data of key/values
-	 * @return	string
+	 * @return	string|bool
 	 */
 	public function insert_string($table, $data)
 	{
+		if ( ! is_array($data) OR empty($data))
+		{
+			return FALSE;
+		}
+
 		$fields = $values = array();
 
 		foreach ($data as $key => $val)
@@ -1553,11 +1558,11 @@ abstract class CI_DB_driver {
 	 * @param	string	the table upon which the query will be performed
 	 * @param	array	an associative array data of key/values
 	 * @param	mixed	the "where" statement
-	 * @return	string
+	 * @return	string|bool
 	 */
 	public function update_string($table, $data, $where)
 	{
-		if (empty($where))
+		if (empty($where) OR ! is_array($data) OR empty($data))
 		{
 			return FALSE;
 		}
@@ -1588,6 +1593,8 @@ abstract class CI_DB_driver {
 	 */
 	protected function _update($table, $values)
 	{
+		$valstr = array();
+
 		foreach ($values as $key => $val)
 		{
 			$valstr[] = $key.' = '.$val;

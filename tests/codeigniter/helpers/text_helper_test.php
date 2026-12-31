@@ -192,6 +192,24 @@ class Text_helper_test extends CI_TestCase {
 
 	// ------------------------------------------------------------------------
 
+	public function test_highlight_phrase_invalid_utf8_and_multibyte_inputs()
+	{
+		$result = $this->ci_call_without_php_errors(function ()
+		{
+			return array(
+				'invalid' => highlight_phrase("abc\xFFdef", 'def'),
+				'invalid_phrase' => highlight_phrase('abc def', "d\xFFef"),
+				'valid' => highlight_phrase("Caf\xC3\xA9 au lait", "caf\xC3\xA9")
+			);
+		});
+
+		$this->assertSame("abc\xFF<mark>def</mark>", $result['invalid']);
+		$this->assertSame('abc def', $result['invalid_phrase']);
+		$this->assertSame("<mark>Caf\xC3\xA9</mark> au lait", $result['valid']);
+	}
+
+	// ------------------------------------------------------------------------
+
 	public function test_ellipsize()
 	{
 		$strs = array(

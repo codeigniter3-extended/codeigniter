@@ -87,6 +87,10 @@ array with the data to be inserted. The above example produces:</p>
 <p class="first admonition-title">Note</p>
 <p class="last">Values are automatically escaped, producing safer queries.</p>
 </div>
+<p>The data argument must be a non-empty associative array. If it is empty or
+not an array, <code class="docutils literal"><span class="pre">insert_string()</span></code>
+returns <code class="docutils literal"><span class="pre">FALSE</span></code> instead of generating an
+invalid SQL statement.</p>
 <p><strong>$this-&gt;db-&gt;update_string()</strong></p>
 <p>This function simplifies the process of writing database updates. It
 returns a correctly formatted SQL update string. Example:</p>
@@ -107,5 +111,10 @@ array with the data to be updated, and the third parameter is the
 <p class="first admonition-title">Note</p>
 <p class="last">Values are automatically escaped, producing safer queries.</p>
 </div>
+<p>The data argument must be a non-empty associative array, and the where clause
+must not be empty. Otherwise,
+<code class="docutils literal"><span class="pre">update_string()</span></code> returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> without changing the
+query-builder state instead of generating an invalid SQL statement or emitting PHP warnings.</p>
 </div>
 </div>
