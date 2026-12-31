@@ -864,6 +864,15 @@ class Platform_sql_test extends CI_TestCase {
 		$this->assertStringContains('ALTER TABLE "jobs" ALTER COLUMN "notes" SET NOT NULL', $alter_sql);
 		$this->assertStringContains('COMMENT ON COLUMN "jobs"."notes" IS \'a note\'', $alter_sql);
 
+		$add_forge = new Platform_sql_test_Postgre_Forge($fake);
+		$add_forge->add_field(array(
+			'note' => array('type' => 'VARCHAR', 'constraint' => 20)
+		));
+		$this->assertSame(
+			array('ALTER TABLE "jobs" ADD "note" VARCHAR(20)'),
+			$add_forge->alter_table_sql('ADD', 'jobs', $add_forge->process_fields())
+		);
+
 		$pdo_fake = new Platform_sql_test_Fake_Db();
 		$pdo = new Platform_sql_test_Pdo_Pgsql_Forge($pdo_fake);
 		$pdo->add_field(array('id' => array('type' => 'INT', 'constraint' => 11, 'auto_increment' => TRUE)));

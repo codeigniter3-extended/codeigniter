@@ -245,4 +245,24 @@ class DB_pdo_oci_forge_test extends CI_TestCase {
 		$this->assertSame(array('db_unsupported_feature', 'db_unsupported_feature'), $db->display_errors);
 		$this->assertSame(array(), $db->queries);
 	}
+
+	// --------------------------------------------------------------------
+
+	public function test_literal_add_and_modify_columns()
+	{
+		list($forge, $db) = $this->_forge();
+
+		$this->assertTrue($forge->add_column('items', 'legacy TEXT'));
+		$this->assertSame(
+			array("ALTER TABLE \"items\" ADD \n\tlegacy TEXT"),
+			$db->queries
+		);
+
+		$db->queries = array();
+		$this->assertTrue($forge->modify_column('items', 'legacy TEXT'));
+		$this->assertSame(
+			array("ALTER TABLE \"items\" MODIFY \n\tlegacy TEXT"),
+			$db->queries
+		);
+	}
 }

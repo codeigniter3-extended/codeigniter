@@ -672,4 +672,23 @@ PHP;
 		$this->assertSame('backup-body', $fallback['output']);
 	}
 
+	// ------------------------------------------------------------------------
+
+	public function test_postgre_utility_backup_is_unsupported()
+	{
+		require_once SYSTEM_PATH.'database/drivers/postgre/postgre_utility.php';
+
+		$db = new DB_utility_test_LiveDb();
+		$db->db_debug = TRUE;
+		$utility = new CI_DB_postgre_utility($db);
+
+		$this->assertSame(
+			'display_error:db_unsupported_feature',
+			$utility->backup(array(
+				'tables' => array('job'),
+				'format' => 'txt'
+			))
+		);
+	}
+
 }
