@@ -373,6 +373,13 @@ and an invalid class name. It now falls back to the base driver forge class.</li
 <code class="docutils literal"><span class="pre">$result</span></code> variable when the payload and newline were
 both empty. Invalid UTF-8 is now detected before calling iconv and the write
 result is initialized.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/email.html"><span class="doc">Email Library</span></a>
+SMTP greeting now skips empty <code class="docutils literal"><span class="pre">SERVER_NAME</span></code>
+and <code class="docutils literal"><span class="pre">SERVER_ADDR</span></code> server values, which
+produced an invalid <code class="docutils literal"><span class="pre">HELO</span></code> or
+<code class="docutils literal"><span class="pre">EHLO</span></code> argument and could be rejected
+with an SMTP <code class="docutils literal"><span class="pre">501</span></code> error. It now falls
+back to the system hostname and then <code class="docutils literal"><span class="pre">[127.0.0.1]</span></code>.</li>
 </ul>
 </div>
 </div>

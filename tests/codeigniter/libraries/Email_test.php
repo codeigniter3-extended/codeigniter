@@ -1880,6 +1880,12 @@ class Email_test extends CI_TestCase {
 		$this->assertSame('HELO mail.example.com', $email->sent_data[0]);
 
 		$email->sent_data = array();
+		$_SERVER['SERVER_NAME'] = '';
+		$_SERVER['SERVER_ADDR'] = '10.0.0.2';
+		$this->assertTrue($email->send_command('hello'));
+		$this->assertSame('HELO [10.0.0.2]', $email->sent_data[0]);
+
+		$email->sent_data = array();
 		$email->queue_replies(array("220 Ready\r\n"));
 		$this->assertTrue($email->send_command('starttls'));
 		$this->assertSame('STARTTLS', $email->sent_data[0]);
@@ -1898,21 +1904,38 @@ class Email_test extends CI_TestCase {
 		}
 
 		$plain = new Email_test_Email();
+		$_SERVER['SERVER_NAME'] = 'mail.example.com';
+		unset($_SERVER['SERVER_ADDR']);
 		$host_with_name = $plain->get_hostname();
 
-		unset($_SERVER['SERVER_NAME']);
+		$_SERVER['SERVER_NAME'] = '';
 		$_SERVER['SERVER_ADDR'] = '10.0.0.1';
+		$host_with_empty_name = $plain->get_hostname();
+
+		unset($_SERVER['SERVER_NAME']);
 		$host_with_addr = $plain->get_hostname();
+
+		$_SERVER['SERVER_ADDR'] = '';
+		$host_with_empty_values = $plain->get_hostname();
 
 		unset($_SERVER['SERVER_ADDR']);
 		$host_fallback = $plain->get_hostname();
+
+		$system_hostname = gethostname();
+		$expected_fallback = ($system_hostname !== FALSE && $system_hostname !== '')
+			? $system_hostname
+			: '[127.0.0.1]';
 
 		$_SERVER = $backup;
 
 		$this->assertTrue($closed);
 		$this->assertSame('mail.example.com', $host_with_name);
+		$this->assertSame('[10.0.0.1]', $host_with_empty_name);
 		$this->assertSame('[10.0.0.1]', $host_with_addr);
-		$this->assertSame('[127.0.0.1]', $host_fallback);
+		$this->assertSame($expected_fallback, $host_with_empty_values);
+		$this->assertSame($expected_fallback, $host_fallback);
+		$this->assertNotSame('', $host_fallback);
+		$this->assertNotSame('[]', $host_fallback);
 	}
 
 	// --------------------------------------------------------------------

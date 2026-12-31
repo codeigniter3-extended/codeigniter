@@ -600,7 +600,11 @@ successful. To stop this behaviour pass FALSE:</p>
 When using SMTP, an address containing a carriage return or line feed is
 rejected and the message is not sent, so an address cannot inject extra SMTP
 commands. Unknown internal SMTP command names are rejected before any command is
-sent or a server reply is read. Addresses validated by the library must have a
+sent or a server reply is read. SMTP greetings skip empty
+<code class="docutils literal"><span class="pre">SERVER_NAME</span></code> and
+<code class="docutils literal"><span class="pre">SERVER_ADDR</span></code> server values and fall back
+to the system hostname and then
+<code class="docutils literal"><span class="pre">[127.0.0.1]</span></code>. Addresses validated by the library must have a
 non-empty domain, so an address ending with <code>@</code> is rejected. Header
 Q-encoding now skips invalid UTF-8 input without emitting PHP notices, and SMTP
 data sending handles an empty payload with an empty newline without an
