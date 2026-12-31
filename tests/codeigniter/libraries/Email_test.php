@@ -1151,6 +1151,18 @@ class Email_test extends CI_TestCase {
 		$email->queue_replies(array("500 Bad command\r\n"));
 		$this->assertFalse($email->send_command('from', 'sender@example.com'));
 		$this->assertStringContains('SMTP error: 500 Bad command', $email->print_debugger());
+
+		$email->sent_data = array();
+		$email->set_protected('_debug_msg', array());
+		$email->queue_replies(array("221 Untouched\r\n"));
+		$unknown = $this->ci_call_without_php_errors(function () use ($email)
+		{
+			return array($email->send_command('bogus'), $email->send_command(''));
+		});
+		$this->assertSame(array(FALSE, FALSE), $unknown);
+		$this->assertSame(array(), $email->sent_data);
+		$this->assertSame(array(), $email->get_protected('_debug_msg'));
+		$this->assertSame("221 Untouched\r\n", $email->get_raw_smtp_data());
 	}
 
 	// --------------------------------------------------------------------

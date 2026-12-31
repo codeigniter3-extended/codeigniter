@@ -531,4 +531,16 @@ customized it, merge the result type and length checks into your copied
 <code class="docutils literal"><span class="pre">_file_mime_type()</span></code> method, then restore
 it.</p>
 </div>
+<div class="section" id="step-45-update-system-libraries-email-php">
+<h2>Step 45: Update system/libraries/Email.php<a class="headerlink" href="#step-45-update-system-libraries-email-php" title="Permalink to this headline">¶</a></h2>
+<p>In <code class="docutils literal"><span class="pre">system/libraries/Email.php</span></code>,
+<code class="docutils literal"><span class="pre">_send_command()</span></code> now returns
+<code class="docutils literal"><span class="pre">FALSE</span></code> for unknown command names
+without sending data or reading a server reply, avoiding an uninitialized
+<code class="docutils literal"><span class="pre">$resp</span></code> variable warning. If you have not
+customized this file, it is already updated by Step 1. If you have customized it, merge the
+<code class="docutils literal"><span class="pre">default</span></code> branch into your copied
+<code class="docutils literal"><span class="pre">_send_command()</span></code> method, then restore
+it.</p>
+</div>
 </div>

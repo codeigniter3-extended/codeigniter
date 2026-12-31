@@ -311,6 +311,11 @@ back. Empty or non-string detection results from <code class="docutils literal">
 <code class="docutils literal"><span class="pre">fread()</span></code>, and
 <code class="docutils literal"><span class="pre">mime_content_type()</span></code> are now ignored so the
 configured file type fallback is preserved without PHP warnings.</li>
+<li>Fixed a bug (CIE) - the <a class="reference internal" href="libraries/email.html"><span class="doc">Email Class</span></a>
+<code class="docutils literal"><span class="pre">_send_command()</span></code> method read the expected reply code
+from an uninitialized variable for unknown command names, causing a PHP warning and still reading a
+server reply. Unknown SMTP command names now return <code class="docutils literal"><span class="pre">FALSE</span></code>
+without sending data or reading a reply.</li>
 </ul>
 </div>
 </div>

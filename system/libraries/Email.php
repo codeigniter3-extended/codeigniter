@@ -2227,6 +2227,9 @@ class CI_Email {
 						$this->_send_data('QUIT');
 						$resp = 221;
 			break;
+			default :
+
+						return FALSE;
 		}
 
 		$reply = $this->_get_smtp_data();
