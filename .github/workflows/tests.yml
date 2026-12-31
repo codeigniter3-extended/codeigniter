@@ -332,6 +332,15 @@ jobs:
           if [ -e "/usr/lib/$lib_arch/libib_util.so" ]; then
             sudo ln -sf "/usr/lib/$lib_arch/libib_util.so" /usr/lib/libib_util.so
           fi
+          # setup-php's PHP 5.3-5.5 ODBC modules link against libodbc.so.1,
+          # while current unixODBC installs only libodbc.so.2.
+          if [ ! -e "/usr/lib/$lib_arch/libodbc.so.1" ] && [ -e "/usr/lib/$lib_arch/libodbc.so.2" ]; then
+            sudo ln -sf libodbc.so.2 "/usr/lib/$lib_arch/libodbc.so.1"
+          fi
+          if [ ! -e /usr/lib/libodbc.so.1 ] && [ -e "/usr/lib/$lib_arch/libodbc.so.2" ]; then
+            sudo ln -sf "/usr/lib/$lib_arch/libodbc.so.2" /usr/lib/libodbc.so.1
+          fi
+          sudo ldconfig
 
           curl -fsSL -o /tmp/php-src.tar.gz "https://github.com/php/php-src/archive/refs/tags/php-${php_version}.tar.gz"
           mkdir -p /tmp/php-src-legacy
@@ -391,7 +400,7 @@ jobs:
           <?php
           foreach (array('redis', 'memcached', 'pdo_firebird', 'odbc', 'pdo_odbc') as $extension) {
               if ( ! extension_loaded($extension)) {
-                  fwrite(STDERR, $extension." extension is not loaded\n");
+                  echo $extension." extension is not loaded\n";
                   exit(1);
               }
           }
@@ -446,7 +455,7 @@ jobs:
               $pdo_odbc = NULL;
               @unlink($pdo_file);
           } catch (Exception $e) {
-              fwrite(STDERR, $e->getMessage()."\n");
+              echo $e->getMessage()."\n";
               exit(1);
           }
 
