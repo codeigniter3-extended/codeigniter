@@ -62,6 +62,94 @@ class DB_pdo_subdrivers_test_Meta_Statement {
 	}
 }
 
+class DB_pdo_subdrivers_test_Result_Statement {
+
+	public $columns;
+	public $metadata;
+	public $rows;
+	public $row_count;
+	public $throw_on_meta;
+
+	public function __construct($columns, $metadata = array(), $rows = array(), $row_count = 0, $throw_on_meta = FALSE)
+	{
+		$this->columns = $columns;
+		$this->metadata = $metadata;
+		$this->rows = $rows;
+		$this->row_count = $row_count;
+		$this->throw_on_meta = $throw_on_meta;
+	}
+
+	public function columnCount()
+	{
+		return $this->columns;
+	}
+
+	public function getColumnMeta($index)
+	{
+		if ($this->throw_on_meta)
+		{
+			throw new Exception('Column metadata is not supported.');
+		}
+
+		return $this->metadata === FALSE
+			? FALSE
+			: (isset($this->metadata[$index]) ? $this->metadata[$index] : FALSE);
+	}
+
+	public function rowCount()
+	{
+		return $this->row_count;
+	}
+
+	public function fetch($mode)
+	{
+		if (count($this->rows) === 0)
+		{
+			return FALSE;
+		}
+
+		return array_shift($this->rows);
+	}
+
+	public function fetchObject($class_name = 'stdClass')
+	{
+		if (count($this->rows) === 0)
+		{
+			return FALSE;
+		}
+
+		$row = array_shift($this->rows);
+		$object = new $class_name();
+		foreach ($row as $key => $value)
+		{
+			$object->$key = $value;
+		}
+
+		return $object;
+	}
+}
+
+class DB_pdo_subdrivers_test_Pdo_Result extends CI_DB_pdo_result {
+
+	public $db;
+}
+
+class DB_pdo_subdrivers_test_Row {
+
+	public $id;
+	public $name;
+}
+
+class DB_pdo_subdrivers_test_Metadata_DB {
+
+	public $db_debug = TRUE;
+
+	public function display_error($line)
+	{
+		return 'unsupported-feature';
+	}
+}
+
 class DB_pdo_subdrivers_test_Ibm_Driver extends CI_DB_pdo_ibm_driver {
 
 	public $queries = array();
@@ -289,5 +377,163 @@ class DB_pdo_subdrivers_test extends CI_TestCase {
 		$this->assertSame('VARCHAR', $fields[1]->type);
 		$this->assertSame(40, $fields[1]->max_length);
 		$this->assertSame(0, $fields[1]->primary_key);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_num_rows_and_field_counts()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(2);
+
+		$cached = new CI_DB_pdo_result($driver);
+		$cached->num_rows = 5;
+		$this->assertSame(5, $cached->num_rows());
+
+		$arrays = new CI_DB_pdo_result($driver);
+		$arrays->result_array = array(array('id' => 1), array('id' => 2));
+		$this->assertSame(2, $arrays->num_rows());
+
+		$objects = new CI_DB_pdo_result($driver);
+		$objects->result_object = array((object) array('id' => 1));
+		$this->assertSame(1, $objects->num_rows());
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(2, array(), array(), 3);
+		$counted = new CI_DB_pdo_result($driver);
+		$this->assertSame(3, $counted->num_rows());
+		$this->assertSame(2, $counted->num_fields());
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			2,
+			array(),
+			array(array('id' => 1), array('id' => 2))
+		);
+		$fetched = new CI_DB_pdo_result($driver);
+		$this->assertSame(2, $fetched->num_rows());
+		$this->assertSame(array(array('id' => 1), array('id' => 2)), $fetched->result_array);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_fetch_array_and_object()
+	{
+		if ( ! class_exists('PDO'))
+		{
+			$this->markTestSkipped('The PDO extension is not available.');
+		}
+
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			2,
+			array(),
+			array(
+				array('id' => 1, 'name' => 'Developer'),
+				array('id' => 2, 'name' => 'Politician')
+			)
+		);
+
+		$arrays = new CI_DB_pdo_result($driver);
+		$this->assertSame(
+			array(
+				array('id' => 1, 'name' => 'Developer'),
+				array('id' => 2, 'name' => 'Politician')
+			),
+			$arrays->result_array()
+		);
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			2,
+			array(),
+			array(
+				array('id' => 1, 'name' => 'Developer'),
+				array('id' => 2, 'name' => 'Politician')
+			)
+		);
+		$objects = new CI_DB_pdo_result($driver);
+		$rows = $objects->result_object();
+		$this->assertCount(2, $rows);
+		$this->assertInstanceOf('stdClass', $rows[0]);
+		$this->assertSame('Developer', $rows[0]->name);
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			2,
+			array(),
+			array(array('id' => 4, 'name' => 'Musician'))
+		);
+		$custom = new CI_DB_pdo_result($driver);
+		$rows = $custom->result('DB_pdo_subdrivers_test_Row');
+		$this->assertCount(1, $rows);
+		$this->assertInstanceOf('DB_pdo_subdrivers_test_Row', $rows[0]);
+		$this->assertSame('Musician', $rows[0]->name);
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			2,
+			array(),
+			array(array('id' => 5, 'name' => 'Accountant'))
+		);
+		$unbuffered = new CI_DB_pdo_result($driver);
+		$row = $unbuffered->unbuffered_row('array');
+		$this->assertSame('Accountant', $row['name']);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_free_result()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(1);
+
+		$result = new CI_DB_pdo_result($driver);
+		$result->free_result();
+		$this->assertFalse($result->result_id);
+
+		$result->result_id = 'unbuffered-result';
+		$result->free_result();
+		$this->assertSame('unbuffered-result', $result->result_id);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_result_metadata_exceptions_and_partial_metadata()
+	{
+		$driver = new stdClass();
+		$driver->conn_id = NULL;
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(2, array(), array(), 0, TRUE);
+
+		$result = new DB_pdo_subdrivers_test_Pdo_Result($driver);
+		$this->assertSame(array(NULL, NULL), $result->list_fields());
+
+		$result->db = new stdClass();
+		$result->db->db_debug = FALSE;
+		$this->assertFalse($result->field_data());
+
+		$result->db = new DB_pdo_subdrivers_test_Metadata_DB();
+		$this->assertSame('unsupported-feature', $result->field_data());
+
+		$driver->result_id = new DB_pdo_subdrivers_test_Result_Statement(
+			4,
+			array(
+				array(),
+				array('name' => 'second', 'native_type' => 'INTEGER', 'len' => 0, 'flags' => 'not-array'),
+				array('name' => 'code', 'native_type' => 'VARCHAR', 'len' => 10, 'flags' => array('not_primary')),
+				array('name' => 'key', 'native_type' => 'INTEGER', 'len' => -1, 'flags' => array('primary_key'))
+			)
+		);
+		$partial = new CI_DB_pdo_result($driver);
+		$fields = $partial->field_data();
+		$this->assertCount(4, $fields);
+		$this->assertNull($fields[0]->name);
+		$this->assertNull($fields[0]->type);
+		$this->assertNull($fields[0]->max_length);
+		$this->assertSame(0, $fields[0]->primary_key);
+		$this->assertNull($fields[1]->max_length);
+		$this->assertSame(0, $fields[1]->primary_key);
+		$this->assertSame(10, $fields[2]->max_length);
+		$this->assertSame(0, $fields[2]->primary_key);
+		$this->assertNull($fields[3]->max_length);
+		$this->assertSame(1, $fields[3]->primary_key);
 	}
 }

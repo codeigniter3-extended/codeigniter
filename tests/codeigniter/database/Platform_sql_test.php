@@ -351,9 +351,58 @@ class Platform_sql_test_Mysqli_Forge extends CI_DB_mysqli_forge {
 		return $this->_create_table($table, $if_not_exists, $attributes);
 	}
 
+	public function create_table_attr($attributes)
+	{
+		return $this->_create_table_attr($attributes);
+	}
+
 	public function process_fields($create_table = FALSE)
 	{
 		return $this->_process_fields($create_table);
+	}
+
+	public function process_column($field)
+	{
+		return $this->_process_column($field);
+	}
+
+	public function process_indexes($table)
+	{
+		return $this->_process_indexes($table);
+	}
+
+	public function alter_table_sql($alter_type, $table, $field)
+	{
+		return $this->_alter_table($alter_type, $table, $field);
+	}
+
+}
+
+class Platform_sql_test_Mysql_Forge extends CI_DB_mysql_forge {
+
+	public function create_table_sql($table, $if_not_exists, $attributes = array())
+	{
+		return $this->_create_table($table, $if_not_exists, $attributes);
+	}
+
+	public function create_table_attr($attributes)
+	{
+		return $this->_create_table_attr($attributes);
+	}
+
+	public function process_fields($create_table = FALSE)
+	{
+		return $this->_process_fields($create_table);
+	}
+
+	public function process_column($field)
+	{
+		return $this->_process_column($field);
+	}
+
+	public function process_indexes($table)
+	{
+		return $this->_process_indexes($table);
 	}
 
 	public function alter_table_sql($alter_type, $table, $field)
@@ -384,9 +433,33 @@ class Platform_sql_test_Postgre_Forge extends CI_DB_postgre_forge {
 		return $this->_process_fields($create_table);
 	}
 
+	public function process_column($field)
+	{
+		return $this->_process_column($field);
+	}
+
 	public function process_indexes($table)
 	{
 		return $this->_process_indexes($table);
+	}
+
+	public function alter_table_sql($alter_type, $table, $field)
+	{
+		return $this->_alter_table($alter_type, $table, $field);
+	}
+
+}
+
+class Platform_sql_test_Oci8_Forge extends CI_DB_oci8_forge {
+
+	public function process_fields($create_table = FALSE)
+	{
+		return $this->_process_fields($create_table);
+	}
+
+	public function process_column($field)
+	{
+		return $this->_process_column($field);
 	}
 
 	public function alter_table_sql($alter_type, $table, $field)
@@ -829,6 +902,247 @@ class Platform_sql_test extends CI_TestCase {
 		$this->assertTrue(is_array($pgsql->optimize_table('jobs')));
 		$this->assertSame('REINDEX TABLE "jobs"', $fake->queries[1]);
 		$this->assertFalse($pgsql->repair_table('jobs'));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_mysql_and_mysqli_forge_attribute_column_and_alter_edge_paths()
+	{
+		foreach (array('Platform_sql_test_Mysql_Forge', 'Platform_sql_test_Mysqli_Forge') as $class)
+		{
+			$fake = new Platform_sql_test_Fake_Db();
+			$fake->escape_char = '`';
+			$forge = new $class($fake);
+
+			$this->assertSame(
+				' ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_general_ci',
+				$forge->create_table_attr(array('ENGINE' => 'InnoDB', 0 => 'ignored')),
+				$class
+			);
+			$this->assertSame(
+				' CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin',
+				$forge->create_table_attr(array(
+					'CHARACTER SET' => 'utf8mb4',
+					'COLLATE' => 'utf8mb4_bin'
+				)),
+				$class
+			);
+
+			$fake->char_set = '';
+			$fake->dbcollat = '';
+			$this->assertSame('', $forge->create_table_attr(array()), $class);
+
+			$fake->char_set = 'utf8';
+			$fake->dbcollat = 'utf8_general_ci';
+			$forge->add_field(array(
+				'note' => array(
+					'type' => 'VARCHAR',
+					'constraint' => 20,
+					'comment' => 'hello',
+					'after' => 'id'
+				),
+				'fresh' => array('type' => 'INT', 'first' => TRUE),
+				'renamed' => array('name' => 'new_name', 'type' => 'INT')
+			));
+
+			$fields = $forge->process_fields();
+			$this->assertSame("`note` VARCHAR(20) COMMENT 'hello' AFTER `id`", $forge->process_column($fields[0]), $class);
+			$this->assertSame('`fresh` INT FIRST', $forge->process_column($fields[1]), $class);
+			$this->assertSame('`renamed` `new_name` INT', $forge->process_column($fields[2]), $class);
+
+			$this->assertSame(
+				array("ALTER TABLE `items`\n\tADD `note` VARCHAR(20) COMMENT 'hello' AFTER `id`"),
+				$forge->alter_table_sql('ADD', 'items', array($fields[0])),
+				$class
+			);
+			$this->assertSame(
+				array("ALTER TABLE `items`\n\tCHANGE `renamed` `new_name` INT"),
+				$forge->alter_table_sql('MODIFY', 'items', array($fields[2])),
+				$class
+			);
+			$this->assertSame(
+				array("ALTER TABLE `items`\n\tMODIFY `fresh` INT FIRST"),
+				$forge->alter_table_sql('MODIFY', 'items', array($fields[1])),
+				$class
+			);
+			$this->assertSame(
+				array("ALTER TABLE `items`\n\tADD legacy TEXT"),
+				$forge->alter_table_sql('ADD', 'items', array(array('_literal' => 'legacy TEXT'))),
+				$class
+			);
+			$this->assertSame(
+				array("ALTER TABLE `items`\n\tMODIFY legacy TEXT"),
+				$forge->alter_table_sql('MODIFY', 'items', array(array('_literal' => 'legacy TEXT'))),
+				$class
+			);
+			$this->assertSame(
+				'ALTER TABLE `items` DROP COLUMN `note`',
+				$forge->alter_table_sql('DROP', 'items', 'note'),
+				$class
+			);
+
+			$forge = new $class($fake);
+			$forge->add_field(array(
+				'id' => array('type' => 'INT'),
+				'name' => array('type' => 'VARCHAR', 'constraint' => 20),
+				'email' => array('type' => 'VARCHAR', 'constraint' => 50)
+			));
+			$forge->add_key(array('name', 'email'));
+			$forge->add_key('missing');
+			$forge->add_key(array('name', 'missing'));
+
+			$this->assertSame(
+				",\n\tKEY `name_email` (`name`, `email`),\n\tKEY `name` (`name`)",
+				$forge->process_indexes('items'),
+				$class
+			);
+			$this->assertSame(array(), $forge->keys, $class);
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_forge_literal_and_legacy_version_alter_paths()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$forge = new Platform_sql_test_Postgre_Forge($fake);
+
+		$this->assertFalse($forge->alter_table_sql('CHANGE', 'items', array(
+			array('_literal' => 'legacy TEXT')
+		)));
+
+		$fake = new Platform_sql_test_Fake_Db();
+		$fake->version = '7.4';
+		$legacy = new Platform_sql_test_Postgre_Forge($fake);
+		$legacy->add_field(array(
+			'name' => array('type' => 'VARCHAR', 'constraint' => 80, 'null' => TRUE)
+		));
+		$sqls = $legacy->alter_table_sql('CHANGE', 'jobs', $legacy->process_fields());
+		$this->assertSame(
+			array('ALTER TABLE "jobs" ALTER COLUMN "name" DROP NOT NULL'),
+			$sqls
+		);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_postgre_forge_type_mappings_and_auto_increment_types()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$forge = new Platform_sql_test_Postgre_Forge($fake);
+		$forge->add_field(array(
+			'a' => array('type' => 'TINYINT', 'constraint' => 4),
+			'b' => array('type' => 'MEDIUMINT', 'constraint' => 9),
+			'c' => array('type' => 'INTEGER', 'constraint' => 11),
+			'd' => array('type' => 'NUMERIC', 'auto_increment' => TRUE, 'null' => FALSE),
+			'e' => array('type' => 'INT', 'auto_increment' => TRUE, 'null' => FALSE)
+		));
+
+		$fields = $forge->process_fields(TRUE);
+		$this->assertSame('"a" SMALLINT NOT NULL', $forge->process_column($fields[0]));
+		$this->assertSame('"b" INTEGER NOT NULL', $forge->process_column($fields[1]));
+		$this->assertSame('"c" INTEGER NOT NULL', $forge->process_column($fields[2]));
+		$this->assertSame('"d" BIGSERIAL NOT NULL', $forge->process_column($fields[3]));
+		$this->assertSame('"e" SERIAL NOT NULL', $forge->process_column($fields[4]));
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_oci8_forge_alter_columns_and_unsupported_database_operations()
+	{
+		$fake = new Platform_sql_test_Fake_Db();
+		$fake->escape_char = '"';
+		$fake->version = '12.1.0';
+		$fake->query_result = TRUE;
+		$forge = new Platform_sql_test_Oci8_Forge($fake);
+
+		$this->assertTrue($forge->add_column('items', array(
+			'note' => array('type' => 'VARCHAR2', 'constraint' => 50, 'null' => FALSE)
+		)));
+		$this->assertSame(
+			array("ALTER TABLE \"items\" ADD \n\t\n\t\"note\" VARCHAR2(50) NOT NULL"),
+			$fake->queries
+		);
+
+		$fake->queries = array();
+		$this->assertTrue($forge->add_column('items', array(
+			'title' => array('type' => 'VARCHAR2', 'constraint' => 20),
+			'qty' => array('type' => 'NUMBER', 'constraint' => 5)
+		)));
+		$this->assertSame(
+			array("ALTER TABLE \"items\" ADD (\n\t\n\t\"title\" VARCHAR2(20),\n\t\n\t\"qty\" NUMBER(5))"),
+			$fake->queries
+		);
+
+		$fake->queries = array();
+		$this->assertTrue($forge->modify_column('items', array(
+			'title' => array(
+				'name' => 'label',
+				'type' => 'VARCHAR2',
+				'constraint' => 80,
+				'default' => 'untitled',
+				'null' => FALSE,
+				'comment' => 'hello'
+			)
+		)));
+		$this->assertCount(3, $fake->queries);
+		$this->assertSame(
+			"ALTER TABLE \"items\" MODIFY \n\t\n\t\"title\" VARCHAR2(80) DEFAULT 'untitled' NOT NULL",
+			$fake->queries[0]
+		);
+		$this->assertSame('COMMENT ON COLUMN "items"."title" IS \'hello\'', $fake->queries[1]);
+		$this->assertSame('ALTER TABLE "items" RENAME COLUMN "title" TO "label"', $fake->queries[2]);
+
+		$fake->queries = array();
+		$this->assertTrue($forge->modify_column('items', array(
+			'first' => array('type' => 'VARCHAR2', 'constraint' => 10),
+			'second' => array('type' => 'NUMBER', 'constraint' => 5)
+		)));
+		$this->assertSame(
+			array("ALTER TABLE \"items\" MODIFY (\n\t\n\t\"first\" VARCHAR2(10),\n\t\n\t\"second\" NUMBER(5))"),
+			$fake->queries
+		);
+
+		$this->assertSame(
+			array("ALTER TABLE \"items\" ADD \n\tlegacy TEXT"),
+			$forge->alter_table_sql('ADD', 'items', array(array('_literal' => 'legacy TEXT')))
+		);
+		$this->assertSame(
+			array("ALTER TABLE \"items\" MODIFY \n\tlegacy TEXT"),
+			$forge->alter_table_sql('MODIFY', 'items', array(array('_literal' => 'legacy TEXT')))
+		);
+
+		$fake->queries = array();
+		$this->assertTrue($forge->drop_column('items', 'old_column'));
+		$this->assertSame(
+			array('ALTER TABLE "items" DROP COLUMN "old_column"'),
+			$fake->queries
+		);
+
+		$forge->add_field(array(
+			'a' => array('type' => 'TINYINT'),
+			'b' => array('type' => 'MEDIUMINT'),
+			'c' => array('type' => 'INT'),
+			'd' => array('type' => 'BIGINT'),
+			'e' => array('type' => 'VARCHAR2', 'constraint' => 20),
+			'id' => array('type' => 'INT', 'auto_increment' => TRUE, 'null' => FALSE)
+		));
+		$fields = $forge->process_fields(TRUE);
+		$this->assertSame('"a" NUMBER NOT NULL', $forge->process_column($fields[0]));
+		$this->assertSame('"b" NUMBER NOT NULL', $forge->process_column($fields[1]));
+		$this->assertSame('"c" NUMBER NOT NULL', $forge->process_column($fields[2]));
+		$this->assertSame('"d" NUMBER NOT NULL', $forge->process_column($fields[3]));
+		$this->assertSame('"e" VARCHAR2(20) NOT NULL', $forge->process_column($fields[4]));
+		$this->assertSame('"id" NUMBER GENERATED ALWAYS AS IDENTITY NOT NULL', $forge->process_column($fields[5]));
+
+		$fake->queries = array();
+		$this->assertFalse($forge->create_database('sample'));
+		$this->assertFalse($forge->drop_database('sample'));
+		$this->assertSame(array(), $fake->queries);
+
+		$fake->db_debug = TRUE;
+		$this->assertSame('display_error:db_unsupported_feature', $forge->create_database('sample'));
+		$this->assertSame('display_error:db_unsupported_feature', $forge->drop_database('sample'));
 	}
 
 }

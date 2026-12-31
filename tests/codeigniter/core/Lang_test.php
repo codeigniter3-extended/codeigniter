@@ -179,6 +179,30 @@ class Lang_test extends CI_TestCase {
 
 	// --------------------------------------------------------------------
 
+	public function test_all_shipped_english_language_files_load()
+	{
+		$files = glob(PROJECT_BASE.'system/language/english/*_lang.php');
+		$this->assertNotEmpty($files);
+
+		foreach ($files as $file)
+		{
+			$name = basename($file, '_lang.php');
+			$this->ci_vfs_clone('system/language/english/'.$name.'_lang.php');
+
+			$translations = $this->lang->load($name, 'english', TRUE);
+			$this->assertTrue(is_array($translations), $name);
+			$this->assertNotEmpty($translations, $name);
+
+			foreach ($translations as $key => $value)
+			{
+				$this->assertTrue(is_string($key), $name);
+				$this->assertTrue(is_string($value), $name.':'.$key);
+			}
+		}
+	}
+
+	// --------------------------------------------------------------------
+
 	public function test_line_scalar_values_without_php_errors()
 	{
 		$lang = $this->lang;
