@@ -225,6 +225,36 @@ Needs to be able to handle packages
 that are used multiple times within the application (i.e. EE/Pyro modules)
 as well as packages that are used by multiple applications (library distributions)
 
+## Database Driver Tests
+
+The database suites live under `tests/codeigniter/database/` and use the four
+driver configurations in `tests/travis/`: `mysqli.phpunit.xml`,
+`pdo/mysql.phpunit.xml`, `pgsql.phpunit.xml`, and `pdo/pgsql.phpunit.xml`.
+They connect to `127.0.0.1` with the credentials configured by the local
+database server (`travis`/`travis` for MySQL `ci_test`, and
+`postgres`/`postgres` for PostgreSQL `ci_test`).
+
+CI splits the databases into separate `database-mysql` and
+`database-postgresql` jobs. Every supported PHP version (5.3–8.5) runs against
+the MySQL 8.4 LTS baseline and PostgreSQL 17. Representative MySQL jobs also
+cover 5.7 on PHP 5.3 and 8.5, 8.0 on PHP 5.3 and 8.5, and 9 on PHP 8.5.
+PHP 5.3–7.3 against MySQL 8.4 enables `mysql_native_password` with
+`--mysql-native-password=ON --authentication-policy='*:mysql_native_password,,'`,
+and PHP 5.3 against MySQL 8.0 uses
+`--default-authentication-plugin=mysql_native_password`; PHP 7.4 (7.4.4+) and
+newer use the default `caching_sha2_password` authentication. PHP 8.2–8.5 runs
+are strict
+(`--fail-on-skipped --fail-on-warning`).
+
+Run an individual suite locally after starting the matching database service:
+
+```sh
+vendor/bin/phpunit --colors=always --configuration tests/travis/mysqli.phpunit.xml
+vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/mysql.phpunit.xml
+vendor/bin/phpunit --colors=always --configuration tests/travis/pgsql.phpunit.xml
+vendor/bin/phpunit --colors=always --configuration tests/travis/pdo/pgsql.phpunit.xml
+```
+
 ## External Driver Integration Tests
 
 Redis, Memcached, Firebird, and ODBC runtime integration tests live in

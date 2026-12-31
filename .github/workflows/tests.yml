@@ -83,69 +83,179 @@ jobs:
         if: matrix.php == '8.2' || matrix.php == '8.3' || matrix.php == '8.4' || matrix.php == '8.5'
         run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/pdo/sqlite.phpunit.xml
 
-  database:
+  database-mysql:
     runs-on: ubuntu-latest
-    name: PHP ${{ matrix.php }} database drivers (MySQL ${{ matrix.mysql }}, PostgreSQL ${{ matrix.postgres }})
+    name: PHP ${{ matrix.php }} database drivers (MySQL ${{ matrix.mysql }})
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Every supported PHP version runs against the MySQL 8.4 LTS baseline.
+          # PHP 5.3-7.3 need mysql_native_password; PHP 7.4+ supports the default
+          # caching_sha2_password authentication.
+          - php: '5.3'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '5.4'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '5.5'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '5.6'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '7.0'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '7.1'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '7.2'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '7.3'
+            mysql: '8.4'
+            legacy_auth: true
+          - php: '7.4'
+            mysql: '8.4'
+          - php: '8.0'
+            mysql: '8.4'
+          - php: '8.1'
+            mysql: '8.4'
+          - php: '8.2'
+            mysql: '8.4'
+          - php: '8.3'
+            mysql: '8.4'
+          - php: '8.4'
+            mysql: '8.4'
+          - php: '8.5'
+            mysql: '8.4'
+          # Sample the oldest supported MySQL and previous LTS on the oldest and
+          # newest PHP versions, and the current innovation release on PHP 8.5.
+          # MySQL 9 has no mysql_native_password plugin, so it requires PHP 7.4+.
+          - php: '5.3'
+            mysql: '5.7'
+          - php: '8.5'
+            mysql: '5.7'
           - php: '5.3'
             mysql: '8.0'
-            postgres: '13'
+            legacy_auth: true
+          - php: '8.5'
+            mysql: '8.0'
+          - php: '8.5'
+            mysql: '9'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start MySQL ${{ matrix.mysql }}
+        run: |
+          mysql_options=(--character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci)
+          case "${{ matrix.mysql }}" in
+            5.7)
+              ;;
+            8.0)
+              if [ "${{ matrix.legacy_auth }}" = "true" ]; then
+                mysql_options+=(--default-authentication-plugin=mysql_native_password)
+              fi
+              ;;
+            8.4)
+              if [ "${{ matrix.legacy_auth }}" = "true" ]; then
+                mysql_options+=(--mysql-native-password=ON "--authentication-policy=*:mysql_native_password,,")
+              fi
+              ;;
+            9)
+              if [ "${{ matrix.legacy_auth }}" = "true" ]; then
+                echo "MySQL 9 does not support mysql_native_password" >&2
+                exit 1
+              fi
+              ;;
+            *)
+              echo "Unsupported MySQL version: ${{ matrix.mysql }}" >&2
+              exit 1
+              ;;
+          esac
+          docker run -d --name mysql \
+            -e MYSQL_ROOT_PASSWORD=root \
+            -e MYSQL_DATABASE=ci_test \
+            -e MYSQL_USER=travis \
+            -e MYSQL_PASSWORD=travis \
+            -p 3306:3306 \
+            "mysql:${{ matrix.mysql }}" \
+            "${mysql_options[@]}"
+          for i in $(seq 1 60); do
+            if docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -proot --silent >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mysql
+          exit 1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, :sqlsrv, :pdo_sqlsrv, :memcache, :memcached, :redis, :ftp
+          coverage: none
+          tools: composer:2.2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Allow binding privileged test ports
+        run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+
+      - name: Run MySQL database tests
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          flags=(--colors=always)
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ] || [ "$PHP_VERSION" = "8.5" ]; then
+            flags+=(--fail-on-skipped --fail-on-warning)
+          fi
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/mysqli.phpunit.xml
+          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pdo/mysql.phpunit.xml
+
+  database-postgresql:
+    runs-on: ubuntu-latest
+    name: PHP ${{ matrix.php }} database drivers (PostgreSQL ${{ matrix.postgres }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Every supported PHP version runs against the current PostgreSQL LTS.
+          - php: '5.3'
+            postgres: '17'
           - php: '5.4'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '5.5'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '5.6'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '7.0'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '7.1'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '7.2'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '7.3'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '7.4'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '8.0'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '8.1'
-            mysql: '8.0'
-            postgres: '13'
+            postgres: '17'
           - php: '8.2'
-            mysql: '8.0'
-            postgres: '13'
-          - php: '8.3'
-            mysql: '8.0'
-            postgres: '13'
-          - php: '8.4'
-            mysql: '8.0'
-            postgres: '13'
-          - php: '8.5'
-            mysql: '8.0'
-            postgres: '13'
-          - php: '8.2'
-            mysql: '8.4'
             postgres: '17'
           - php: '8.3'
-            mysql: '8.4'
             postgres: '17'
           - php: '8.4'
-            mysql: '8.4'
             postgres: '17'
           - php: '8.5'
-            mysql: '8.4'
             postgres: '17'
 
     services:
@@ -167,34 +277,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Start MySQL ${{ matrix.mysql }}
-        run: |
-          mysql_options="--character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci"
-          if [ "${{ matrix.mysql }}" = "8.0" ]; then
-            mysql_options="--default-authentication-plugin=mysql_native_password $mysql_options"
-          fi
-          docker run -d --name mysql \
-            -e MYSQL_ROOT_PASSWORD=root \
-            -e MYSQL_DATABASE=ci_test \
-            -e MYSQL_USER=travis \
-            -e MYSQL_PASSWORD=travis \
-            -p 3306:3306 \
-            "mysql:${{ matrix.mysql }}" \
-            $mysql_options
-          for i in $(seq 1 60); do
-            if docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -proot --silent >/dev/null 2>&1; then
-              exit 0
-            fi
-            sleep 2
-          done
-          docker logs mysql
-          exit 1
-
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, mysqli, pdo_mysql, pgsql, pdo_pgsql, :sqlsrv, :pdo_sqlsrv, :memcache, :memcached, :redis, :ftp
+          extensions: mbstring, gd, sqlite3, pdo_sqlite, zlib, pgsql, pdo_pgsql, :sqlsrv, :pdo_sqlsrv, :memcache, :memcached, :redis, :ftp
           coverage: none
           tools: composer:2.2
 
@@ -204,7 +291,7 @@ jobs:
       - name: Allow binding privileged test ports
         run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
 
-      - name: Run database tests
+      - name: Run PostgreSQL database tests
         env:
           PHP_VERSION: ${{ matrix.php }}
         run: |
@@ -212,8 +299,6 @@ jobs:
           if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ] || [ "$PHP_VERSION" = "8.5" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
-          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/mysqli.phpunit.xml
-          vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pdo/mysql.phpunit.xml
           vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pgsql.phpunit.xml
           vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/pdo/pgsql.phpunit.xml
 

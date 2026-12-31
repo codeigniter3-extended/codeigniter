@@ -145,14 +145,20 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
   PHP 5.3–8.5. It ignores docs-only paths to save CI minutes. PHP 8.2, 8.3,
   8.4, and 8.5 run with `--fail-on-skipped --fail-on-warning` and also cover
-  PDO SQLite. The database matrix runs every supported PHP version 5.3 through
-  8.5 against MySQL 8.0 and PostgreSQL 13, plus PHP 8.2, 8.3, 8.4, and 8.5
-  against MySQL 8.4 and PostgreSQL 17, covering MySQLi, PDO MySQL, PostgreSQL,
-  and PDO PostgreSQL. MySQL 8.0 is started with
-  `--default-authentication-plugin=mysql_native_password` and
-  `utf8mb4_general_ci` for PHP 5.3 compatibility; MySQL 8.4 uses its default
-  authentication because the native password option was removed. PHP 8.2, 8.3,
-  8.4, and 8.5 database runs are strict (`--fail-on-skipped --fail-on-warning`).
+  PDO SQLite. Separate `database-mysql` and `database-postgresql` jobs cover
+  MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL. Every supported PHP
+  version 5.3 through 8.5 runs against the MySQL 8.4 LTS baseline and
+  PostgreSQL 17; additional MySQL jobs sample 5.7 on PHP 5.3 and 8.5, 8.0 on
+  PHP 5.3 and 8.5, and 9 on PHP 8.5. MySQL jobs use `utf8mb4_general_ci`.
+  PHP 5.3–7.3 against MySQL 8.4 enable native password authentication with
+  `--mysql-native-password=ON` and
+  `--authentication-policy='*:mysql_native_password,,'`; PHP 5.3 against
+  MySQL 8.0 uses `--default-authentication-plugin=mysql_native_password`.
+  PHP 7.4 (7.4.4+) and newer use the default `caching_sha2_password`
+  authentication, and MySQL 9 is only paired with PHP 8.5 because the native
+  password plugin was removed.
+  PHP 8.2, 8.3, 8.4, and 8.5 database runs are strict
+  (`--fail-on-skipped --fail-on-warning`).
   The `external-drivers` job runs on every supported PHP version (5.3–8.5)
   with Redis 7, Memcached 1.6, and Firebird 3.0.12 service containers plus the
   `redis`, `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and
