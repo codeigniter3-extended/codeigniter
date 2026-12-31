@@ -356,7 +356,7 @@ PHP;
 		$zip->clear_data();
 		$this->ci_call_without_php_errors(function () use ($zip)
 		{
-			$zip->add_data(array(NULL => NULL));
+			$zip->add_data(array('' => NULL));
 		});
 		$this->assertSame(1, $zip->entries);
 		$this->assertSame(1, $zip->file_num);
@@ -392,12 +392,12 @@ PHP;
 		}
 
 		$property = new ReflectionProperty('CI_Zip', 'func_overload');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$previous = $property->getValue();
 		$strlen = new ReflectionMethod('CI_Zip', 'strlen');
-		$strlen->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $strlen->setAccessible(TRUE); }
 		$substr = new ReflectionMethod('CI_Zip', 'substr');
-		$substr->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $substr->setAccessible(TRUE); }
 
 		$property->setValue(NULL, TRUE);
 		$byte_length = $strlen->invoke(NULL, "Caf\xC3\xA9");

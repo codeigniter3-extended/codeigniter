@@ -43,11 +43,11 @@ class Input_extra_test extends CI_TestCase {
 		$_SERVER['PHP_SELF'] = '<b>/index.php</b>';
 
 		$standardize = new ReflectionProperty($this->input, '_standardize_newlines');
-		$standardize->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $standardize->setAccessible(TRUE); }
 		$standardize->setValue($this->input, TRUE);
 
 		$sanitize = new ReflectionMethod($this->input, '_sanitize_globals');
-		$sanitize->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $sanitize->setAccessible(TRUE); }
 		$sanitize->invoke($this->input);
 
 		$this->assertSame('ab', $_GET['get-key']);
@@ -61,7 +61,7 @@ class Input_extra_test extends CI_TestCase {
 
 		$standardize->setValue($this->input, FALSE);
 		$allow = new ReflectionProperty($this->input, '_allow_get_array');
-		$allow->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $allow->setAccessible(TRUE); }
 		$allow->setValue($this->input, FALSE);
 		$_GET = array('foo' => 'bar');
 		$sanitize->invoke($this->input);
@@ -73,11 +73,11 @@ class Input_extra_test extends CI_TestCase {
 	public function test_clean_input_data_handles_nested_arrays_and_newlines()
 	{
 		$standardize = new ReflectionProperty($this->input, '_standardize_newlines');
-		$standardize->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $standardize->setAccessible(TRUE); }
 		$standardize->setValue($this->input, TRUE);
 
 		$clean = new ReflectionMethod($this->input, '_clean_input_data');
-		$clean->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $clean->setAccessible(TRUE); }
 
 		$result = $clean->invoke($this->input, array(
 			'plain' => "line1\r\nline2\rline3\nline4",
@@ -89,7 +89,7 @@ class Input_extra_test extends CI_TestCase {
 
 		$standardize->setValue($this->input, FALSE);
 		$cleanString = new ReflectionMethod($this->input, '_clean_input_data');
-		$cleanString->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $cleanString->setAccessible(TRUE); }
 		$this->assertSame('ab', $cleanString->invoke($this->input, "a\x00b"));
 	}
 
@@ -98,7 +98,7 @@ class Input_extra_test extends CI_TestCase {
 	public function test_request_headers_and_get_request_header_xss_clean()
 	{
 		$headers = new ReflectionProperty($this->input, 'headers');
-		$headers->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $headers->setAccessible(TRUE); }
 		$headers->setValue($this->input, array(
 			'Content-Type' => "Hello <script>alert('Hack');</script>",
 			'X-Custom-Header' => '<img src=x onerror=alert(1)>'
@@ -167,13 +167,13 @@ require_once BASEPATH.'core/Input.php';
 \$_SERVER['PHP_SELF'] = '<b>/index.php</b>';
 \$input = new CI_Input();
 \$allow = new ReflectionProperty('CI_Input', '_allow_get_array');
-\$allow->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { \$allow->setAccessible(TRUE); }
 \$xss = new ReflectionProperty('CI_Input', '_enable_xss');
-\$xss->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { \$xss->setAccessible(TRUE); }
 \$standardize = new ReflectionProperty('CI_Input', '_standardize_newlines');
-\$standardize->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { \$standardize->setAccessible(TRUE); }
 \$security = new ReflectionProperty('CI_Input', 'security');
-\$security->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { \$security->setAccessible(TRUE); }
 echo json_encode(array(
 	'get' => \$_GET,
 	'harm' => \$input->post('harm'),

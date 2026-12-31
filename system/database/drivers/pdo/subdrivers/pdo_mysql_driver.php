@@ -123,6 +123,9 @@ class CI_DB_pdo_mysql_driver extends CI_DB_pdo_driver {
 	 */
 	public function db_connect($persistent = FALSE)
 	{
+		$attr_init_command = $this->_mysql_attr('ATTR_INIT_COMMAND');
+		$attr_compress = $this->_mysql_attr('ATTR_COMPRESS');
+
 		if (isset($this->stricton))
 		{
 			if ($this->stricton)
@@ -141,36 +144,58 @@ class CI_DB_pdo_mysql_driver extends CI_DB_pdo_driver {
                                         "STRICT_TRANS_TABLES", "")';
 			}
 
-			if ( ! empty($sql))
+			if ($attr_init_command !== NULL && ! empty($sql))
 			{
-				if (empty($this->options[PDO::MYSQL_ATTR_INIT_COMMAND]))
+				if (empty($this->options[$attr_init_command]))
 				{
-					$this->options[PDO::MYSQL_ATTR_INIT_COMMAND] = 'SET SESSION sql_mode = '.$sql;
+					$this->options[$attr_init_command] = 'SET SESSION sql_mode = '.$sql;
 				}
 				else
 				{
-					$this->options[PDO::MYSQL_ATTR_INIT_COMMAND] .= ', @@session.sql_mode = '.$sql;
+					$this->options[$attr_init_command] .= ', @@session.sql_mode = '.$sql;
 				}
 			}
 		}
 
-		if ($this->compress === TRUE)
+		if ($this->compress === TRUE && $attr_compress !== NULL)
 		{
-			$this->options[PDO::MYSQL_ATTR_COMPRESS] = TRUE;
+			$this->options[$attr_compress] = TRUE;
 		}
 
 		if (is_array($this->encrypt))
 		{
 			$ssl = array();
-			empty($this->encrypt['ssl_key'])    OR $ssl[PDO::MYSQL_ATTR_SSL_KEY]    = $this->encrypt['ssl_key'];
-			empty($this->encrypt['ssl_cert'])   OR $ssl[PDO::MYSQL_ATTR_SSL_CERT]   = $this->encrypt['ssl_cert'];
-			empty($this->encrypt['ssl_ca'])     OR $ssl[PDO::MYSQL_ATTR_SSL_CA]     = $this->encrypt['ssl_ca'];
-			empty($this->encrypt['ssl_capath']) OR $ssl[PDO::MYSQL_ATTR_SSL_CAPATH] = $this->encrypt['ssl_capath'];
-			empty($this->encrypt['ssl_cipher']) OR $ssl[PDO::MYSQL_ATTR_SSL_CIPHER] = $this->encrypt['ssl_cipher'];
+			$attr_ssl_key = $this->_mysql_attr('ATTR_SSL_KEY');
+			$attr_ssl_cert = $this->_mysql_attr('ATTR_SSL_CERT');
+			$attr_ssl_ca = $this->_mysql_attr('ATTR_SSL_CA');
+			$attr_ssl_capath = $this->_mysql_attr('ATTR_SSL_CAPATH');
+			$attr_ssl_cipher = $this->_mysql_attr('ATTR_SSL_CIPHER');
+			$attr_ssl_verify = $this->_mysql_attr('ATTR_SSL_VERIFY_SERVER_CERT');
 
-			if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT') && isset($this->encrypt['ssl_verify']))
+			if ($attr_ssl_key !== NULL && ! empty($this->encrypt['ssl_key']))
 			{
-				$ssl[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = $this->encrypt['ssl_verify'];
+				$ssl[$attr_ssl_key] = $this->encrypt['ssl_key'];
+			}
+			if ($attr_ssl_cert !== NULL && ! empty($this->encrypt['ssl_cert']))
+			{
+				$ssl[$attr_ssl_cert] = $this->encrypt['ssl_cert'];
+			}
+			if ($attr_ssl_ca !== NULL && ! empty($this->encrypt['ssl_ca']))
+			{
+				$ssl[$attr_ssl_ca] = $this->encrypt['ssl_ca'];
+			}
+			if ($attr_ssl_capath !== NULL && ! empty($this->encrypt['ssl_capath']))
+			{
+				$ssl[$attr_ssl_capath] = $this->encrypt['ssl_capath'];
+			}
+			if ($attr_ssl_cipher !== NULL && ! empty($this->encrypt['ssl_cipher']))
+			{
+				$ssl[$attr_ssl_cipher] = $this->encrypt['ssl_cipher'];
+			}
+
+			if ($attr_ssl_verify !== NULL && isset($this->encrypt['ssl_verify']))
+			{
+				$ssl[$attr_ssl_verify] = $this->encrypt['ssl_verify'];
 			}
 
 			// DO NOT use array_merge() here!
@@ -192,6 +217,31 @@ class CI_DB_pdo_mysql_driver extends CI_DB_pdo_driver {
 		}
 
 		return $pdo;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Resolve a PDO MySQL driver attribute constant
+	 *
+	 * PHP 8.5 deprecates the driver-specific PDO::MYSQL_ATTR_* constants in
+	 * favor of Pdo\Mysql::ATTR_*. Use the new constants when available.
+	 *
+	 * @param	string	$name	Attribute name without the ATTR_ prefix
+	 * @return	int|null
+	 */
+	protected function _mysql_attr($name)
+	{
+		if (class_exists('Pdo\\Mysql', FALSE))
+		{
+			$constant = 'Pdo\\Mysql::'.$name;
+		}
+		else
+		{
+			$constant = 'PDO::MYSQL_'.$name;
+		}
+
+		return defined($constant) ? constant($constant) : NULL;
 	}
 
 	// --------------------------------------------------------------------

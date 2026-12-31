@@ -109,7 +109,7 @@ class Insert_test extends CI_TestCase {
 	protected function _get_qb_property($name)
 	{
 		$property = new ReflectionProperty($this->db, $name);
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 
 		return $property->getValue($this->db);
 	}

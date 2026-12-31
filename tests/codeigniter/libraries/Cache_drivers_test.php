@@ -408,7 +408,7 @@ require BASEPATH.'libraries/Cache/drivers/Cache_memcached.php';
 $driver = new CI_Cache_memcached();
 $reflection = new ReflectionClass('CI_Cache_memcached');
 $property = $reflection->getProperty('_memcached');
-$property->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 $client = $property->getValue($driver);
 $results = array();
 $results['config_load'] = $GLOBALS['memcached_config_load'];
@@ -599,7 +599,7 @@ require BASEPATH.'libraries/Cache/drivers/Cache_memcached.php';
 $driver = new CI_Cache_memcached();
 $reflection = new ReflectionClass('CI_Cache_memcached');
 $property = $reflection->getProperty('_memcached');
-$property->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 $client = $property->getValue($driver);
 $results = array();
 $results['servers'] = $client->servers;
@@ -769,14 +769,14 @@ PHP
 		$reflection = new ReflectionClass('CI_Cache_redis');
 
 		$redis = $reflection->getProperty('_redis');
-		$redis->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $redis->setAccessible(TRUE); }
 		$redis->setValue($driver, $client);
 
 		$delete_name = $reflection->getProperty('_delete_name');
-		$delete_name->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $delete_name->setAccessible(TRUE); }
 		$delete_name->setValue(NULL, 'delete');
 		$remove_name = $reflection->getProperty('_sRemove_name');
-		$remove_name->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $remove_name->setAccessible(TRUE); }
 		$remove_name->setValue(NULL, 'sRem');
 
 		$this->assertFalse($driver->get('missing'));

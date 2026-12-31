@@ -244,11 +244,11 @@ class Input_test extends CI_TestCase {
 	public function test_input_stream()
 	{
 		$raw = new ReflectionProperty($this->input, '_raw_input_stream');
-		$raw->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $raw->setAccessible(TRUE); }
 		$raw->setValue($this->input, 'foo=bar&baz=qux&list[]=one&list[]=two&harm=Hello%2C+i+try+to+%3Cscript%3Ealert%28Hack%29%3B%3C%2Fscript%3E+your+site');
 
 		$parsed = new ReflectionProperty($this->input, '_input_stream');
-		$parsed->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $parsed->setAccessible(TRUE); }
 		$parsed->setValue($this->input, NULL);
 
 		$this->assertSame('bar', $this->input->input_stream('foo'));
@@ -477,7 +477,7 @@ PHP
 	public function test_get_request_header()
 	{
 		$headers = new ReflectionProperty($this->input, 'headers');
-		$headers->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $headers->setAccessible(TRUE); }
 		$headers->setValue($this->input, array(
 			'Content-Type' => 'application/json',
 			'X-Custom-Header' => 'custom-value',
@@ -576,7 +576,7 @@ PHP
 	public function test_clean_input_keys()
 	{
 		$method = new ReflectionMethod($this->input, '_clean_input_keys');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		$this->assertFalse($method->invoke($this->input, 'bad key'));
 		$this->assertFalse($method->invoke($this->input, 'bad[key]'));
@@ -622,7 +622,7 @@ PHP;
 	public function test_magic_get()
 	{
 		$raw = new ReflectionProperty($this->input, '_raw_input_stream');
-		$raw->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $raw->setAccessible(TRUE); }
 		$raw->setValue($this->input, 'raw-data');
 
 		$this->assertSame('raw-data', $this->input->raw_input_stream);

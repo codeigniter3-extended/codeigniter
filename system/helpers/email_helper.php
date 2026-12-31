@@ -80,6 +80,6 @@ if ( ! function_exists('send_email'))
 	 */
 	function send_email($recipient, $subject, $message)
 	{
-		return mail($recipient, $subject, $message);
+		return @mail($recipient, $subject, $message);
 	}
 }

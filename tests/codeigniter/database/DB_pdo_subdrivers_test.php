@@ -18,6 +18,14 @@ class DB_pdo_subdrivers_test_Result {
 	}
 }
 
+class DB_pdo_subdrivers_test_Fake_Pdo {
+
+	public function quote($str)
+	{
+		return FALSE;
+	}
+}
+
 class DB_pdo_subdrivers_test_Ibm_Driver extends CI_DB_pdo_ibm_driver {
 
 	public $queries = array();
@@ -78,6 +86,21 @@ class DB_pdo_subdrivers_test extends CI_TestCase {
 
 		$driver = $this->_sqlite(array('dsn' => 'sqlite::memory:'));
 		$this->assertSame('sqlite::memory:', $driver->dsn);
+	}
+
+	// --------------------------------------------------------------------
+
+	public function test_pdo_escape_str_handles_quote_failure_without_php_errors()
+	{
+		$driver = $this->_sqlite();
+		$driver->conn_id = new DB_pdo_subdrivers_test_Fake_Pdo();
+
+		$escaped = $this->ci_call_without_php_errors(function () use ($driver)
+		{
+			return $driver->escape_str('value');
+		});
+
+		$this->assertSame('', $escaped);
 	}
 
 	// --------------------------------------------------------------------

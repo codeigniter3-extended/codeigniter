@@ -29,7 +29,7 @@ class Driver_escape_test extends CI_TestCase {
 		$is_literal = new ReflectionMethod('CI_DB_query_builder', '_is_literal');
 		if (PHP_VERSION_ID < 80100)
 		{
-			$is_literal->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $is_literal->setAccessible(TRUE); }
 		}
 
 		$this->assertTrue($is_literal->invoke($this->mysql, '"foo"'));

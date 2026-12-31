@@ -137,7 +137,7 @@ class Cart_test extends CI_TestCase {
 		$this->assertFalse($this->cart->insert('invalid'));
 
 		$method = new ReflectionMethod($this->cart, '_insert');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->assertFalse($method->invoke($this->cart, array()));
 
 		foreach (array('id', 'qty', 'price', 'name') as $required)
@@ -439,7 +439,7 @@ class Cart_test extends CI_TestCase {
 		$rowid = $this->cart->insert($this->_item());
 
 		$contents = new ReflectionProperty('CI_Cart', '_cart_contents');
-		$contents->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $contents->setAccessible(TRUE); }
 		$cart = $contents->getValue($this->cart);
 		$cart[$rowid] = 'corrupt';
 		$contents->setValue($this->cart, $cart);

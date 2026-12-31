@@ -68,7 +68,7 @@ class Escape_test extends CI_TestCase {
 	protected function _quote_identifier($value)
 	{
 		$prop = new ReflectionProperty($this->db, '_escape_char');
-		$prop->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $prop->setAccessible(TRUE); }
 		$escape = $prop->getValue($this->db);
 
 		if (is_array($escape))

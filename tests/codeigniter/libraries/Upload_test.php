@@ -38,7 +38,7 @@ class Upload_test extends CI_TestCase {
 
 		$reflection = new ReflectionClass($upload);
 		$reflection = $reflection->getProperty('_file_name_override');
-		$reflection->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $reflection->setAccessible(TRUE); }
 		$this->assertEquals('foo', $reflection->getValue($upload));
 
 		$this->assertTrue($upload->file_ext_tolower);
@@ -540,7 +540,7 @@ PHP;
 
 		$reflection = new ReflectionClass($upload);
 		$property = $reflection->getProperty('_file_name_override');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$this->assertSame('', $property->getValue($upload));
 
 		$upload->initialize(array(
@@ -856,7 +856,7 @@ PHP;
 	public function test_prep_filename_handles_mod_mime_fix_and_wildcards()
 	{
 		$method = new ReflectionMethod($this->upload, '_prep_filename');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		$this->upload->mod_mime_fix = TRUE;
 		$this->upload->allowed_types = array('txt');
@@ -923,7 +923,7 @@ PHP;
 
 		$upload = $this->upload;
 		$method = new ReflectionMethod($upload, '_file_mime_type');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$tmp_file = $dir.DIRECTORY_SEPARATOR.'missing-upload.tmp';
 		$exception = NULL;
 

@@ -20,7 +20,7 @@ Guidance for coding agents working on CodeIgniter 3 Extended (CIE).
 ## Reference Repositories
 
 Check these reference forks and related projects when reviewing compatibility
-gaps, including PHP 8.4 support:
+gaps, including PHP 8.5 support:
 
 - https://github.com/pocketarc/codeigniter
 - https://github.com/NielBuys/CodeIgniter
@@ -30,8 +30,8 @@ gaps, including PHP 8.4 support:
 
 ## Compatibility
 
-- Supported PHP range: **5.3.7 through 8.4** (8.4 recommended). Do not claim or
-  assume support for PHP 8.5+ without testing and updating project docs/CI.
+- Supported PHP range: **5.3.7 through 8.5** (8.5 recommended). Do not claim or
+  assume support for PHP 8.6+ without testing and updating project docs/CI.
 - `composer.json` is the machine-readable source for PHP support metadata:
   `require.php` is the Composer constraint (`>=5.3.7`), and
   `extra.codeigniter_extended.php_support.min`, `.max`, and `.recommended`
@@ -78,7 +78,7 @@ vendor/bin/phpunit --colors=always --configuration tests/travis/sqlite.phpunit.x
   mbstring, or database extensions) are unavailable. Do not weaken tests just to
   hide environment-related skips.
 - The Docker test images are documented in `tests/docker/README.md` and cover
-  PHP 5.3–8.4. They are test-only images, not production environments.
+  PHP 5.3–8.5. They are test-only images, not production environments.
 
 ## Documentation
 
@@ -143,17 +143,17 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
 ## CI and Releases
 
 - `.github/workflows/tests.yml` runs PHPUnit on PRs and pushes to `main` across
-  PHP 5.3–8.4. It ignores docs-only paths to save CI minutes. PHP 8.2, 8.3, and
-  8.4 run with `--fail-on-skipped --fail-on-warning` and also cover PDO SQLite.
-  The database matrix runs every supported PHP version 5.3 through 8.4 against
-  MySQL 8.0 and PostgreSQL 13, plus PHP 8.2, 8.3, and 8.4 against MySQL 8.4 and
-  PostgreSQL 17, covering MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL.
-  MySQL 8.0 is started with
+  PHP 5.3–8.5. It ignores docs-only paths to save CI minutes. PHP 8.2, 8.3,
+  8.4, and 8.5 run with `--fail-on-skipped --fail-on-warning` and also cover
+  PDO SQLite. The database matrix runs every supported PHP version 5.3 through
+  8.5 against MySQL 8.0 and PostgreSQL 13, plus PHP 8.2, 8.3, 8.4, and 8.5
+  against MySQL 8.4 and PostgreSQL 17, covering MySQLi, PDO MySQL, PostgreSQL,
+  and PDO PostgreSQL. MySQL 8.0 is started with
   `--default-authentication-plugin=mysql_native_password` and
   `utf8mb4_general_ci` for PHP 5.3 compatibility; MySQL 8.4 uses its default
   authentication because the native password option was removed. PHP 8.2, 8.3,
-  and 8.4 database runs are strict (`--fail-on-skipped --fail-on-warning`). The
-  `external-drivers` job runs on PHP 8.2, 8.3, and 8.4 with Redis 7,
+  8.4, and 8.5 database runs are strict (`--fail-on-skipped --fail-on-warning`).
+  The `external-drivers` job runs on PHP 8.2, 8.3, 8.4, and 8.5 with Redis 7,
   Memcached 1.6, and Firebird 3.0.12 service containers plus the `redis`,
   `memcached`, `pdo_firebird`, `odbc`, and `pdo_odbc` extensions and SQLite
   ODBC (`unixodbc` + `libsqliteodbc`), exercising the real cache, session, PDO
@@ -161,7 +161,7 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   `tests/travis/external.phpunit.xml`. The `memcache-legacy` job runs on PHP
   8.3 with only PECL `memcache` loaded against Memcached 1.6 and filters the
   cache driver tests to exercise the `Memcache` fallback. PHPStan level 1 runs
-  on PHP 8.4 at `phpVersion: 80400` with a checked-in baseline.
+  on PHP 8.5 at `phpVersion: 80500` with a checked-in baseline.
 - `.github/workflows/docs.yml` builds the user guide and checks local links and
   anchors for PRs affecting the guide.
 - `.github/workflows/release.yml` builds releases from `X.Y.Z` tags. The tag must
@@ -177,10 +177,53 @@ hugo --source user_guide_src --destination "$PWD/user_guide_src/build/html" --cl
   `git diff --check`.
 - Format commit subjects with a Conventional Commits style type prefix and a
   lowercase summary: `feat:`, `fix:`, `docs:`, `test:`, `ci:`, or `release:`
-  (for example, `feat: add PHP 8.4 support` or `fix: guard deprecated session
+  (for example, `feat: add PHP 8.5 support` or `fix: guard deprecated session
   settings`). Do not use capitalised, unprefixed subjects.
 
-## PHP 8.2, PHP 8.3, and PHP 8.4 Compatibility Audit Status (2026-12-30)
+## PHP 8.2, PHP 8.3, PHP 8.4, and PHP 8.5 Compatibility Audit Status (2026-12-31)
+
+### PHP 8.5
+
+Static PHP 8.5 audit of `system/` and `application/` is complete for the 3.1.17
+development cycle. Do not repeat the completed static scans unless new code,
+dependency changes, or failing tests indicate a gap.
+
+- PHP 8.5.14 lint passed for all `system/`, `application/`, and `tests/` PHP
+  files.
+- Production fixes for PHP 8.5:
+  - `CI_Image_lib` uses a protected `_destroy_image()` helper that only calls
+    `imagedestroy()` on PHP < 8.5; `captcha_helper.php` guards `ImageDestroy()`
+    the same way.
+  - `CI_Upload` only calls `finfo_close()` on PHP < 8.5.
+  - `CI_Xmlrpc` and `CI_Xmlrpcs` only call `xml_parser_free()` on PHP < 8.5.
+  - `CI_Email` and `email_helper.php` use `@mail()` to suppress the new PHP 8.5
+    sendmail warning while preserving `FALSE` returns on failure.
+  - `CI_DB_pdo_mysql_driver` resolves `Pdo\Mysql::ATTR_*` attributes through
+    `_mysql_attr()` on PHP 8.5, falling back to the legacy
+    `PDO::MYSQL_ATTR_*` constants on older PHP versions.
+  - `CI_DB_pdo_driver::_escape_str()` handles `PDO::quote()` returning `FALSE`
+    without PHP errors, such as for null bytes with PDO SQLite on PHP 8.5.
+- Test compatibility changes:
+  - Reflection `setAccessible(TRUE)` calls are guarded with
+    `PHP_VERSION_ID < 80100`; test-only `imagedestroy()` calls are guarded with
+    `PHP_VERSION_ID < 80500`.
+  - `Zip_test` uses an empty string instead of `NULL` as an array key.
+  - `DB_pdo_mysql_driver_test` was added for the PDO MySQL attribute resolution
+    and connection options; `DB_pdo_subdrivers_test` covers the `PDO::quote()`
+    failure path.
+- Verified on PHP 8.5.14 with MySQL/PostgreSQL/GD/PDO SQLite extensions built in
+  a local test image:
+  - Strict SQLite suite: 1521 tests, 9273 assertions, 0 skipped.
+  - Strict PDO SQLite suite: 1521 tests, 9272 assertions, 0 skipped.
+  - Strict database suites each passed 1521 tests with 0 skipped against MySQL
+    8.0 and PostgreSQL 13: MySQLi 9277 assertions, PDO MySQL 9273, PostgreSQL
+    9274, PDO PostgreSQL 9272.
+- PHPStan 2.4.1 level 1 at `phpVersion: 80500` reports no errors.
+- Updated PHP 8.5 references in `composer.json` metadata, README, CONTRIBUTING,
+  user-guide requirements/contributing/styleguide, `tests/README.md`,
+  `tests/docker/README.md`, `tests/docker/build-matrix.sh`,
+  `.github/workflows/tests.yml`, `tests/static-analysis/phpstan.neon`,
+  `changelog.html`, and `upgrade_3117.html`.
 
 ### PHP 8.4
 
@@ -350,11 +393,11 @@ contains fixes that are not merged there.
 - The PHP 8.4-relevant pieces of `#6339` are now implemented for 3.1.17: the
   `E_STRICT` guards, `mysqli::ping()` replacement, `session.sid_length` guard,
   implicitly nullable `Encryption` parameters, and XML-RPC callable-array parser
-  handlers (see the PHP 8.4 audit above). Still intentionally not ported because
-  they target PHP 8.5/8.6: `PDO::MYSQL_ATTR_*` to `Pdo\Mysql::ATTR_*`,
-  skipping `imagedestroy()`/`finfo_close()`/`xml_parser_free()`, and the
-  `Lang::line(NULL)` guard. Revisit only if PHP 8.5+ becomes an explicit target
-  with updated docs/CI.
+  handlers (see the PHP 8.4 audit above). The PHP 8.5-relevant pieces are also
+  implemented: `PDO::MYSQL_ATTR_*` to `Pdo\Mysql::ATTR_*`, skipping
+  `imagedestroy()`/`finfo_close()`/`xml_parser_free()`, and `mail()` warning
+  handling. The `Lang::line(NULL)` guard and PHP 8.6 changes remain out of scope
+  unless PHP 8.6 becomes an explicit target with updated docs/CI.
 
 ### Reference Repository Review (2026-12-29)
 
@@ -363,7 +406,7 @@ Reviewed the six reference repositories listed at the top of this file
 `amift/codeigniter`, `webbyphp/webby`, and the `webbyphp/engine` framework
 history) against this 3.1 branch. The table records the review outcome.
 Bug/security fixes suitable for the 3.1.x series are applied with PHP 5.3.7
-through 8.4 compatible implementations and regression tests. Reference-fork
+through 8.5 compatible implementations and regression tests. Reference-fork
 feature work, including WebP support (which is a 3.2-dev/upstream-develop
 feature plus fork additions), is deferred so this branch keeps following
 upstream and remains focused on PHP version compatibility. Form Validation
@@ -387,11 +430,11 @@ items that already existed in this tree are noted separately.
 | Opt-in right-to-left `X-Forwarded-For` parsing | NielBuys/CodeIgniter | `b5eea66c8` | 2 | Ditunda. Adds a trust/proxy configuration decision and needs documentation and proxy-chain tests. |
 | Database bind-marker parsing matches server string escaping | NielBuys/CodeIgniter | `1025c7fcb`, `713867c02` | 2 | Diterapkan sebagian untuk 3.1.x. `713867c02`: `compile_binds()` mengenali string literal dengan backslash-escaped quote untuk MySQL, CUBRID, dan PDO subdrivernya (kecuali Big5/CP932/GBK/GB18030/SJIS), dengan fallback aman bila PCRE gagal. `1025c7fcb` parser lengkap lintas driver masih ditunda. |
 | `field_data()` adds `is_nullable` metadata | NielBuys/CodeIgniter | `ed531d39a` | 2 | Ditunda. Public metadata shape addition; requires tests across all supported database drivers. |
-| Shared DB driver escape-character handling | pocketarc/codeigniter | `c762fe68b` | 2 | Ditunda. Changes cross-driver escape behavior and must be evaluated against PHP 5.3-8.4 and database matrix. |
+| Shared DB driver escape-character handling | pocketarc/codeigniter | `c762fe68b` | 2 | Ditunda. Changes cross-driver escape behavior and must be evaluated against PHP 5.3-8.5 and database matrix. |
 | Query Builder `order_by()` and `join()` NULL handling | NielBuys/CodeIgniter, pocketarc/codeigniter, amift/codeigniter | `cc7731d26`, `179abcb1b`, `b008b9ad5`, `62c846360` | 2 | Ditunda. Compare with existing PHP 8.2 normalizations already in this tree and add driver-specific regression coverage before changing. |
 | Redis session TLS, port, and save-path handling | pocketarc/codeigniter, NielBuys/CodeIgniter | `929f65182`, `1e2becfbf`, `e6091256a`, `f69a69e55`, `b08d67c54`, `37844eaf4` | 1 | Diterapkan untuk 3.1.x. Parses optional `tcp`/`tls`/`ssl` schemes case-insensitively, preserves TLS schemes for phpredis, clears malformed paths, defaults port/timeout to non-NULL values, keeps `match_ip` save path, accepts SSL context `stream[...]` options with phpredis 5.3+ and boolean conversion, and parses integer timeouts. Unit/stub regression tests cover valid, invalid, option, and lifecycle paths. |
 | CAPTCHA integer arguments and timestamp-image cleanup | NielBuys/CodeIgniter, pocketarc/codeigniter | `16e9c5be3`, `a257aee02`, `020416071` | 2 | Diterapkan untuk 3.1.x. `a257aee02`: cleanup hanya menghapus gambar dengan nama timestamp 10 digit (opsional pecahan `.`/`,`); cast GD/`mt_rand()` (`16e9c5be3`, `020416071`) sudah ada di tree sebelumnya. |
-| PHP 8.4-8.6 compatibility batches | pocketarc/codeigniter, NielBuys/CodeIgniter | `96fcced12`, `28467baca`, `b20f6cdda`, `9cad199f2`, `4c54df635` | 3 | Diterapkan sebagian untuk 3.1.17. PHP 8.4 fixes are implemented with PHP 5.3.7-compatible syntax and regression tests (see the PHP 8.4 audit above). PHP 8.5/8.6 changes remain out of scope. |
+| PHP 8.4-8.6 compatibility batches | pocketarc/codeigniter, NielBuys/CodeIgniter | `96fcced12`, `28467baca`, `b20f6cdda`, `9cad199f2`, `4c54df635` | 3 | Diterapkan sebagian untuk 3.1.17. PHP 8.4 and PHP 8.5 fixes are implemented with PHP 5.3.7-compatible syntax and regression tests (see the PHP 8.4 and PHP 8.5 audits above). PHP 8.6 changes remain out of scope. |
 | Redis cache scalar/type behavior from newer branches | pocketarc/codeigniter | `0fc1a1247`, `00be03f52`, `67486ece9` | 3 | Tidak diambil. Tied to newer cache semantics and storage compatibility; not a safe 3.1 branch change without a compatibility design. |
 | 3.2-dev architecture and PHP 8-only syntax changes | pocketarc/codeigniter, jpdagostin0/betterci3, amift/codeigniter, webbyphp/webby | `de08df41f`, `e7fafb604`, `bd963de`, `f9f1ed6` and related history | 3 | Tidak diambil. Breaks this branch's 3.1 compatibility and PHP 5.3.7 syntax floor or belongs to a different branch/version. |
 | Restored removed libraries and 3.2 back-compat shims | pocketarc/codeigniter | `f534bc3a0`, `3bb853dc4`, `f04361707` | 3 | Tidak diambil. Targets a different 3.2 removal history; not needed for this 3.1 tree. |
@@ -468,21 +511,21 @@ Additional PHP 8.2 coverage:
   and PHP error views; regression tests live in
   `tests/codeigniter/libraries/Upload_test.php` and
   `tests/codeigniter/core/Exceptions_test.php`.
-- The CI database matrix covers every supported PHP version 5.3–8.4 against
-  MySQL 8.0 and PostgreSQL 13, and PHP 8.2/8.3/8.4 against MySQL 8.4 and
+- The CI database matrix covers every supported PHP version 5.3–8.5 against
+  MySQL 8.0 and PostgreSQL 13, and PHP 8.2/8.3/8.4/8.5 against MySQL 8.4 and
   PostgreSQL 17, across MySQLi, PDO MySQL, PostgreSQL, and PDO PostgreSQL.
-  Full suites were verified locally on PHP 5.3, 7.4, 8.2, 8.3, and 8.4; the
-  updated `Insert_test` was verified on every PHP version 5.3–8.4. PHP 8.2, 8.3,
-  and 8.4 run strictly with zero skipped tests after the PostgreSQL `REPLACE`
-  unsupported case was changed to assert failure with unchanged rows; the
-  existing legacy skips on PHP 5.3 and 7.4 remain. PDO SQLite is included in the
-  strict PHP 8.2, 8.3, and 8.4 CI runs.
+  Full suites were verified locally on PHP 5.3, 7.0–7.4, and 8.2–8.5;
+  the updated `Insert_test` was verified on every PHP version 5.3–8.5. PHP 8.2,
+  8.3, 8.4, and 8.5 run strictly with zero skipped tests after the PostgreSQL
+  `REPLACE` unsupported case was changed to assert failure with unchanged rows;
+  the existing legacy skips on PHP 5.3 and 7.4 remain. PDO SQLite is included
+  in the strict PHP 8.2, 8.3, 8.4, and 8.5 CI runs.
 - PHPStan 2.4.1 level 1 runs on `system/` using
   `tests/static-analysis/phpstan.neon`,
   `tests/static-analysis/phpstan-baseline.neon`, and the `CI_DB` plus
   runtime/extension constant stubs in
   `tests/static-analysis/phpstan-stubs.php`; the target is now `phpVersion:
-  80400` as noted above.
+  80500` as noted above.
 - Redis and Memcached runtime integration tests live in `tests/integration/`
   and run outside the default unit suite. They exercise `CI_Cache_redis`,
   `CI_Cache_memcached`, `CI_Session_redis_driver`, and
@@ -513,16 +556,21 @@ Additional PHP 8.2 coverage:
 
 Last verified full SQLite suites (`tests/travis/sqlite.phpunit.xml`):
 
-- PHP 8.4: 1466 tests, 8847 assertions, 0 skipped — OK.
-- PHP 8.3: 1466 tests, 8844 assertions, 0 skipped — OK.
-- PHP 8.2: 1466 tests, 8872 assertions, 0 skipped — OK.
-- PHP 5.3: 1466 tests, 8768 assertions, 5 skipped — OK.
+- PHP 8.5: 1521 tests, 9273 assertions, 0 skipped — OK.
+- PHP 8.4: 1521 tests, 9273 assertions, 0 skipped — OK.
+- PHP 8.3: 1521 tests, 9270 assertions, 0 skipped — OK.
+- PHP 8.2: 1521 tests, 9310 assertions, 0 skipped — OK.
+- PHP 7.4: 1521 tests, 9244 assertions, 10 skipped — OK.
+- PHP 7.0–7.3: 1521 tests, 9142–9244 assertions, 10–14 skipped — OK.
+- PHP 5.3: 1521 tests, 9203 assertions, 5 skipped — OK.
 
-The full PHP 5.3–8.4 SQLite matrix and the PHP 8.2, 8.3, and 8.4 strict runs
-(`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suites and
-the database driver suites on PHP 5.3, 7.4, 8.2, 8.3, and 8.4. The updated
-`Insert_test` passes all four database drivers on every PHP version 5.3–8.4,
-and the database CI matrix runs all supported PHP versions.
+The full PHP 5.3–8.5 SQLite matrix and the PHP 8.2, 8.3, 8.4, and 8.5 strict
+runs (`--fail-on-skipped --fail-on-warning`) pass, as do the PDO SQLite suites
+(PHP 8.4 and 8.5 each 1521 tests, 9272 assertions, 0 skipped) and the database
+driver suites on PHP 5.3, 7.4, 8.2, 8.3, 8.4, and 8.5 (PHP 8.5 all four drivers
+with 0 skipped). The updated `Insert_test` passes all four database drivers on
+every PHP version 5.3–8.5, and the database CI matrix runs all supported PHP
+versions.
 
 Known coverage limits (not known bugs):
 
@@ -531,11 +579,11 @@ Known coverage limits (not known bugs):
   SQLite/MySQL/PostgreSQL/Firebird/ODBC, legacy `apc`, and `wincache`. These
   drivers/forges have unit/stub coverage where practical, but not live-server
   coverage. Redis, Memcached, PDO Firebird, ODBC, and PDO ODBC are exercised by
-  the dedicated PHP 8.2, 8.3, and 8.4 `external-drivers` job and
+  the dedicated PHP 8.2, 8.3, 8.4, and 8.5 `external-drivers` job and
   `tests/integration/`, not the default unit suite; the legacy PECL `memcache`
   fallback is exercised by the PHP 8.3 `memcache-legacy` job. The integration
-  test files are syntax-compatible with PHP 5.3–8.4, but the service-backed jobs
-  stay on PHP 8.2/8.3/8.4 because older setup-php builds do not provide the
+  test files are syntax-compatible with PHP 5.3–8.5, but the service-backed jobs
+  stay on PHP 8.2/8.3/8.4/8.5 because older setup-php builds do not provide the
   required ODBC/PDO Firebird extensions and only PHPUnit 9 supports the strict
   skip/warning flags.
 - ODBC runtime coverage uses SQLite ODBC and the supported raw SQL, prepared
@@ -555,7 +603,7 @@ Known coverage limits (not known bugs):
   tests skip only on those intermediate versions when the relevant native
   function already exists.
 - The `application/` skeleton has line-by-line audit coverage plus PHP 8.2, 8.3,
-  and 8.4 lint and CLI/HTTP smoke coverage. The audit identified and fixed the
+  8.4, and 8.5 lint and CLI/HTTP smoke coverage. The audit identified and fixed the
   missing WebP MIME mapping and unescaped dynamic values in the HTML exception
   and PHP error views.
 

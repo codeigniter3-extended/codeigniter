@@ -658,7 +658,7 @@ PHP;
 		$driver = new CI_Session_redis_driver($params);
 		$reflection = new ReflectionClass($driver);
 		$config = $reflection->getProperty('_config');
-		$config->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $config->setAccessible(TRUE); }
 
 		return $config->getValue($driver);
 	}
@@ -690,11 +690,11 @@ foreach (array('3;600;'.$base.'/', '2;'.$base.'/', $base.'/') as $save_path)
 	$driver = new CI_Session_files_driver($params);
 	$reflection = new ReflectionClass($driver);
 	$config_property = $reflection->getProperty('_config');
-	$config_property->setAccessible(TRUE);
+	if (PHP_VERSION_ID < 80100) { $config_property->setAccessible(TRUE); }
 	$config = $config_property->getValue($driver);
 	$open = $driver->open('3;600;'.$base.'/', 'ci_session');
 	$file_path_property = $reflection->getProperty('_file_path');
-	$file_path_property->setAccessible(TRUE);
+	if (PHP_VERSION_ID < 80100) { $file_path_property->setAccessible(TRUE); }
 	$output[] = implode('|', array(
 		$config['save_path'],
 		ini_get('session.save_path'),
@@ -707,7 +707,7 @@ $params = array('match_ip' => FALSE, 'cookie_name' => 'ci_session', '_sid_regexp
 $driver = new CI_Session_files_driver($params);
 $reflection = new ReflectionClass($driver);
 $config_property = $reflection->getProperty('_config');
-$config_property->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { $config_property->setAccessible(TRUE); }
 $config = $config_property->getValue($driver);
 $output[] = $config['save_path'];
 if (is_dir($base)) { rmdir($base); }
@@ -817,12 +817,12 @@ $state = array(
 foreach ($state as $name => $value)
 {
 	$property = $reflection->getProperty($name);
-	$property->setAccessible(TRUE);
+	if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 	$property->setValue($driver, $value);
 }
 $write = $driver->write('sessionid', 'data');
 $fingerprint = $property = $reflection->getProperty('_fingerprint');
-$property->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 $fingerprint = $property->getValue($driver);
 $close = $driver->close();
 echo json_encode(array(
@@ -1177,7 +1177,7 @@ function prop_value($object, $name)
 {
 	$reflection = new ReflectionClass($object);
 	$property = $reflection->getProperty($name);
-	$property->setAccessible(TRUE);
+	if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 	return $property->getValue($object);
 }
 function norm($value)
@@ -1617,7 +1617,7 @@ $params = array(
 );
 $driver = new CI_Session_files_driver($params);
 $method = new ReflectionMethod($driver, '_normalize_save_path');
-$method->setAccessible(TRUE);
+if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 $normalized = $method->invoke($driver, NULL);
 $open = $driver->open(NULL, 'ci_session');
 echo json_encode(array(
@@ -1849,7 +1849,7 @@ function prop_value($object, $name)
 {
 	$reflection = new ReflectionClass($object);
 	$property = $reflection->getProperty($name);
-	$property->setAccessible(TRUE);
+	if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 	return $property->getValue($object);
 }
 $results = array();

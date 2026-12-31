@@ -541,7 +541,7 @@ class DB_utility_test extends CI_TestCase {
 		if (DB_DRIVER === 'mysql' OR DB_DRIVER === 'mysqli')
 		{
 			$method = new ReflectionMethod($this->utility, '_backup');
-			$method->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 			$this->assertFalse($method->invoke($this->utility, array()));
 		}
 		else

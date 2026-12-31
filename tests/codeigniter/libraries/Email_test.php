@@ -2023,7 +2023,7 @@ class Email_test extends CI_TestCase {
 	public function test_byte_safe_helpers_with_func_overload()
 	{
 		$property = new ReflectionProperty('CI_Email', 'func_overload');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$previous = $property->getValue();
 
 		$property->setValue(NULL, FALSE);

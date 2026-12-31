@@ -402,7 +402,7 @@ class DB_result_test extends CI_TestCase {
 
 		require_once SYSTEM_PATH.'database/drivers/mysqli/mysqli_result.php';
 		$method = new ReflectionMethod('CI_DB_mysqli_result', '_get_field_type');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		if (defined('MYSQLI_TYPE_INTERVAL'))
 		{

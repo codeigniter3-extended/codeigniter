@@ -175,7 +175,7 @@ class Profiler_test extends CI_TestCase {
 
 		$reflection = new ReflectionClass($profiler);
 		$property = $reflection->getProperty('_query_toggle_count');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$this->assertSame(5, $property->getValue($profiler));
 
 		$profiler->set_sections(array(
@@ -212,7 +212,7 @@ class Profiler_test extends CI_TestCase {
 
 		$reflection = new ReflectionClass($profiler);
 		$property = $reflection->getProperty('_query_toggle_count');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 
 		foreach (array($profiler, $invalid) as $instance)
 		{

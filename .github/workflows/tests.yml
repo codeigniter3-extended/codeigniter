@@ -47,6 +47,7 @@ jobs:
           - '8.2'
           - '8.3'
           - '8.4'
+          - '8.5'
 
     name: PHP ${{ matrix.php }}
 
@@ -73,13 +74,13 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           flags=(--colors=always --configuration tests/travis/sqlite.phpunit.xml)
-          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ]; then
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ] || [ "$PHP_VERSION" = "8.5" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
           vendor/bin/phpunit "${flags[@]}"
 
       - name: Run PDO SQLite tests
-        if: matrix.php == '8.2' || matrix.php == '8.3' || matrix.php == '8.4'
+        if: matrix.php == '8.2' || matrix.php == '8.3' || matrix.php == '8.4' || matrix.php == '8.5'
         run: vendor/bin/phpunit --colors=always --fail-on-skipped --fail-on-warning --configuration tests/travis/pdo/sqlite.phpunit.xml
 
   database:
@@ -131,6 +132,9 @@ jobs:
           - php: '8.4'
             mysql: '8.0'
             postgres: '13'
+          - php: '8.5'
+            mysql: '8.0'
+            postgres: '13'
           - php: '8.2'
             mysql: '8.4'
             postgres: '17'
@@ -138,6 +142,9 @@ jobs:
             mysql: '8.4'
             postgres: '17'
           - php: '8.4'
+            mysql: '8.4'
+            postgres: '17'
+          - php: '8.5'
             mysql: '8.4'
             postgres: '17'
 
@@ -202,7 +209,7 @@ jobs:
           PHP_VERSION: ${{ matrix.php }}
         run: |
           flags=(--colors=always)
-          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ]; then
+          if [ "$PHP_VERSION" = "8.2" ] || [ "$PHP_VERSION" = "8.3" ] || [ "$PHP_VERSION" = "8.4" ] || [ "$PHP_VERSION" = "8.5" ]; then
             flags+=(--fail-on-skipped --fail-on-warning)
           fi
           vendor/bin/phpunit "${flags[@]}" --configuration tests/travis/mysqli.phpunit.xml
@@ -220,6 +227,7 @@ jobs:
           - '8.2'
           - '8.3'
           - '8.4'
+          - '8.5'
 
     services:
       redis:
@@ -327,7 +335,7 @@ jobs:
 
   static-analysis:
     runs-on: ubuntu-latest
-    name: PHPStan (PHP 8.4)
+    name: PHPStan (PHP 8.5)
 
     steps:
       - name: Checkout
@@ -336,7 +344,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
 
       - name: Download PHPStan

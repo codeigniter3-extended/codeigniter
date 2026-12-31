@@ -242,6 +242,13 @@ class CI_DB_pdo_driver extends CI_DB {
 		// Escape the string
 		$str = $this->conn_id->quote($str);
 
+		// PDO::quote() may return FALSE when the driver rejects the value,
+		// such as null bytes with PDO_SQLite on PHP 8.5.
+		if ( ! is_string($str))
+		{
+			return '';
+		}
+
 		// If there are duplicated quotes, trim them away
 		return ($str[0] === "'")
 			? substr($str, 1, -1)

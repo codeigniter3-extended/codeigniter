@@ -666,7 +666,7 @@ PHP;
 	protected function _execute($server, $message)
 	{
 		$method = new ReflectionMethod('CI_Xmlrpcs', '_execute');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		return $method->invoke($server, $message);
 	}
 

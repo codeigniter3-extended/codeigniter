@@ -52,7 +52,7 @@ class Router_test extends CI_TestCase {
 	protected function _invoke($router, $method, $args = array())
 	{
 		$reflection = new ReflectionMethod($router, $method);
-		$reflection->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $reflection->setAccessible(TRUE); }
 		return $reflection->invokeArgs($router, $args);
 	}
 
@@ -169,7 +169,7 @@ class Router_test extends CI_TestCase {
 		$_GET['f'] = 'list';
 
 		$method = new ReflectionMethod($router, '_set_routing');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$method->invoke($router);
 
 		$this->assertSame('admin/', $router->directory);
@@ -204,7 +204,7 @@ class Router_test extends CI_TestCase {
 		$_GET['c'] = 'users';
 
 		$method = new ReflectionMethod($router, '_set_routing');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$method->invoke($router);
 
 		$this->assertSame('custom/', $router->directory);
@@ -645,7 +645,7 @@ PHP;
 		$router->routes = array();
 
 		$method = new ReflectionMethod($router, '_set_routing');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->ci_call_without_php_errors(function () use ($method, $router)
 		{
 			$method->invoke($router);
@@ -699,7 +699,7 @@ PHP;
 		);
 
 		$method = new ReflectionMethod('CI_Router', '_set_routing');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		foreach ($cases as $case)
 		{
@@ -744,7 +744,7 @@ PHP;
 		$_GET = array('d' => 123, 'c' => 456, 'f' => 789);
 
 		$method = new ReflectionMethod($router, '_set_routing');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->ci_call_without_php_errors(function () use ($method, $router)
 		{
 			$method->invoke($router);

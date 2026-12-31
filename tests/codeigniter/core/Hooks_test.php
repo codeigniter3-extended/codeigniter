@@ -215,7 +215,7 @@ class Hooks_test extends CI_TestCase {
 		$this->assertSame(array('first', 'second'), $GLOBALS['ci_hooks_test_class_calls']);
 
 		$in_progress = new ReflectionProperty('CI_Hooks', '_in_progress');
-		$in_progress->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $in_progress->setAccessible(TRUE); }
 		$this->assertFalse($in_progress->getValue($hooks));
 	}
 
@@ -253,7 +253,7 @@ class Hooks_test extends CI_TestCase {
 		$hooks->enabled = TRUE;
 
 		$run_hook = new ReflectionMethod('CI_Hooks', '_run_hook');
-		$run_hook->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $run_hook->setAccessible(TRUE); }
 
 		$this->assertFalse($run_hook->invoke($hooks, 'not-an-array-or-callable'));
 		$this->assertFalse($run_hook->invoke($hooks, array('filepath' => 'hooks')));
@@ -280,7 +280,7 @@ class Hooks_test extends CI_TestCase {
 		)));
 
 		$in_progress = new ReflectionProperty('CI_Hooks', '_in_progress');
-		$in_progress->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $in_progress->setAccessible(TRUE); }
 		$this->assertFalse($in_progress->getValue($hooks));
 	}
 
@@ -314,7 +314,7 @@ class Hooks_test extends CI_TestCase {
 		$this->assertSame(1, $GLOBALS['ci_hooks_test_loop_count']);
 
 		$in_progress = new ReflectionProperty('CI_Hooks', '_in_progress');
-		$in_progress->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $in_progress->setAccessible(TRUE); }
 		$this->assertFalse($in_progress->getValue($hooks));
 	}
 

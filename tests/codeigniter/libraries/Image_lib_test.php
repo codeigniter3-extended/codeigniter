@@ -106,7 +106,7 @@ class Image_lib_test extends CI_TestCase {
 	{
 		$reflection = new ReflectionClass($object);
 		$property = $reflection->getProperty($property);
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		return $property->getValue($object);
 	}
 
@@ -116,7 +116,7 @@ class Image_lib_test extends CI_TestCase {
 	{
 		$reflection = new ReflectionClass($object);
 		$property = $reflection->getProperty($property);
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$property->setValue($object, $value);
 	}
 
@@ -130,7 +130,7 @@ class Image_lib_test extends CI_TestCase {
 		imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $white);
 		imagefilledrectangle($im, 0, 0, max(0, (int) ($width / 2) - 1), $height - 1, $red);
 		imagepng($im, $filename);
-		imagedestroy($im);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($im); }
 	}
 
 	// --------------------------------------------------------------------
@@ -143,7 +143,7 @@ class Image_lib_test extends CI_TestCase {
 		imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $white);
 		imagefilledrectangle($im, 0, 0, $width - 1, max(0, (int) ($height / 2) - 1), $red);
 		imagepng($im, $filename);
-		imagedestroy($im);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($im); }
 	}
 
 	// --------------------------------------------------------------------
@@ -169,7 +169,7 @@ class Image_lib_test extends CI_TestCase {
 
 		imagefilledrectangle($im, 1, 1, 2, 2, $blue);
 		imagepng($im, $filename);
-		imagedestroy($im);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($im); }
 	}
 
 	// --------------------------------------------------------------------
@@ -493,7 +493,7 @@ class Image_lib_test extends CI_TestCase {
 	{
 		$img = new CI_Image_lib();
 		$property = new ReflectionProperty($img, 'wm_use_drop_shadow');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$property->setValue($img, TRUE);
 
 		$this->assertTrue($img->initialize(array(
@@ -730,7 +730,7 @@ class Image_lib_test extends CI_TestCase {
 			$img->full_dst_path = $this->dir.'/unsupported.out';
 			$this->assertFalse($img->image_save_gd($resource));
 			$this->assertSame(array('imglib_unsupported_imagecreate'), $img->error_msg);
-			imagedestroy($resource);
+			if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 		}
 	}
 
@@ -1050,7 +1050,7 @@ PHP;
 		$result = imagecreatefrompng($this->dir.'/vertical.png');
 		$top = imagecolorat($result, 0, 0) & 0xFFFFFF;
 		$bottom = imagecolorat($result, 0, 3) & 0xFFFFFF;
-		imagedestroy($result);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($result); }
 
 		$this->assertSame(0xFFFFFF, $top);
 		$this->assertSame(0xFF0000, $bottom);
@@ -1162,7 +1162,7 @@ PHP;
 		$result = imagecreatefrompng($this->dir.'/overlay_alpha.png');
 		$center = imagecolorat($result, 4, 4) & 0xFFFFFF;
 		$untouched = imagecolorat($result, 3, 3) & 0xFFFFFF;
-		imagedestroy($result);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($result); }
 
 		$this->assertSame(0x0000FF, $center);
 		$this->assertSame(0xFF0000, $untouched);
@@ -1456,7 +1456,7 @@ PHP;
 		{
 			$resource = $img->image_create_gd($this->gif, 1);
 			$this->assertTrue(is_resource($resource) OR is_object($resource));
-			imagedestroy($resource);
+			if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 		}
 
 		if (function_exists('imagecreatefrompng') && function_exists('imagepng'))
@@ -1466,7 +1466,7 @@ PHP;
 
 			$resource = $img->image_create_gd($png, 3);
 			$this->assertTrue(is_resource($resource) OR is_object($resource));
-			imagedestroy($resource);
+			if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 		}
 
 		if (function_exists('imagecreatefromjpeg') && function_exists('imagejpeg'))
@@ -1474,11 +1474,11 @@ PHP;
 			$jpeg = $this->dir.'/create_source.jpg';
 			$source = imagecreatetruecolor(2, 2);
 			imagejpeg($source, $jpeg);
-			imagedestroy($source);
+			if (PHP_VERSION_ID < 80500) { imagedestroy($source); }
 
 			$resource = $img->image_create_gd($jpeg, 2);
 			$this->assertTrue(is_resource($resource) OR is_object($resource));
-			imagedestroy($resource);
+			if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 		}
 
 		$resource = imagecreatetruecolor(2, 2);
@@ -1509,7 +1509,7 @@ PHP;
 			$this->assertSame(array('imglib_save_failed'), $img->error_msg);
 		}
 
-		imagedestroy($resource);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 	}
 
 	// --------------------------------------------------------------------
@@ -1552,7 +1552,7 @@ PHP;
 		ob_start();
 		@$img->image_display_gd($resource);
 		$output = ob_get_clean();
-		imagedestroy($resource);
+		if (PHP_VERSION_ID < 80500) { imagedestroy($resource); }
 
 		$this->assertSame('Unable to display the image', $output);
 	}

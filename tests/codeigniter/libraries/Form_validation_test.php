@@ -1060,12 +1060,12 @@ PHP;
 	public function test_prepare_rules_isset_alias_and_run_skips_empty_rule_rows()
 	{
 		$prepare = new ReflectionMethod($this->form_validation, '_prepare_rules');
-		$prepare->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $prepare->setAccessible(TRUE); }
 		$this->assertSame(array('isset'), $prepare->invoke($this->form_validation, array('isset')));
 		$this->assertSame(array('required', 'isset'), $prepare->invoke($this->form_validation, array('isset', 'required')));
 
 		$field_data = new ReflectionProperty($this->form_validation, '_field_data');
-		$field_data->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $field_data->setAccessible(TRUE); }
 		$field_data->setValue($this->form_validation, array(
 			'empty' => array(
 				'field' => 'empty',

@@ -227,7 +227,7 @@ class Migration_test extends CI_TestCase {
 	{
 		$reflection = new ReflectionClass($object);
 		$property = $reflection->getProperty($property);
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		return $property->getValue($object);
 	}
 

@@ -4,17 +4,17 @@ class Log_test extends CI_TestCase {
 	public function test_configuration()
 	{
 		$path       = new ReflectionProperty('CI_Log', '_log_path');
-		$path->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $path->setAccessible(TRUE); }
 		$threshold  = new ReflectionProperty('CI_Log', '_threshold');
-		$threshold->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $threshold->setAccessible(TRUE); }
 		$date_fmt   = new ReflectionProperty('CI_Log', '_date_fmt');
-		$date_fmt->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $date_fmt->setAccessible(TRUE); }
 		$file_ext   = new ReflectionProperty('CI_Log', '_file_ext');
-		$file_ext->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $file_ext->setAccessible(TRUE); }
 		$file_perms = new ReflectionProperty('CI_Log', '_file_permissions');
-		$file_perms->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $file_perms->setAccessible(TRUE); }
 		$enabled    = new ReflectionProperty('CI_Log', '_enabled');
-		$enabled->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $enabled->setAccessible(TRUE); }
 
 		$invalid_path = tempnam(sys_get_temp_dir(), 'ci_log_');
 		$this->ci_set_config('log_path', $invalid_path);
@@ -57,7 +57,7 @@ class Log_test extends CI_TestCase {
 		$instance = new CI_Log();
 
 		$format_line = new ReflectionMethod($instance, '_format_line');
-		$format_line->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $format_line->setAccessible(TRUE); }
 		$this->assertEquals(
 			$format_line->invoke($instance, 'LEVEL', 'Timestamp', 'Message'),
 			"LEVEL - Timestamp --> Message".PHP_EOL
@@ -198,13 +198,13 @@ class Log_test extends CI_TestCase {
 		}
 
 		$property = new ReflectionProperty('CI_Log', 'func_overload');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$old = $property->getValue(NULL);
 
 		$strlen = new ReflectionMethod('CI_Log', 'strlen');
-		$strlen->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $strlen->setAccessible(TRUE); }
 		$substr = new ReflectionMethod('CI_Log', 'substr');
-		$substr->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $substr->setAccessible(TRUE); }
 
 		$property->setValue(NULL, TRUE);
 		$length = $strlen->invoke(NULL, 'abcdef');

@@ -152,7 +152,7 @@ class Where_test extends CI_TestCase {
 			$this->db->stop_cache();
 
 			$prop = new ReflectionProperty($this->db, 'qb_cache_where');
-			$prop->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $prop->setAccessible(TRUE); }
 			$cached = $prop->getValue($this->db);
 			$sql = $this->db->get_compiled_select('job');
 			$this->db->flush_cache();

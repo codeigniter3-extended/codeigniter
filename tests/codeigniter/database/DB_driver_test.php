@@ -381,7 +381,7 @@ class DB_driver_test extends CI_TestCase {
 
 		$driver = new CI_DB_postgre_driver($config['pgsql']);
 		$method = new ReflectionMethod($driver, '_build_dsn');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		$errors = array();
 		set_error_handler(function ($severity, $message, $file, $line) use (&$errors)
@@ -417,7 +417,7 @@ class DB_driver_test extends CI_TestCase {
 
 		$driver = new CI_DB_postgre_driver($config['pgsql']);
 		$method = new ReflectionMethod($driver, '_build_dsn');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$method->invoke($driver);
 
 		$this->assertStringContains('port=5432', $driver->dsn);

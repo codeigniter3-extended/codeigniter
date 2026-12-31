@@ -280,7 +280,7 @@ HTML;
 		$this->assertSame($this->output, $result);
 
 		$property = new ReflectionProperty('CI_Output', '_profiler_sections');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$sections = $property->getValue($this->output);
 
 		$this->assertTrue($sections['queries']);
@@ -323,7 +323,7 @@ HTML;
 
 		// When zlib.output_compression is enabled, Content-Length is skipped.
 		$zlib = new ReflectionProperty('CI_Output', '_zlib_oc');
-		$zlib->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $zlib->setAccessible(TRUE); }
 		$zlib->setValue($this->output, TRUE);
 
 		$this->output->headers = array();
@@ -1151,7 +1151,7 @@ PHP;
 		}
 
 		$property = new ReflectionProperty('CI_Output', 'func_overload');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$previous = $property->getValue();
 		$property->setValue(NULL, TRUE);
 
@@ -1298,7 +1298,7 @@ PHP;
 
 		$reflection = new ReflectionClass($output);
 		$mime_type = $reflection->getProperty('mime_type');
-		$mime_type->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $mime_type->setAccessible(TRUE); }
 
 		$this->assertSame($output, $content_type);
 		$this->assertSame($output, $sections_null);
@@ -1326,9 +1326,9 @@ PHP;
 
 			$reflection = new ReflectionClass($output);
 			$mime = $reflection->getProperty('mime_type');
-			$mime->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $mime->setAccessible(TRUE); }
 			$sections = $reflection->getProperty('_profiler_sections');
-			$sections->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $sections->setAccessible(TRUE); }
 
 			return array(
 				'mime' => $mime->getValue($output),

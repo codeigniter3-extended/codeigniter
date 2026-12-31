@@ -160,7 +160,7 @@ class DB_forge_test extends CI_TestCase {
 	protected function _invoke_attr_default(array $attributes, array $field = array())
 	{
 		$method = new ReflectionMethod($this->forge, '_attr_default');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		$args = array(&$attributes, &$field);
 		$method->invokeArgs($this->forge, $args);
@@ -259,7 +259,7 @@ class DB_forge_test extends CI_TestCase {
 	{
 		$reflection = new ReflectionClass($this->forge);
 		$default = $reflection->getProperty('_default');
-		$default->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $default->setAccessible(TRUE); }
 		$original = $default->getValue($this->forge);
 
 		try
@@ -286,7 +286,7 @@ class DB_forge_test extends CI_TestCase {
 	protected function _invoke_forge($method_name, array $args = array())
 	{
 		$method = new ReflectionMethod($this->forge, $method_name);
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		return $method->invokeArgs($this->forge, $args);
 	}
@@ -636,9 +636,9 @@ class DB_forge_test extends CI_TestCase {
 		}
 
 		$create = new ReflectionProperty($this->forge, '_create_database');
-		$create->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $create->setAccessible(TRUE); }
 		$drop = new ReflectionProperty($this->forge, '_drop_database');
-		$drop->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $drop->setAccessible(TRUE); }
 
 		$original_create = $create->getValue($this->forge);
 		$original_drop = $drop->getValue($this->forge);
@@ -897,9 +897,9 @@ class DB_forge_test extends CI_TestCase {
 		$pdo_pgsql = new CI_DB_pdo_pgsql_forge($db);
 
 		$postgre_property = new ReflectionProperty($postgre, '_create_table_if');
-		$postgre_property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $postgre_property->setAccessible(TRUE); }
 		$pdo_property = new ReflectionProperty($pdo_pgsql, '_create_table_if');
-		$pdo_property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $pdo_property->setAccessible(TRUE); }
 
 		$this->assertSame('CREATE TABLE IF NOT EXISTS', $postgre_property->getValue($postgre));
 		$this->assertSame('CREATE TABLE IF NOT EXISTS', $pdo_property->getValue($pdo_pgsql));

@@ -189,7 +189,7 @@ EOH;
 	{
 		$type = $this->type;
 		$method = new ReflectionMethod($type, '_format_newlines');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 
 		$result = $this->ci_call_without_php_errors(function () use ($type, $method)
 		{

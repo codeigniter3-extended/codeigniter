@@ -1,7 +1,7 @@
 # Docker test-matrix images
 
 This Dockerfile and its build script build PHP from source on Alpine for
-running the CodeIgniter unit test suite across **PHP 5.3 through 8.4**.
+running the CodeIgniter unit test suite across **PHP 5.3 through 8.5**.
 
 > **Test-only:** Alpine 3.4/3.12/3.18, OpenSSL 1.0.2/1.1/3 and these PHP
 > releases are end-of-life. Do not use these images for production workloads.
@@ -74,6 +74,7 @@ The supported main matrix is:
 | 8.2  | `ci3-php82-custom`  | `alpine:3.12` | 9.6.x                 |
 | 8.3  | `ci3-php83-custom`  | `alpine:3.18` | 9.6.x                 |
 | 8.4  | `ci3-php84-custom`  | `alpine:3.18` | 9.6.x                 |
+| 8.5  | `ci3-php85-custom`  | `alpine:3.18` | 9.6.x                 |
 
 The fallback image used for this matrix is PHP 7.2 (`ci3-php72-nombstring`),
 which uses PHPUnit 5.7 and needs no mbstring support in the PHPUnit PHAR
@@ -89,7 +90,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   php /path/to/phpunit.phar --configuration tests/travis/sqlite.phpunit.xml
 ```
 
-On PHP 8.1 through 8.4, vfsStream 1.6.x needs `#[ReturnTypeWillChange]` on its
+On PHP 8.1 through 8.5, vfsStream 1.6.x needs `#[ReturnTypeWillChange]` on its
 iterator methods (or a patched copy) to avoid PHPUnit 9.6 deprecation warnings.
 PHP 8.4 also requires vfsStream 1.6.12 or newer for explicit nullable parameter
 types; Composer selects that release automatically on PHP 7.1 and newer and

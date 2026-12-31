@@ -76,7 +76,7 @@ class Cache_test extends CI_TestCase {
 		$reflection = new ReflectionClass('CI_Cache');
 
 		$adapter = $reflection->getProperty('_adapter');
-		$adapter->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $adapter->setAccessible(TRUE); }
 		$adapter->setValue($cache, 'file');
 
 		$this->assertSame('file', $cache->get_loaded_driver());
@@ -88,7 +88,7 @@ class Cache_test extends CI_TestCase {
 	{
 		$reflection = new ReflectionClass('CI_Cache_redis');
 		$defaults = $reflection->getProperty('_default_config');
-		$defaults->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $defaults->setAccessible(TRUE); }
 		$config = $defaults->getValue();
 
 		$this->assertArrayHasKey('timeout', $config);
@@ -372,7 +372,7 @@ class Cache_test extends CI_TestCase {
 			return new CI_Cache_file();
 		});
 		$property = new ReflectionProperty('CI_Cache_file', '_cache_path');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$this->assertSame(APPPATH.'cache/', $property->getValue($null_driver));
 
 		$this->ci_instance_var('config', $old_config);
@@ -412,7 +412,7 @@ class Cache_test extends CI_TestCase {
 	public function test_file_driver_normalizes_cache_paths()
 	{
 		$property = new ReflectionProperty('CI_Cache_file', '_cache_path');
-		$property->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $property->setAccessible(TRUE); }
 		$dir = rtrim($this->cache_dir, '/\\');
 
 		foreach (array($dir, $dir.'///', $dir.'/\\') as $path)

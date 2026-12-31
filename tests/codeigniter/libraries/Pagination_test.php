@@ -538,7 +538,7 @@ class Pagination_test extends CI_TestCase {
 		$this->assertStringContains('.html?filter=active', $second);
 		$this->assertFalse(strpos($second, 'filter=active?filter=active') !== FALSE);
 		$suffix = new ReflectionProperty('CI_Pagination', 'suffix');
-		$suffix->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $suffix->setAccessible(TRUE); }
 		$this->assertSame('.html', $suffix->getValue($pagination));
 	}
 

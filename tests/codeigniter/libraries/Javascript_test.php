@@ -473,11 +473,11 @@ class Javascript_test extends CI_TestCase {
 		$jq = new CI_Jquery(NULL);
 
 		$speed_method = new ReflectionMethod($jq, '_validate_speed');
-		$speed_method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $speed_method->setAccessible(TRUE); }
 		$speed = $speed_method->invoke($jq, NULL);
 
 		$updater_method = new ReflectionMethod($jq, '_updater');
-		$updater_method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $updater_method->setAccessible(TRUE); }
 		$updater = $updater_method->invoke($jq, NULL, NULL, NULL);
 
 		restore_error_handler();

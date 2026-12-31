@@ -123,13 +123,13 @@ class Query_builder_extra_test extends CI_TestCase {
 		$this->assertStringContains(')', $sql);
 
 		$aliases = new ReflectionProperty($this->db, 'qb_aliased_tables');
-		$aliases->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $aliases->setAccessible(TRUE); }
 		$tracked = $aliases->getValue($this->db);
 		$this->assertContains('j', $tracked);
 		$this->assertContains('u', $tracked);
 
 		$cache_aliases = new ReflectionProperty($this->db, 'qb_cache_aliased_tables');
-		$cache_aliases->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $cache_aliases->setAccessible(TRUE); }
 		$this->assertContains('j', $cache_aliases->getValue($this->db));
 
 		$this->db->flush_cache();
@@ -141,11 +141,11 @@ class Query_builder_extra_test extends CI_TestCase {
 	public function test_track_aliases_handles_arrays_and_duplicates()
 	{
 		$method = new ReflectionMethod($this->db, '_track_aliases');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$method->invoke($this->db, array('job j', 'user AS u', 'misc m'));
 
 		$aliases = new ReflectionProperty($this->db, 'qb_aliased_tables');
-		$aliases->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $aliases->setAccessible(TRUE); }
 		$tracked = $aliases->getValue($this->db);
 
 		$this->assertContains('j', $tracked);
@@ -179,7 +179,7 @@ class Query_builder_extra_test extends CI_TestCase {
 		$this->db->reset_query();
 
 		$method = new ReflectionMethod($this->db, '_max_min_avg_sum');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->setExpectedException('RuntimeException', 'CI Error: Invalid function type: BOGUS');
 		$method->invoke($this->db, 'id', '', 'BOGUS');
 	}
@@ -371,7 +371,7 @@ class Query_builder_extra_test extends CI_TestCase {
 			$this->db->reset_query();
 
 			$track_aliases = new ReflectionMethod($this->db, '_track_aliases');
-			$track_aliases->setAccessible(TRUE);
+			if (PHP_VERSION_ID < 80100) { $track_aliases->setAccessible(TRUE); }
 			$track_aliases->invoke($this->db, NULL);
 			$this->db->reset_query();
 
@@ -510,7 +510,7 @@ class Query_builder_extra_test extends CI_TestCase {
 			'description' => 'Five'
 		));
 		$qb_set = new ReflectionProperty($this->db, 'qb_set');
-		$qb_set->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $qb_set->setAccessible(TRUE); }
 		$this->assertCount(1, $qb_set->getValue($this->db));
 		$this->db->reset_query();
 
@@ -528,7 +528,7 @@ class Query_builder_extra_test extends CI_TestCase {
 	public function test_insert_batch_base_statement_override()
 	{
 		$method = new ReflectionMethod('CI_DB_query_builder', '_insert_batch');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->assertSame(
 			'INSERT INTO job (id, name) VALUES (1, 2)',
 			$method->invoke($this->db, 'job', array('id', 'name'), array('(1, 2)'))
@@ -604,7 +604,7 @@ class Query_builder_extra_test extends CI_TestCase {
 		$this->assertTrue($this->db->truncate());
 
 		$method = new ReflectionMethod('CI_DB_query_builder', '_truncate');
-		$method->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $method->setAccessible(TRUE); }
 		$this->assertSame('TRUNCATE job', $method->invoke($this->db, 'job'));
 	}
 
@@ -627,7 +627,7 @@ class Query_builder_extra_test extends CI_TestCase {
 		$this->assertTrue(is_bool($result));
 
 		$dbprefix = new ReflectionProperty($this->db, 'dbprefix');
-		$dbprefix->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $dbprefix->setAccessible(TRUE); }
 		$original = $dbprefix->getValue($this->db);
 		$this->db->set_dbprefix('ci_');
 		$this->assertSame('ci_job', $this->db->dbprefix('job'));
@@ -644,7 +644,7 @@ class Query_builder_extra_test extends CI_TestCase {
 		$object->nested = array('not scalar');
 
 		$helper = new ReflectionMethod($this->db, '_object_to_array');
-		$helper->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $helper->setAccessible(TRUE); }
 		$converted = $helper->invoke($this->db, $object);
 		$this->assertSame(array('name' => 'Object Name'), $converted);
 
@@ -654,7 +654,7 @@ class Query_builder_extra_test extends CI_TestCase {
 		$batch->_parent_name = array('ignored');
 
 		$batch_helper = new ReflectionMethod($this->db, '_object_to_array_batch');
-		$batch_helper->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $batch_helper->setAccessible(TRUE); }
 		$converted_batch = $batch_helper->invoke($this->db, $batch);
 		$this->assertSame(array(
 			array('id' => 1, 'name' => 'One'),
@@ -694,7 +694,7 @@ class Query_builder_extra_test extends CI_TestCase {
 
 		$this->db->set($object);
 		$qb_set = new ReflectionProperty($this->db, 'qb_set');
-		$qb_set->setAccessible(TRUE);
+		if (PHP_VERSION_ID < 80100) { $qb_set->setAccessible(TRUE); }
 		$values = $qb_set->getValue($this->db);
 		$this->assertCount(1, $values);
 		$this->assertStringContains('300', implode(',', $values));

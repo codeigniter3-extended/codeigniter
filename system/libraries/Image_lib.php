@@ -849,8 +849,8 @@ class CI_Image_lib {
 		}
 
 		// Kill the file handles
-		imagedestroy($dst_img);
-		imagedestroy($src_img);
+		$this->_destroy_image($dst_img);
+		$this->_destroy_image($src_img);
 
 		if ($this->dynamic_output !== TRUE)
 		{
@@ -1079,8 +1079,8 @@ class CI_Image_lib {
 		}
 
 		// Kill the file handles
-		imagedestroy($dst_img);
-		imagedestroy($src_img);
+		$this->_destroy_image($dst_img);
+		$this->_destroy_image($src_img);
 
 		chmod($this->full_dst_path, $this->file_permissions);
 
@@ -1158,7 +1158,7 @@ class CI_Image_lib {
 		}
 
 		// Kill the file handles
-		imagedestroy($src_img);
+		$this->_destroy_image($src_img);
 
 		chmod($this->full_dst_path, $this->file_permissions);
 
@@ -1222,7 +1222,7 @@ class CI_Image_lib {
 		$src_img = $this->image_create_gd($this->full_src_path);
 		if ( ! $src_img)
 		{
-			imagedestroy($wm_img);
+			$this->_destroy_image($wm_img);
 			return FALSE;
 		}
 
@@ -1303,13 +1303,13 @@ class CI_Image_lib {
 		}
 		elseif ( ! $this->image_save_gd($src_img)) // ... or save it
 		{
-			imagedestroy($src_img);
-			imagedestroy($wm_img);
+			$this->_destroy_image($src_img);
+			$this->_destroy_image($wm_img);
 			return FALSE;
 		}
 
-		imagedestroy($src_img);
-		imagedestroy($wm_img);
+		$this->_destroy_image($src_img);
+		$this->_destroy_image($wm_img);
 
 		return TRUE;
 	}
@@ -1330,7 +1330,7 @@ class CI_Image_lib {
 
 		if ($this->wm_use_truetype === TRUE && ! file_exists((string) $this->wm_font_path))
 		{
-			imagedestroy($src_img);
+			$this->_destroy_image($src_img);
 			$this->set_error('imglib_missing_font');
 			return FALSE;
 		}
@@ -1338,7 +1338,7 @@ class CI_Image_lib {
 		// Fetch source image properties
 		if ( ! $this->get_image_properties())
 		{
-			imagedestroy($src_img);
+			$this->_destroy_image($src_img);
 			return FALSE;
 		}
 
@@ -1379,7 +1379,7 @@ class CI_Image_lib {
 				$temp = @imagettfbbox($this->wm_font_size, 0, (string) $this->wm_font_path, $wm_text);
 				if ($temp === FALSE)
 				{
-					imagedestroy($src_img);
+					$this->_destroy_image($src_img);
 					$this->set_error('imglib_missing_font');
 					return FALSE;
 				}
@@ -1489,11 +1489,11 @@ class CI_Image_lib {
 		}
 		elseif ( ! $this->image_save_gd($src_img))
 		{
-			imagedestroy($src_img);
+			$this->_destroy_image($src_img);
 			return FALSE;
 		}
 
-		imagedestroy($src_img);
+		$this->_destroy_image($src_img);
 
 		return TRUE;
 	}
@@ -1642,6 +1642,25 @@ class CI_Image_lib {
 				break;
 			default:	echo 'Unable to display the image';
 				break;
+		}
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Destroy a GD image resource
+	 *
+	 * imagedestroy() is deprecated as of PHP 8.5 and has no effect on
+	 * GdImage objects. Keep calling it on older PHP versions.
+	 *
+	 * @param	resource|object	$image
+	 * @return	void
+	 */
+	protected function _destroy_image($image)
+	{
+		if (PHP_VERSION_ID < 80500)
+		{
+			imagedestroy($image);
 		}
 	}
 

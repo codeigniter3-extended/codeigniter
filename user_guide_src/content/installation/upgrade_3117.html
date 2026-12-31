@@ -97,6 +97,16 @@ format: <code class="docutils literal"><span class="pre">tcp://</span></code>,
 Memcached <code class="docutils literal"><span class="pre">host:port[:weight]</span></code> list.
 <code class="docutils literal"><span class="pre">stream[...]</span></code> SSL context options require
 phpredis 5.3 or later.</li>
+<li><strong>PHP 8.5 deprecations</strong> &ndash; in custom code and overrides,
+replace calls to the deprecated
+<code class="docutils literal"><span class="pre">imagedestroy()</span></code>,
+<code class="docutils literal"><span class="pre">finfo_close()</span></code>, and
+<code class="docutils literal"><span class="pre">xml_parser_free()</span></code> functions,
+and use <code class="docutils literal"><span class="pre">Pdo\Mysql::ATTR_*</span></code> instead
+of the deprecated <code class="docutils literal"><span class="pre">PDO::MYSQL_ATTR_*</span></code>
+constants. Validate values before escaping with PDO SQLite; PHP 8.5 rejects null
+bytes in <code class="docutils literal"><span class="pre">PDO::quote()</span></code>, and the
+framework returns an empty string for that failure.</li>
 </ul>
 </div>
 </div>

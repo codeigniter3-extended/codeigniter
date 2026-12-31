@@ -155,16 +155,24 @@ version_config() {
 			apk_packages="$alpine318_packages"
 			configure_flags="$common_flags $mbstring_flags $modern_gd_flags"
 			;;
+		85)
+			php_version=8.5.14
+			tarball_ext=tar.xz
+			sha256=1aa2b57cb65747377cb76c54c21780b6fb5b1906af431f8e2812e5ab3435e17e
+			base_image=alpine:3.18
+			apk_packages="$alpine318_packages"
+			configure_flags="$common_flags $mbstring_flags $modern_gd_flags"
+			;;
 		*)
 			echo "Unsupported PHP version selector: $1" >&2
-			echo "Supported selectors: 53 54 55 56 70 71 72 73 74 80 81 82 83 84 (or 5.3 ... 8.4)" >&2
+			echo "Supported selectors: 53 54 55 56 70 71 72 73 74 80 81 82 83 84 85 (or 5.3 ... 8.5)" >&2
 			return 1
 			;;
 	esac
 }
 
 if [ "$#" -eq 0 ]; then
-	set -- 53 54 55 56 70 71 72 73 74 80 81 82 83 84
+	set -- 53 54 55 56 70 71 72 73 74 80 81 82 83 84 85
 fi
 
 for requested in "$@"; do
