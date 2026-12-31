@@ -73,12 +73,6 @@ parameters:
 			path: ../../system/core/Loader.php
 
 		-
-			message: '#^Variable \$class might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: ../../system/core/Loader.php
-
-		-
 			message: '#^Variable \$result might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -211,12 +205,6 @@ parameters:
 			path: ../../system/database/DB_driver.php
 
 		-
-			message: '#^Variable \$valstr might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/database/DB_driver.php
-
-		-
 			message: '#^Call to an undefined method CI_DB_query_builder\:\:affected_rows\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -229,19 +217,7 @@ parameters:
 			path: ../../system/database/DB_query_builder.php
 
 		-
-			message: '#^Variable \$final might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/database/DB_query_builder.php
-
-		-
 			message: '#^Variable \$qb_no_escape might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/database/DB_query_builder.php
-
-		-
-			message: '#^Variable \$val might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: ../../system/database/DB_query_builder.php
@@ -615,40 +591,10 @@ parameters:
 			path: ../../system/database/drivers/pdo/subdrivers/pdo_mysql_driver.php
 
 		-
-			message: '#^Variable \$final might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php
-
-		-
-			message: '#^Variable \$val might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: ../../system/database/drivers/pdo/subdrivers/pdo_pgsql_driver.php
-
-		-
-			message: '#^Variable \$final might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/database/drivers/postgre/postgre_driver.php
-
-		-
-			message: '#^Variable \$val might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: ../../system/database/drivers/postgre/postgre_driver.php
-
-		-
 			message: '#^Variable \$error in isset\(\) always exists and is always null\.$#'
 			identifier: isset.variable
 			count: 1
 			path: ../../system/database/drivers/sqlite/sqlite_driver.php
-
-		-
-			message: '#^Variable \$fileinfo might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/helpers/file_helper.php
 
 		-
 			message: '#^Cannot unset offset ''checked'' on array\{type\: ''checkbox'', name\: mixed, value\: mixed\}\.$#'
@@ -670,12 +616,6 @@ parameters:
 
 		-
 			message: '#^Undefined variable\: \$smileys$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/helpers/smiley_helper.php
-
-		-
-			message: '#^Variable \$link might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: ../../system/helpers/smiley_helper.php
@@ -717,12 +657,6 @@ parameters:
 			path: ../../system/helpers/text_helper.php
 
 		-
-			message: '#^Variable \$count might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: ../../system/helpers/url_helper.php
-
-		-
 			message: '#^Function get_magic_quotes_gpc not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -735,25 +669,7 @@ parameters:
 			path: ../../system/libraries/Email.php
 
 		-
-			message: '#^Result of method CI_Email\:\:batch_bcc_send\(\) \(void\) is used\.$#'
-			identifier: method.void
-			count: 1
-			path: ../../system/libraries/Email.php
-
-		-
 			message: '#^Variable \$chars might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Email.php
-
-		-
-			message: '#^Variable \$resp might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Email.php
-
-		-
-			message: '#^Variable \$result might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: ../../system/libraries/Email.php
@@ -853,24 +769,6 @@ parameters:
 			identifier: function.notFound
 			count: 1
 			path: ../../system/libraries/Encryption.php
-
-		-
-			message: '#^Variable \$angle might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Image_lib.php
-
-		-
-			message: '#^Variable \$cmd_in might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Image_lib.php
-
-		-
-			message: '#^Variable \$cmd_out might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../system/libraries/Image_lib.php
 
 		-
 			message: '#^Method CI_Javascript\:\:_prep_args\(\) should return string but return statement is missing\.$#'
